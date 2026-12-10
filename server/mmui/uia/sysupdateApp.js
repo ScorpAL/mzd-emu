@@ -120,6 +120,7 @@ function closeDialogsOf(top) {
 }
 
 module.exports = {
+    uiaId: 'sysupdate',
     dialogs: dialogs,
     dialogAnswers: dialogAnswers,
     closeDialogsOf: closeDialogsOf,

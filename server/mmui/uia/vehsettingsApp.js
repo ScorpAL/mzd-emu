@@ -1364,6 +1364,7 @@ function closeDialogsOf(top) {
 }
 
 module.exports = {
+    uiaId: 'vehsettings',
     dialogs: dialogs,
     dialogAnswers: dialogAnswers,
     closeDialogsOf: closeDialogsOf,

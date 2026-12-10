@@ -67,6 +67,7 @@ const events = {
 };
 
 module.exports = {
+    uiaId: 'netmgmt',
     events: events,
     sendWifiState: sendWifiState,
     handleSelectNetworkManagement: handleSelectNetworkManagement,

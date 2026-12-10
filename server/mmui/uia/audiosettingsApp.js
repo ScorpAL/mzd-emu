@@ -113,6 +113,7 @@ const events = {
 };
 
 module.exports = {
+    uiaId: 'audiosettings',
     events: events,
     sendSoundState: sendSoundState,
     handleSetAudioBass: handleSetAudioBass,

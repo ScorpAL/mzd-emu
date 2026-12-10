@@ -347,6 +347,7 @@ function closeDialogsOf(top) {
 }
 
 module.exports = {
+    uiaId: 'schedmaint',
     dialogs: dialogs,
     dialogAnswers: dialogAnswers,
     closeDialogsOf: closeDialogsOf,

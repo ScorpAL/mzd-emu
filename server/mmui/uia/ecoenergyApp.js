@@ -193,6 +193,7 @@ const events = {
 };
 
 module.exports = {
+    uiaId: 'ecoenergy',
     events: events,
     sendEcoEnergyState: sendEcoEnergyState,
     handleSelectEcoEnergy: handleSelectEcoEnergy,
