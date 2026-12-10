@@ -2,11 +2,15 @@ const { beforeEach, afterEach } = require('node:test');
 
 const settings = require('../mmui/services/settings');
 const navigationState = require('../mmui/state/navigationState');
-const vehicleEquipment = require('../mmui/services/vehicleEquipment');
+const { loadTestVehicle } = require('./vehicle');
 const coldStart = require('../mmui/services/coldStart');
 const temperatureService = require('../mmui/services/temperatureService');
 const stitcherApp = require('../mmui/uia/stitcherApp');
 const { DIALOG_OWNERS } = require('../mmui/uia/commonApp');
+
+// Every test process that uses this module starts with the test vehicle (server/testing/vehicle.js),
+// never with the selected profile of the owner.
+loadTestVehicle();
 
 // The MMUI keeps its state in module singletons (settings, the back stack, dialog flags, timing
 // configs). node --test runs each file in its own process, but the tests of one file share them.
@@ -15,8 +19,6 @@ const { DIALOG_OWNERS } = require('../mmui/uia/commonApp');
 function mutableObjects() {
     return [
         settings.currentSettings,
-        settings.HARDWARE_CONFIG,
-        vehicleEquipment.VEHICLE_EQUIPMENT,
         coldStart.config,
         stitcherApp.config,
         ...DIALOG_OWNERS.map((app) => app.dialogs)
@@ -38,6 +40,7 @@ function restoreSnapshot(snapshot) {
         }
         Object.assign(object, saved);
     }
+    loadTestVehicle();
     navigationState.goBackStack.splice(0, Infinity, ...snapshot.goBackStack);
     settings.currentLanguageId = snapshot.currentLanguageId;
     temperatureService.reset();

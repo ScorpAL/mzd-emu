@@ -1,0 +1,77 @@
+{
+    "source": {
+        "analysis": "fw-74.00.324A/analysis/tables A4-extractor.json signals, A4-verifier.json signals; docs/vehicle-configuration-reference.md \"Signals\""
+    },
+    "hudType": {
+        "source": "CMU control type 26, message HudType 0x74f",
+        "notReceivedRaw": 3,
+        "values": [
+            {
+                "raw": 0,
+                "name": "CHUD_mono"
+            },
+            {
+                "raw": 1,
+                "name": "CHUD_color"
+            },
+            {
+                "raw": 2,
+                "name": "WHUD_color"
+            }
+        ]
+    },
+    "hudInstalled": {
+        "source": "CMU control type 13, message Hud_Installed 0x73f",
+        "values": [0, 1]
+    },
+    "tsrStatus": {
+        "source": "CAN 0x35F via VBS TSRStatus, message TSRStatus 0x71c",
+        "values": [
+            {
+                "raw": 0,
+                "name": "TSR_Disabled",
+                "guiString": "TSR_Disabled"
+            },
+            {
+                "raw": 1,
+                "name": "TSR_Enabled",
+                "guiString": "TSR_Enabled"
+            }
+        ]
+    },
+    "tsrMode": {
+        "source": "CAN 0x35F via VBS TSRMode, message TSRMode 0x739; raw 0 and 3..255 are sent as UNKNOWN UIA_TSR_Mode and read by the GUI as TSR_Default",
+        "values": [
+            {
+                "raw": 0,
+                "name": "TSR_Default",
+                "sentToGui": "UNKNOWN UIA_TSR_Mode"
+            },
+            {
+                "raw": 1,
+                "name": "TSR_New",
+                "sentToGui": "TSR_New"
+            },
+            {
+                "raw": 2,
+                "name": "TSR_Euro_NCAP",
+                "sentToGui": "TSR_Euro_NCAP"
+            }
+        ]
+    },
+    "steeringWheel": {
+        "source": "GCC type 4 block C103; registry Vehicle/LhdRhd; message SteeringWheelLoc 0x720",
+        "values": [
+            {
+                "raw": 1,
+                "name": "LHD",
+                "guiValue": 0
+            },
+            {
+                "raw": 2,
+                "name": "RHD",
+                "guiValue": 1
+            }
+        ]
+    }
+}

@@ -1,6 +1,7 @@
 const protocol = require('../protocol');
 const sendContextChange = protocol.sendContextChange;
 const settings = require('../services/settings');
+const vehicleState = require('../services/vehicleState');
 const logger = require('../../logger');
 
 function sendMsg(ws, msgId, payload) {
@@ -28,7 +29,7 @@ function sendWifiState(ws) {
 
 function handleSelectNetworkManagement(ws) {
     sendWifiState(ws);
-    if (settings.HARDWARE_CONFIG.appleWirelessCarPlayAvailable === 'On') {
+    if (vehicleState.current().derived.headUnit.wirelessCarPlayAvailable) {
         sendContextChange(ws, 'netmgmt', 'NetworkOptionsOffAP');
     } else {
         sendContextChange(ws, 'netmgmt', 'NetworkOptions');
@@ -43,8 +44,9 @@ function handleSetWifiConnection(ws, params) {
 }
 
 function handleSelectNetworkConnection(ws) {
-    const ctxtId =
-        settings.HARDWARE_CONFIG.appleWirelessCarPlayAvailable === 'On' ? 'Mode2' : 'Mode3';
+    const ctxtId = vehicleState.current().derived.headUnit.wirelessCarPlayAvailable
+        ? 'Mode2'
+        : 'Mode3';
     sendContextChange(ws, 'netmgmt', ctxtId);
 }
 

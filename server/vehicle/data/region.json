@@ -1,0 +1,39 @@
+{
+    "source": {
+        "file": "jci/settings/configurations/maz_cmu-root.xml",
+        "node": "<Node key=\"Region\" data=\"S16\" value=\"N\"/>",
+        "analysis": "fw-74.00.324A/analysis/tables A2-extractor.json region (libjciuiasyssettings.so Client_Get_Region_cb 0x3ea00, RegionToStr 0x6f810)"
+    },
+    "enum": [
+        {
+            "value": 0,
+            "name": "(none)",
+            "guiString": "Undefined"
+        },
+        {
+            "value": 1,
+            "name": "EU",
+            "guiString": "Region_Europe"
+        },
+        {
+            "value": 2,
+            "name": "NA",
+            "guiString": "Region_NorthAmerica"
+        },
+        {
+            "value": 3,
+            "name": "4A",
+            "guiString": "Region_4A"
+        },
+        {
+            "value": 4,
+            "name": "ChinaTaiwan",
+            "guiString": "Region_ChinaTaiwan"
+        },
+        {
+            "value": 5,
+            "name": "JP",
+            "guiString": "Region_Japan"
+        }
+    ]
+}

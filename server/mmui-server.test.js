@@ -13,6 +13,7 @@ const temperatureService = require('./mmui/services/temperatureService');
 const { useCleanState } = require('./testing/state');
 const { captureLogs } = require('./testing/logs');
 const { connect, occupyPort } = require('./testing/wsClient');
+const { TEST_PROFILE, fixtureJciDir } = require('./testing/vehicle');
 
 // Every socket on port 0: the system picks free ports, so these tests never collide with a running
 // emulator (npm start) or with another test run.
@@ -266,9 +267,14 @@ describe('mmui-server', { timeout: 10000 }, () => {
 
         // Forks the server. Its ports come from `env` (all 0 unless a test says otherwise) and are
         // reported over the IPC channel once every socket listens; `ports` is null if it exits first.
-        async function startProcess(t, env = {}) {
+        // The vehicle of the child is the test profile in a temporary folder, never the profile that
+        // runtime.json or MZD_VEHICLE_PROFILE of the person who runs the tests selects. `profile`
+        // replaces the file's content.
+        async function startProcess(t, env = {}, profile = TEST_PROFILE) {
             const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mzd-emu-test-'));
             t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+            fs.mkdirSync(path.join(dir, 'profiles'));
+            fs.writeFileSync(path.join(dir, 'profiles', 'test-car.json'), JSON.stringify(profile));
             const child = fork(SCRIPT, [], {
                 stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
                 env: {
@@ -276,6 +282,9 @@ describe('mmui-server', { timeout: 10000 }, () => {
                     // NODE_TEST_CONTEXT (inherited) already keeps the child's settings in a
                     // temporary directory; this names the file outright, to be sure.
                     MZD_USER_SETTINGS: path.join(dir, 'user-settings.json'),
+                    MZD_VEHICLE_PROFILE: 'test-car',
+                    MZD_VEHICLE_PROFILES_DIR: path.join(dir, 'profiles'),
+                    MZD_JCI_DIR: fixtureJciDir(),
                     MZD_GUIIFM_PORT: '0',
                     MZD_APPSDK_PORT: '0',
                     MZD_DBAPI_PORT: '0',
@@ -311,6 +320,16 @@ describe('mmui-server', { timeout: 10000 }, () => {
                 assert.deepEqual(await server.exited, { code: 0, signal: null });
             });
         }
+
+        it('exits with code 1 and lists every error of a vehicle profile that cannot load', async (t) => {
+            const bad = { car: { model: 'J99X' }, signals: { hud: { installed: 'yes' } } };
+            const server = await startProcess(t, {}, bad);
+            assert.equal(server.ports, null, 'it must not report itself as listening');
+            assert.deepEqual(await server.exited, { code: 1, signal: null });
+            const output = server.output();
+            assert.match(output, /car\.model/);
+            assert.match(output, /signals\.hud\.installed/);
+        });
 
         it('exits with code 1 instead of running half-started when a port is taken', async (t) => {
             const taken = await occupyPort(t);

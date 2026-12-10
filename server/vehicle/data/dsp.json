@@ -1,0 +1,937 @@
+{
+    "source": {
+        "library": "jci/settings/svcjciblmsettings.so",
+        "function": "UpdateSymLinkForDSPConfiguration",
+        "functionAddress": "0xc37f0",
+        "table": "0xf5c18",
+        "rowSize": 24,
+        "columns": ["modelType", "bose", "dspMic", "micType", "fileIndex", "roofType"],
+        "nameTable": "0xf61d0, 42 entries of 0x84 bytes: int index, char[128] path under /jci/dsp/",
+        "analysis": "fw-74.00.324A/analysis/tables A4-extractor.json, A4-verifier.json"
+    },
+    "wildcard": "*",
+    "matchRule": "Rows are scanned in order, the first match wins. modelType must be equal; bose, dspMic, micType and roofType match when equal or when the row holds the wildcard.",
+    "vehiclePicOverride": {
+        "whenVehiclePic": 1,
+        "replace": [
+            {
+                "fromIndex": 28,
+                "toIndex": 36
+            },
+            {
+                "fromIndex": 29,
+                "toIndex": 37
+            }
+        ],
+        "note": "applied after the match; rows 44 and 45 (J72A Array2) are not affected"
+    },
+    "missingFileFallbackIndex": 13,
+    "noMatch": {
+        "link": "dsp_J36A-Default.xml",
+        "note": "the firmware leaves /data/dsp.xml unchanged; on a new unit it points to dsp_J36A-Default.xml (jci/scripts/dsp-config.sh)"
+    },
+    "files": [
+        {
+            "index": 0,
+            "file": "dsp_J03-Bose.xml"
+        },
+        {
+            "index": 1,
+            "file": "dsp_hoshiden_J03-NoBose.xml"
+        },
+        {
+            "index": 2,
+            "file": "dsp_J03-NoBose.xml"
+        },
+        {
+            "index": 3,
+            "file": "dsp_J03K-Bose.xml"
+        },
+        {
+            "index": 4,
+            "file": "dsp_J03K-NoBose.xml"
+        },
+        {
+            "index": 5,
+            "file": "dsp_hoshiden_J03K-Bose.xml"
+        },
+        {
+            "index": 6,
+            "file": "dsp_hoshiden_J03K-NoBose.xml"
+        },
+        {
+            "index": 7,
+            "file": "dsp_J03KArray2-Bose.xml"
+        },
+        {
+            "index": 8,
+            "file": "dsp_J03KArray2-NoBose.xml"
+        },
+        {
+            "index": 9,
+            "file": "dsp_J12_Soft-Bose.xml"
+        },
+        {
+            "index": 10,
+            "file": "dsp_J12-NoBose.xml"
+        },
+        {
+            "index": 11,
+            "file": "dsp_J12F-Bose.xml"
+        },
+        {
+            "index": 12,
+            "file": "dsp_J12F-NoBose.xml"
+        },
+        {
+            "index": 13,
+            "file": "dsp_J36A-Bose.xml"
+        },
+        {
+            "index": 14,
+            "file": "dsp_J36A-NoBose.xml"
+        },
+        {
+            "index": 15,
+            "file": "dsp_hoshiden_J36-Bose.xml"
+        },
+        {
+            "index": 16,
+            "file": "dsp_hoshiden_J36-NoBose.xml"
+        },
+        {
+            "index": 17,
+            "file": "dsp_J36Array2-Bose.xml"
+        },
+        {
+            "index": 18,
+            "file": "dsp_J36Array2-NoBose.xml"
+        },
+        {
+            "index": 19,
+            "file": "dsp_J53-Bose.xml"
+        },
+        {
+            "index": 20,
+            "file": "dsp_J53-NoBose.xml"
+        },
+        {
+            "index": 21,
+            "file": "dsp_J71-Bose.xml"
+        },
+        {
+            "index": 22,
+            "file": "dsp_J71-NoBose.xml"
+        },
+        {
+            "index": 23,
+            "file": "dsp_J71Array-Bose.xml"
+        },
+        {
+            "index": 24,
+            "file": "dsp_hoshiden_J71-Bose.xml"
+        },
+        {
+            "index": 25,
+            "file": "dsp_hoshiden_J71-NoBose.xml"
+        },
+        {
+            "index": 26,
+            "file": "dsp_J71Array2-Bose.xml"
+        },
+        {
+            "index": 27,
+            "file": "dsp_J71Array2-NoBose.xml"
+        },
+        {
+            "index": 28,
+            "file": "dsp_hoshiden_J72-Bose.xml"
+        },
+        {
+            "index": 29,
+            "file": "dsp_hoshiden_J72-NoBose.xml"
+        },
+        {
+            "index": 30,
+            "file": "dsp_J72Array2-Bose.xml"
+        },
+        {
+            "index": 31,
+            "file": "dsp_J72Array2-NoBose.xml"
+        },
+        {
+            "index": 32,
+            "file": "dsp_hoshiden_J78-Bose.xml"
+        },
+        {
+            "index": 33,
+            "file": "dsp_hoshiden_J78-NoBose.xml"
+        },
+        {
+            "index": 34,
+            "file": "dsp_J78Array-Bose.xml"
+        },
+        {
+            "index": 35,
+            "file": "dsp_J78Array-NoBose.xml"
+        },
+        {
+            "index": 36,
+            "file": "dsp_hoshiden_J72K-Bose.xml"
+        },
+        {
+            "index": 37,
+            "file": "dsp_hoshiden_J72K-NoBose.xml"
+        },
+        {
+            "index": 38,
+            "file": "dsp_hoshiden_J12_Soft-Bose.xml"
+        },
+        {
+            "index": 39,
+            "file": "dsp_hoshiden_J12-NoBose.xml"
+        },
+        {
+            "index": 40,
+            "file": "dsp_J12_Hard-Bose.xml"
+        },
+        {
+            "index": 41,
+            "file": "dsp_hoshiden_J12_Hard-Bose.xml"
+        }
+    ],
+    "rows": [
+        {
+            "row": 0,
+            "address": "0xf5c18",
+            "model": "J03A",
+            "modelValue": 2,
+            "bose": 1,
+            "dspMic": 0,
+            "micType": 0,
+            "roofType": "*",
+            "fileIndex": 0,
+            "file": "dsp_J03-Bose.xml"
+        },
+        {
+            "row": 1,
+            "address": "0xf5c30",
+            "model": "J03A",
+            "modelValue": 2,
+            "bose": 0,
+            "dspMic": 0,
+            "micType": 1,
+            "roofType": "*",
+            "fileIndex": 1,
+            "file": "dsp_hoshiden_J03-NoBose.xml"
+        },
+        {
+            "row": 2,
+            "address": "0xf5c48",
+            "model": "J03A",
+            "modelValue": 2,
+            "bose": 0,
+            "dspMic": 0,
+            "micType": 0,
+            "roofType": "*",
+            "fileIndex": 2,
+            "file": "dsp_J03-NoBose.xml"
+        },
+        {
+            "row": 3,
+            "address": "0xf5c60",
+            "model": "J03J",
+            "modelValue": 4,
+            "bose": 1,
+            "dspMic": "*",
+            "micType": "*",
+            "roofType": "*",
+            "fileIndex": 0,
+            "file": "dsp_J03-Bose.xml"
+        },
+        {
+            "row": 4,
+            "address": "0xf5c78",
+            "model": "J03J",
+            "modelValue": 4,
+            "bose": 0,
+            "dspMic": "*",
+            "micType": "*",
+            "roofType": "*",
+            "fileIndex": 2,
+            "file": "dsp_J03-NoBose.xml"
+        },
+        {
+            "row": 5,
+            "address": "0xf5c90",
+            "model": "J03E",
+            "modelValue": 5,
+            "bose": 1,
+            "dspMic": 0,
+            "micType": 0,
+            "roofType": "*",
+            "fileIndex": 0,
+            "file": "dsp_J03-Bose.xml"
+        },
+        {
+            "row": 6,
+            "address": "0xf5ca8",
+            "model": "J03E",
+            "modelValue": 5,
+            "bose": 0,
+            "dspMic": 0,
+            "micType": 1,
+            "roofType": "*",
+            "fileIndex": 1,
+            "file": "dsp_hoshiden_J03-NoBose.xml"
+        },
+        {
+            "row": 7,
+            "address": "0xf5cc0",
+            "model": "J03E",
+            "modelValue": 5,
+            "bose": 0,
+            "dspMic": 0,
+            "micType": 0,
+            "roofType": "*",
+            "fileIndex": 2,
+            "file": "dsp_J03-NoBose.xml"
+        },
+        {
+            "row": 8,
+            "address": "0xf5cd8",
+            "model": "J03F",
+            "modelValue": 6,
+            "bose": 1,
+            "dspMic": "*",
+            "micType": "*",
+            "roofType": "*",
+            "fileIndex": 0,
+            "file": "dsp_J03-Bose.xml"
+        },
+        {
+            "row": 9,
+            "address": "0xf5cf0",
+            "model": "J03F",
+            "modelValue": 6,
+            "bose": 0,
+            "dspMic": "*",
+            "micType": "*",
+            "roofType": "*",
+            "fileIndex": 2,
+            "file": "dsp_J03-NoBose.xml"
+        },
+        {
+            "row": 10,
+            "address": "0xf5d08",
+            "model": "J03G",
+            "modelValue": 7,
+            "bose": 1,
+            "dspMic": 0,
+            "micType": 0,
+            "roofType": "*",
+            "fileIndex": 0,
+            "file": "dsp_J03-Bose.xml"
+        },
+        {
+            "row": 11,
+            "address": "0xf5d20",
+            "model": "J03G",
+            "modelValue": 7,
+            "bose": 0,
+            "dspMic": 0,
+            "micType": 0,
+            "roofType": "*",
+            "fileIndex": 2,
+            "file": "dsp_J03-NoBose.xml"
+        },
+        {
+            "row": 12,
+            "address": "0xf5d38",
+            "model": "J03W",
+            "modelValue": 8,
+            "bose": 1,
+            "dspMic": "*",
+            "micType": "*",
+            "roofType": "*",
+            "fileIndex": 0,
+            "file": "dsp_J03-Bose.xml"
+        },
+        {
+            "row": 13,
+            "address": "0xf5d50",
+            "model": "J03W",
+            "modelValue": 8,
+            "bose": 0,
+            "dspMic": "*",
+            "micType": "*",
+            "roofType": "*",
+            "fileIndex": 2,
+            "file": "dsp_J03-NoBose.xml"
+        },
+        {
+            "row": 14,
+            "address": "0xf5d68",
+            "model": "J03K",
+            "modelValue": 3,
+            "bose": 1,
+            "dspMic": 0,
+            "micType": 1,
+            "roofType": "*",
+            "fileIndex": 5,
+            "file": "dsp_hoshiden_J03K-Bose.xml"
+        },
+        {
+            "row": 15,
+            "address": "0xf5d80",
+            "model": "J03K",
+            "modelValue": 3,
+            "bose": 0,
+            "dspMic": 0,
+            "micType": 1,
+            "roofType": "*",
+            "fileIndex": 6,
+            "file": "dsp_hoshiden_J03K-NoBose.xml"
+        },
+        {
+            "row": 16,
+            "address": "0xf5d98",
+            "model": "J03K",
+            "modelValue": 3,
+            "bose": 1,
+            "dspMic": 1,
+            "micType": 2,
+            "roofType": "*",
+            "fileIndex": 7,
+            "file": "dsp_J03KArray2-Bose.xml"
+        },
+        {
+            "row": 17,
+            "address": "0xf5db0",
+            "model": "J03K",
+            "modelValue": 3,
+            "bose": 0,
+            "dspMic": 1,
+            "micType": 2,
+            "roofType": "*",
+            "fileIndex": 8,
+            "file": "dsp_J03KArray2-NoBose.xml"
+        },
+        {
+            "row": 18,
+            "address": "0xf5dc8",
+            "model": "J03K",
+            "modelValue": 3,
+            "bose": 1,
+            "dspMic": 0,
+            "micType": 0,
+            "roofType": "*",
+            "fileIndex": 3,
+            "file": "dsp_J03K-Bose.xml"
+        },
+        {
+            "row": 19,
+            "address": "0xf5de0",
+            "model": "J03K",
+            "modelValue": 3,
+            "bose": 0,
+            "dspMic": 0,
+            "micType": 0,
+            "roofType": "*",
+            "fileIndex": 4,
+            "file": "dsp_J03K-NoBose.xml"
+        },
+        {
+            "row": 20,
+            "address": "0xf5df8",
+            "model": "J12A",
+            "modelValue": 11,
+            "bose": 1,
+            "dspMic": 0,
+            "micType": 0,
+            "roofType": 0,
+            "fileIndex": 9,
+            "file": "dsp_J12_Soft-Bose.xml"
+        },
+        {
+            "row": 21,
+            "address": "0xf5e10",
+            "model": "J12A",
+            "modelValue": 11,
+            "bose": 0,
+            "dspMic": 0,
+            "micType": 0,
+            "roofType": 0,
+            "fileIndex": 10,
+            "file": "dsp_J12-NoBose.xml"
+        },
+        {
+            "row": 22,
+            "address": "0xf5e28",
+            "model": "J12F",
+            "modelValue": 12,
+            "bose": 1,
+            "dspMic": 0,
+            "micType": 0,
+            "roofType": "*",
+            "fileIndex": 11,
+            "file": "dsp_J12F-Bose.xml"
+        },
+        {
+            "row": 23,
+            "address": "0xf5e40",
+            "model": "J12F",
+            "modelValue": 12,
+            "bose": 0,
+            "dspMic": 0,
+            "micType": 0,
+            "roofType": "*",
+            "fileIndex": 12,
+            "file": "dsp_J12F-NoBose.xml"
+        },
+        {
+            "row": 24,
+            "address": "0xf5e58",
+            "model": "J36",
+            "modelValue": 1,
+            "bose": 1,
+            "dspMic": 0,
+            "micType": 1,
+            "roofType": "*",
+            "fileIndex": 15,
+            "file": "dsp_hoshiden_J36-Bose.xml"
+        },
+        {
+            "row": 25,
+            "address": "0xf5e70",
+            "model": "J36",
+            "modelValue": 1,
+            "bose": 0,
+            "dspMic": 0,
+            "micType": 1,
+            "roofType": "*",
+            "fileIndex": 16,
+            "file": "dsp_hoshiden_J36-NoBose.xml"
+        },
+        {
+            "row": 26,
+            "address": "0xf5e88",
+            "model": "J36",
+            "modelValue": 1,
+            "bose": 1,
+            "dspMic": 1,
+            "micType": 2,
+            "roofType": "*",
+            "fileIndex": 17,
+            "file": "dsp_J36Array2-Bose.xml"
+        },
+        {
+            "row": 27,
+            "address": "0xf5ea0",
+            "model": "J36",
+            "modelValue": 1,
+            "bose": 0,
+            "dspMic": 1,
+            "micType": 2,
+            "roofType": "*",
+            "fileIndex": 18,
+            "file": "dsp_J36Array2-NoBose.xml"
+        },
+        {
+            "row": 28,
+            "address": "0xf5eb8",
+            "model": "J36",
+            "modelValue": 1,
+            "bose": 1,
+            "dspMic": 0,
+            "micType": 0,
+            "roofType": "*",
+            "fileIndex": 13,
+            "file": "dsp_J36A-Bose.xml"
+        },
+        {
+            "row": 29,
+            "address": "0xf5ed0",
+            "model": "J36",
+            "modelValue": 1,
+            "bose": 0,
+            "dspMic": 0,
+            "micType": 0,
+            "roofType": "*",
+            "fileIndex": 14,
+            "file": "dsp_J36A-NoBose.xml"
+        },
+        {
+            "row": 30,
+            "address": "0xf5ee8",
+            "model": "J36IPM",
+            "modelValue": 14,
+            "bose": 1,
+            "dspMic": 0,
+            "micType": 1,
+            "roofType": "*",
+            "fileIndex": 15,
+            "file": "dsp_hoshiden_J36-Bose.xml"
+        },
+        {
+            "row": 31,
+            "address": "0xf5f00",
+            "model": "J36IPM",
+            "modelValue": 14,
+            "bose": 0,
+            "dspMic": 0,
+            "micType": 1,
+            "roofType": "*",
+            "fileIndex": 16,
+            "file": "dsp_hoshiden_J36-NoBose.xml"
+        },
+        {
+            "row": 32,
+            "address": "0xf5f18",
+            "model": "J36IPM",
+            "modelValue": 14,
+            "bose": 1,
+            "dspMic": 1,
+            "micType": 2,
+            "roofType": "*",
+            "fileIndex": 17,
+            "file": "dsp_J36Array2-Bose.xml"
+        },
+        {
+            "row": 33,
+            "address": "0xf5f30",
+            "model": "J36IPM",
+            "modelValue": 14,
+            "bose": 0,
+            "dspMic": 1,
+            "micType": 2,
+            "roofType": "*",
+            "fileIndex": 18,
+            "file": "dsp_J36Array2-NoBose.xml"
+        },
+        {
+            "row": 34,
+            "address": "0xf5f48",
+            "model": "J36IPM",
+            "modelValue": 14,
+            "bose": 1,
+            "dspMic": 0,
+            "micType": 0,
+            "roofType": "*",
+            "fileIndex": 13,
+            "file": "dsp_J36A-Bose.xml"
+        },
+        {
+            "row": 35,
+            "address": "0xf5f60",
+            "model": "J36IPM",
+            "modelValue": 14,
+            "bose": 0,
+            "dspMic": 0,
+            "micType": 0,
+            "roofType": "*",
+            "fileIndex": 14,
+            "file": "dsp_J36A-NoBose.xml"
+        },
+        {
+            "row": 36,
+            "address": "0xf5f78",
+            "model": "J53",
+            "modelValue": 10,
+            "bose": 1,
+            "dspMic": 0,
+            "micType": 0,
+            "roofType": "*",
+            "fileIndex": 19,
+            "file": "dsp_J53-Bose.xml"
+        },
+        {
+            "row": 37,
+            "address": "0xf5f90",
+            "model": "J53",
+            "modelValue": 10,
+            "bose": 0,
+            "dspMic": 0,
+            "micType": 0,
+            "roofType": "*",
+            "fileIndex": 20,
+            "file": "dsp_J53-NoBose.xml"
+        },
+        {
+            "row": 38,
+            "address": "0xf5fa8",
+            "model": "J71",
+            "modelValue": 9,
+            "bose": 1,
+            "dspMic": 0,
+            "micType": 1,
+            "roofType": "*",
+            "fileIndex": 24,
+            "file": "dsp_hoshiden_J71-Bose.xml"
+        },
+        {
+            "row": 39,
+            "address": "0xf5fc0",
+            "model": "J71",
+            "modelValue": 9,
+            "bose": 0,
+            "dspMic": 0,
+            "micType": 1,
+            "roofType": "*",
+            "fileIndex": 25,
+            "file": "dsp_hoshiden_J71-NoBose.xml"
+        },
+        {
+            "row": 40,
+            "address": "0xf5fd8",
+            "model": "J71",
+            "modelValue": 9,
+            "bose": 1,
+            "dspMic": 1,
+            "micType": 2,
+            "roofType": "*",
+            "fileIndex": 26,
+            "file": "dsp_J71Array2-Bose.xml"
+        },
+        {
+            "row": 41,
+            "address": "0xf5ff0",
+            "model": "J71",
+            "modelValue": 9,
+            "bose": 0,
+            "dspMic": 1,
+            "micType": 2,
+            "roofType": "*",
+            "fileIndex": 27,
+            "file": "dsp_J71Array2-NoBose.xml"
+        },
+        {
+            "row": 42,
+            "address": "0xf6008",
+            "model": "J72A",
+            "modelValue": 15,
+            "bose": 1,
+            "dspMic": 0,
+            "micType": 1,
+            "roofType": "*",
+            "fileIndex": 28,
+            "file": "dsp_hoshiden_J72-Bose.xml"
+        },
+        {
+            "row": 43,
+            "address": "0xf6020",
+            "model": "J72A",
+            "modelValue": 15,
+            "bose": 0,
+            "dspMic": 0,
+            "micType": 1,
+            "roofType": "*",
+            "fileIndex": 29,
+            "file": "dsp_hoshiden_J72-NoBose.xml"
+        },
+        {
+            "row": 44,
+            "address": "0xf6038",
+            "model": "J72A",
+            "modelValue": 15,
+            "bose": 1,
+            "dspMic": 1,
+            "micType": 2,
+            "roofType": "*",
+            "fileIndex": 30,
+            "file": "dsp_J72Array2-Bose.xml"
+        },
+        {
+            "row": 45,
+            "address": "0xf6050",
+            "model": "J72A",
+            "modelValue": 15,
+            "bose": 0,
+            "dspMic": 1,
+            "micType": 2,
+            "roofType": "*",
+            "fileIndex": 31,
+            "file": "dsp_J72Array2-NoBose.xml"
+        },
+        {
+            "row": 46,
+            "address": "0xf6068",
+            "model": "J71",
+            "modelValue": 9,
+            "bose": 1,
+            "dspMic": 0,
+            "micType": 0,
+            "roofType": "*",
+            "fileIndex": 21,
+            "file": "dsp_J71-Bose.xml"
+        },
+        {
+            "row": 47,
+            "address": "0xf6080",
+            "model": "J71",
+            "modelValue": 9,
+            "bose": 0,
+            "dspMic": 0,
+            "micType": 0,
+            "roofType": "*",
+            "fileIndex": 22,
+            "file": "dsp_J71-NoBose.xml"
+        },
+        {
+            "row": 48,
+            "address": "0xf6098",
+            "model": "J71",
+            "modelValue": 9,
+            "bose": 1,
+            "dspMic": 1,
+            "micType": 0,
+            "roofType": "*",
+            "fileIndex": 23,
+            "file": "dsp_J71Array-Bose.xml"
+        },
+        {
+            "row": 49,
+            "address": "0xf60b0",
+            "model": "J78A",
+            "modelValue": 13,
+            "bose": 1,
+            "dspMic": 0,
+            "micType": 1,
+            "roofType": "*",
+            "fileIndex": 32,
+            "file": "dsp_hoshiden_J78-Bose.xml"
+        },
+        {
+            "row": 50,
+            "address": "0xf60c8",
+            "model": "J78A",
+            "modelValue": 13,
+            "bose": 0,
+            "dspMic": 0,
+            "micType": 1,
+            "roofType": "*",
+            "fileIndex": 33,
+            "file": "dsp_hoshiden_J78-NoBose.xml"
+        },
+        {
+            "row": 51,
+            "address": "0xf60e0",
+            "model": "J78A",
+            "modelValue": 13,
+            "bose": 1,
+            "dspMic": 1,
+            "micType": 0,
+            "roofType": "*",
+            "fileIndex": 34,
+            "file": "dsp_J78Array-Bose.xml"
+        },
+        {
+            "row": 52,
+            "address": "0xf60f8",
+            "model": "J78A",
+            "modelValue": 13,
+            "bose": 0,
+            "dspMic": 1,
+            "micType": 0,
+            "roofType": "*",
+            "fileIndex": 35,
+            "file": "dsp_J78Array-NoBose.xml"
+        },
+        {
+            "row": 53,
+            "address": "0xf6110",
+            "model": "J78A",
+            "modelValue": 13,
+            "bose": 1,
+            "dspMic": 1,
+            "micType": 2,
+            "roofType": "*",
+            "fileIndex": 34,
+            "file": "dsp_J78Array-Bose.xml"
+        },
+        {
+            "row": 54,
+            "address": "0xf6128",
+            "model": "J78A",
+            "modelValue": 13,
+            "bose": 0,
+            "dspMic": 1,
+            "micType": 2,
+            "roofType": "*",
+            "fileIndex": 35,
+            "file": "dsp_J78Array-NoBose.xml"
+        },
+        {
+            "row": 55,
+            "address": "0xf6140",
+            "model": "J12A",
+            "modelValue": 11,
+            "bose": 1,
+            "dspMic": 0,
+            "micType": 1,
+            "roofType": 0,
+            "fileIndex": 38,
+            "file": "dsp_hoshiden_J12_Soft-Bose.xml"
+        },
+        {
+            "row": 56,
+            "address": "0xf6158",
+            "model": "J12A",
+            "modelValue": 11,
+            "bose": 0,
+            "dspMic": 0,
+            "micType": 1,
+            "roofType": 0,
+            "fileIndex": 39,
+            "file": "dsp_hoshiden_J12-NoBose.xml"
+        },
+        {
+            "row": 57,
+            "address": "0xf6170",
+            "model": "J12A",
+            "modelValue": 11,
+            "bose": 1,
+            "dspMic": 0,
+            "micType": 0,
+            "roofType": 1,
+            "fileIndex": 40,
+            "file": "dsp_J12_Hard-Bose.xml"
+        },
+        {
+            "row": 58,
+            "address": "0xf6188",
+            "model": "J12A",
+            "modelValue": 11,
+            "bose": 0,
+            "dspMic": 0,
+            "micType": 0,
+            "roofType": 1,
+            "fileIndex": 10,
+            "file": "dsp_J12-NoBose.xml"
+        },
+        {
+            "row": 59,
+            "address": "0xf61a0",
+            "model": "J12A",
+            "modelValue": 11,
+            "bose": 1,
+            "dspMic": 0,
+            "micType": 1,
+            "roofType": 1,
+            "fileIndex": 41,
+            "file": "dsp_hoshiden_J12_Hard-Bose.xml"
+        },
+        {
+            "row": 60,
+            "address": "0xf61b8",
+            "model": "J12A",
+            "modelValue": 11,
+            "bose": 0,
+            "dspMic": 0,
+            "micType": 1,
+            "roofType": 1,
+            "fileIndex": 39,
+            "file": "dsp_hoshiden_J12-NoBose.xml"
+        }
+    ]
+}

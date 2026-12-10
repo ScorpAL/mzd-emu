@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const commonApp = require('./commonApp');
 const syssettingsApp = require('./syssettingsApp');
 const systemApp = require('./systemApp');
-const vehicleEquipment = require('../services/vehicleEquipment');
+const { withProfile } = require('../../testing/vehicle');
 const { createMockWs, contexts, contextPaths } = require('../../testing/mockWs');
 const { useCleanState, setBackStack, backStack } = require('../../testing/state');
 
@@ -74,7 +74,7 @@ describe('commonApp', () => {
 
     describe('SelectSettings', () => {
         it('opens the settings of the sender: ecoenergy has its own', () => {
-            vehicleEquipment.VEHICLE_EQUIPMENT.Hud_Installed = 1;
+            withProfile({ signals: { hud: { installed: true } } });
             const fromSystem = createMockWs();
             events.SelectSettings(fromSystem, {}, 'system');
             assert.match(contextPaths(fromSystem)[0], /^vehsettings\/HUDTab/);

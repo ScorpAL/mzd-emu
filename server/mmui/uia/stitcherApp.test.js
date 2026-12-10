@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const stitcherApp = require('./stitcherApp');
 const dispatcher = require('../dispatcher');
 const settings = require('../services/settings');
+const { withProfile } = require('../../testing/vehicle');
 const { createMockWs, contexts, contextPaths } = require('../../testing/mockWs');
 const { useCleanState, setBackStack, backStackPaths } = require('../../testing/state');
 const { useMockTimers } = require('../../testing/timers');
@@ -18,7 +19,7 @@ const OK = ['common', 'Global.Yes'];
 
 function setPhone(bluetooth, link) {
     settings.currentSettings.bluetooth = bluetooth;
-    settings.HARDWARE_CONFIG.phoneBluetoothConnection = link;
+    withProfile({ signals: { phone: { bluetoothConnected: link === 'On' } } });
 }
 
 describe('stitcherApp', () => {

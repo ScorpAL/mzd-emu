@@ -1,0 +1,675 @@
+{
+    "source": {
+        "libraries": [
+            "jci/mmui/uia/libjciuiavehsettings.so",
+            "jci/mmui/uia/libjciuiasyssettings.so",
+            "jci/vbs/modules/libjcimod_settings.so"
+        ],
+        "analysis": "fw-74.00.324A/analysis/tables A3-extractor.json, A3-verifier.json, ERRATA E1 E3 E4 E7; the profile item name is the GUI message without \"_Installed\"",
+        "addresses": "address of an item is the address of its flag case in itemsLibrary; a signal flag has its own source.library and source.address",
+        "itemsLibrary": "jci/mmui/uia/libjciuiavehsettings.so"
+    },
+    "masks": {
+        "VehicleStatus": {
+            "registry": "/com/jci/blm/settings/Vehicle/VehicleStatus",
+            "default": 50331648,
+            "source": "jci/settings/configurations/blm_settings-system.xml line 469 (value=50331648)"
+        },
+        "VehicleStatus2": {
+            "registry": "/com/jci/blm/settings/Vehicle/VehicleStatus2",
+            "default": 0,
+            "source": "blm_settings-system.xml line 473"
+        }
+    },
+    "criteria": {
+        "ecuCustomizeByte": "the control unit customize byte is 1..254 (0 never received, 0xFF not installed)",
+        "gccTypeCode": "a type code of a GCC configuration block is in the listed set",
+        "clusterFlag": "a cluster control value is anything but 1",
+        "dedicated": "its own source, see the notes of the table"
+    },
+    "items": [
+        {
+            "message": "WalkAway_Installed",
+            "uiaId": "vehsettings",
+            "mask": "VehicleStatus",
+            "bit": "0x1",
+            "vbsType": 23,
+            "criterion": "ecuCustomizeByte",
+            "installedWhen": "1..254",
+            "sharedInput": ["SSU"],
+            "replayedAtGuiStart": true,
+            "item": "WalkAway",
+            "address": "0x2a82c"
+        },
+        {
+            "message": "AutoDoorRelock_Installed",
+            "uiaId": "vehsettings",
+            "mask": "VehicleStatus",
+            "bit": "0x2",
+            "vbsType": 22,
+            "criterion": "ecuCustomizeByte",
+            "installedWhen": "1..254",
+            "sharedInput": ["SSU"],
+            "replayedAtGuiStart": true,
+            "item": "AutoDoorRelock",
+            "address": "0x2a7b0"
+        },
+        {
+            "message": "UnlockMode_Installed",
+            "uiaId": "vehsettings",
+            "mask": "VehicleStatus",
+            "bit": "0x4",
+            "vbsType": 25,
+            "criterion": "ecuCustomizeByte",
+            "installedWhen": "1..254",
+            "sharedInput": ["SSU"],
+            "replayedAtGuiStart": true,
+            "item": "UnlockMode",
+            "address": "0x2aa50"
+        },
+        {
+            "message": "BuzzerAnswerback_Installed",
+            "uiaId": "vehsettings",
+            "mask": "VehicleStatus",
+            "bit": "0x8",
+            "vbsType": 26,
+            "criterion": "ecuCustomizeByte",
+            "installedWhen": "1..254",
+            "sharedInput": ["SSU"],
+            "replayedAtGuiStart": true,
+            "item": "BuzzerAnswerback",
+            "address": "0x2aacc"
+        },
+        {
+            "message": "AutoDoorLockAT_Installed",
+            "uiaId": "vehsettings",
+            "mask": "VehicleStatus",
+            "bit": "0x40",
+            "vbsType": 3,
+            "criterion": "ecuCustomizeByte",
+            "installedWhen": "1..254",
+            "sharedInput": ["RBCM customize status frame"],
+            "replayedAtGuiStart": true,
+            "item": "AutoDoorLockAT",
+            "address": "0x2a1e0"
+        },
+        {
+            "message": "AutoDoorLockMT_Installed",
+            "uiaId": "vehsettings",
+            "mask": "VehicleStatus",
+            "bit": "0x20",
+            "vbsType": 32,
+            "criterion": "ecuCustomizeByte",
+            "installedWhen": "1..254",
+            "sharedInput": ["RBCM customize status frame"],
+            "replayedAtGuiStart": true,
+            "item": "AutoDoorLockMT",
+            "address": "0x2a2b0"
+        },
+        {
+            "message": "LightTimeoutDoorClosed_Installed",
+            "uiaId": "vehsettings",
+            "mask": "VehicleStatus",
+            "bit": "0x80",
+            "vbsType": 2,
+            "criterion": "ecuCustomizeByte",
+            "installedWhen": "1..254",
+            "sharedInput": ["RBCM customize status frame"],
+            "replayedAtGuiStart": true,
+            "item": "LightTimeoutDoorClosed",
+            "address": "0x2a164"
+        },
+        {
+            "message": "LightTimeoutDoorOpen_Installed",
+            "uiaId": "vehsettings",
+            "mask": "VehicleStatus",
+            "bit": "0x100",
+            "vbsType": 1,
+            "criterion": "ecuCustomizeByte",
+            "installedWhen": "1..254",
+            "sharedInput": ["RBCM customize status frame"],
+            "replayedAtGuiStart": true,
+            "item": "LightTimeoutDoorOpen",
+            "address": "0x2a0e8"
+        },
+        {
+            "message": "HeadOffTimer_Installed",
+            "uiaId": "vehsettings",
+            "mask": "VehicleStatus",
+            "bit": "0x200",
+            "vbsType": 4,
+            "criterion": "ecuCustomizeByte",
+            "installedWhen": "1..254",
+            "sharedInput": ["RBCM customize status frame"],
+            "replayedAtGuiStart": true,
+            "item": "HeadOffTimer",
+            "address": "0x2a354"
+        },
+        {
+            "message": "ThreeFlash_Installed",
+            "uiaId": "vehsettings",
+            "mask": "VehicleStatus",
+            "bit": "0x400",
+            "vbsType": 6,
+            "criterion": "ecuCustomizeByte",
+            "installedWhen": "1..254",
+            "sharedInput": ["RBCM customize status frame"],
+            "replayedAtGuiStart": true,
+            "item": "ThreeFlash",
+            "address": "0x2a44c"
+        },
+        {
+            "message": "AutoWiper_Installed",
+            "uiaId": "vehsettings",
+            "mask": "VehicleStatus",
+            "bit": "0x800",
+            "vbsType": 0,
+            "criterion": "ecuCustomizeByte",
+            "installedWhen": "1..254",
+            "sharedInput": ["RBCM customize status frame"],
+            "replayedAtGuiStart": true,
+            "item": "AutoWiper",
+            "address": "0x2a01c"
+        },
+        {
+            "message": "HeadlightAutoSensitivity_Installed",
+            "uiaId": "vehsettings",
+            "mask": "VehicleStatus",
+            "bit": "0x1000",
+            "vbsType": 5,
+            "criterion": "ecuCustomizeByte",
+            "installedWhen": "1..254",
+            "sharedInput": ["RBCM customize status frame"],
+            "replayedAtGuiStart": true,
+            "item": "HeadlightAutoSensitivity",
+            "address": "0x2a3d0"
+        },
+        {
+            "message": "DRL_Installed",
+            "uiaId": "vehsettings",
+            "mask": "VehicleStatus",
+            "bit": "0x2000",
+            "vbsType": 28,
+            "criterion": "ecuCustomizeByte",
+            "installedWhen": "1..254",
+            "sharedInput": ["RBCM customize status frame"],
+            "replayedAtGuiStart": true,
+            "item": "DRL",
+            "address": "0x2acf0"
+        },
+        {
+            "message": "HeadlightON_Installed",
+            "uiaId": "vehsettings",
+            "mask": "VehicleStatus",
+            "bit": "0x4000",
+            "vbsType": 21,
+            "criterion": "ecuCustomizeByte",
+            "installedWhen": "1..254",
+            "sharedInput": ["HEC"],
+            "replayedAtGuiStart": true,
+            "item": "HeadlightON",
+            "address": "0x2a734"
+        },
+        {
+            "message": "TurnSignalVolume_Installed",
+            "uiaId": "vehsettings",
+            "mask": "VehicleStatus",
+            "bit": "0x8000",
+            "vbsType": 7,
+            "criterion": "ecuCustomizeByte",
+            "installedWhen": "1..254",
+            "sharedInput": ["HEC"],
+            "replayedAtGuiStart": true,
+            "item": "TurnSignalVolume",
+            "address": "0x2a4c8"
+        },
+        {
+            "message": "DRSS_Installed",
+            "uiaId": "vehsettings",
+            "mask": "VehicleStatus",
+            "bit": "0x10000",
+            "vbsType": 14,
+            "criterion": "gccTypeCode",
+            "installedWhen": "6..8,10..255",
+            "sharedInput": ["GCC PCS MRCC Types"],
+            "replayedAtGuiStart": true,
+            "item": "DRSS",
+            "typeCodes": {
+                "pcsMrcc": [
+                    [6, 8],
+                    [10, 255]
+                ]
+            },
+            "address": "0x2a5c0"
+        },
+        {
+            "message": "SBS_Installed",
+            "uiaId": "vehsettings",
+            "mask": "VehicleStatus",
+            "bit": "0x20000",
+            "vbsType": 15,
+            "criterion": "gccTypeCode",
+            "installedWhen": "2,4,7,11,13..255",
+            "sharedInput": ["GCC PCS MRCC Types"],
+            "replayedAtGuiStart": true,
+            "item": "SBS",
+            "typeCodes": {
+                "pcsMrcc": [
+                    [2, 2],
+                    [4, 4],
+                    [7, 7],
+                    [11, 11],
+                    [13, 255]
+                ]
+            },
+            "address": "0x2a63c"
+        },
+        {
+            "message": "FOW_Installed",
+            "uiaId": "vehsettings",
+            "mask": "VehicleStatus",
+            "bit": "0x40000",
+            "vbsType": 16,
+            "criterion": "gccTypeCode",
+            "installedWhen": "5,8..9,12..255",
+            "sharedInput": ["GCC PCS MRCC Types"],
+            "replayedAtGuiStart": true,
+            "item": "FOW",
+            "typeCodes": {
+                "pcsMrcc": [
+                    [5, 5],
+                    [8, 9],
+                    [12, 255]
+                ]
+            },
+            "address": "0x2a6b8"
+        },
+        {
+            "message": "BSM_Installed",
+            "uiaId": "vehsettings",
+            "mask": "VehicleStatus",
+            "bit": "0x80000",
+            "vbsType": 18,
+            "criterion": "gccTypeCode",
+            "installedWhen": "2..254",
+            "sharedInput": ["GCC BSM Types"],
+            "replayedAtGuiStart": true,
+            "item": "BSM",
+            "typeCodes": {
+                "own": [[2, 254]]
+            },
+            "address": "0x2b328"
+        },
+        {
+            "message": "HBC_Installed",
+            "uiaId": "vehsettings",
+            "mask": "VehicleStatus",
+            "bit": "0x100000",
+            "vbsType": 20,
+            "criterion": "gccTypeCode",
+            "installedWhen": "2,3,5,8,9,12",
+            "sharedInput": ["GCC FSC Types"],
+            "replayedAtGuiStart": true,
+            "item": "HBC",
+            "typeCodes": {
+                "fsc": [
+                    [2, 2],
+                    [3, 3],
+                    [5, 5],
+                    [8, 8],
+                    [9, 9],
+                    [12, 12]
+                ]
+            },
+            "address": "0x2b564"
+        },
+        {
+            "message": "LDW_Installed",
+            "uiaId": "vehsettings",
+            "mask": "VehicleStatus",
+            "bit": "0x200000",
+            "vbsType": 19,
+            "criterion": "gccTypeCode",
+            "installedWhen": "2,4,5,7,9,10",
+            "sharedInput": ["GCC FSC Types"],
+            "replayedAtGuiStart": true,
+            "item": "LDW",
+            "typeCodes": {
+                "fsc": [
+                    [2, 2],
+                    [4, 4],
+                    [5, 5],
+                    [7, 7],
+                    [9, 9],
+                    [10, 10]
+                ]
+            },
+            "address": "0x2b444"
+        },
+        {
+            "message": "RVM_Installed",
+            "uiaId": "vehsettings",
+            "mask": "VehicleStatus",
+            "bit": "0x800000",
+            "vbsType": 9,
+            "criterion": "gccTypeCode",
+            "installedWhen": "2..255",
+            "sharedInput": ["GCC RVM Types"],
+            "replayedAtGuiStart": true,
+            "item": "RVM",
+            "typeCodes": {
+                "own": [[2, 255]]
+            },
+            "address": "0x2a544"
+        },
+        {
+            "message": "AFS_Installed",
+            "uiaId": "vehsettings",
+            "mask": "VehicleStatus",
+            "bit": "0x4000000",
+            "vbsType": 33,
+            "criterion": "ecuCustomizeByte",
+            "installedWhen": "1..254",
+            "sharedInput": ["HEC"],
+            "replayedAtGuiStart": true,
+            "item": "AFS",
+            "address": "0x2b658"
+        },
+        {
+            "message": "LDWSSound_Installed",
+            "uiaId": "vehsettings",
+            "mask": "VehicleStatus",
+            "bit": "0x8000000",
+            "vbsType": 37,
+            "criterion": "ecuCustomizeByte",
+            "installedWhen": "1..254",
+            "sharedInput": ["HEC"],
+            "replayedAtGuiStart": true,
+            "item": "LDWSSound",
+            "address": "0x2ba2c"
+        },
+        {
+            "message": "CHLT_Installed",
+            "uiaId": "vehsettings",
+            "mask": "VehicleStatus",
+            "bit": "0x10000000",
+            "vbsType": 36,
+            "criterion": "ecuCustomizeByte",
+            "installedWhen": "1..254",
+            "sharedInput": ["RBCM customize status frame"],
+            "replayedAtGuiStart": false,
+            "item": "CHLT",
+            "address": "0x2b938"
+        },
+        {
+            "message": "LHL_Installed",
+            "uiaId": "vehsettings",
+            "mask": "VehicleStatus",
+            "bit": "0x20000000",
+            "vbsType": 35,
+            "criterion": "ecuCustomizeByte",
+            "installedWhen": "1..254",
+            "sharedInput": ["RBCM customize status frame"],
+            "replayedAtGuiStart": false,
+            "item": "LHL",
+            "address": "0x2b844"
+        },
+        {
+            "message": "AutoDoorLockAT6_Installed",
+            "uiaId": "vehsettings",
+            "mask": "VehicleStatus",
+            "bit": "0x40000000",
+            "vbsType": 34,
+            "criterion": "ecuCustomizeByte",
+            "installedWhen": "1..254",
+            "sharedInput": ["RBCM customize status frame"],
+            "replayedAtGuiStart": false,
+            "item": "AutoDoorLockAT6",
+            "address": "0x2b750"
+        },
+        {
+            "message": "DA_Installed",
+            "uiaId": "vehsettings",
+            "mask": "VehicleStatus",
+            "bit": "0x80000000",
+            "vbsType": 38,
+            "criterion": "ecuCustomizeByte",
+            "installedWhen": "1..254",
+            "sharedInput": ["PSM customize status"],
+            "replayedAtGuiStart": false,
+            "item": "DA",
+            "address": "0x2bb20"
+        },
+        {
+            "message": "AHBC_Installed",
+            "uiaId": "vehsettings",
+            "mask": "VehicleStatus2",
+            "bit": "0x1",
+            "vbsType": 39,
+            "criterion": "gccTypeCode",
+            "installedWhen": "10,11",
+            "sharedInput": ["GCC FSC Types"],
+            "replayedAtGuiStart": true,
+            "item": "AHBC",
+            "typeCodes": {
+                "fsc": [
+                    [10, 10],
+                    [11, 11]
+                ]
+            },
+            "address": "0x2bc14"
+        },
+        {
+            "message": "LAS_Installed",
+            "uiaId": "vehsettings",
+            "mask": "VehicleStatus2",
+            "bit": "0x2",
+            "vbsType": 40,
+            "criterion": "gccTypeCode",
+            "installedWhen": "FSC 11..13 && LKA 0..3",
+            "sharedInput": ["GCC FSC Types", "GCC LKA Types"],
+            "replayedAtGuiStart": true,
+            "item": "LAS",
+            "typeCodes": {
+                "fsc": [[11, 13]],
+                "lka": [[0, 3]]
+            },
+            "address": "0x2bce8"
+        },
+        {
+            "message": "SpeedAlarm_Installed",
+            "uiaId": "vehsettings",
+            "mask": "VehicleStatus2",
+            "bit": "0x8",
+            "vbsType": 42,
+            "criterion": "ecuCustomizeByte",
+            "installedWhen": "1..254",
+            "sharedInput": ["HEC"],
+            "replayedAtGuiStart": true,
+            "item": "SpeedAlarm",
+            "address": "0x2bee8"
+        },
+        {
+            "message": "ILB_Installed",
+            "uiaId": "vehsettings",
+            "mask": "VehicleStatus2",
+            "bit": "0x10",
+            "vbsType": 41,
+            "criterion": "ecuCustomizeByte",
+            "installedWhen": "1..254",
+            "sharedInput": ["RBCM customize status frame"],
+            "replayedAtGuiStart": true,
+            "item": "ILB",
+            "address": "0x2be0c"
+        },
+        {
+            "message": "TVM_Installed",
+            "uiaId": "vehsettings",
+            "mask": "VehicleStatus2",
+            "bit": "0x20",
+            "vbsType": null,
+            "criterion": "dedicated",
+            "installedWhen": "view-system status == 2",
+            "sharedInput": [],
+            "replayedAtGuiStart": true,
+            "item": "TVM",
+            "address": "0x20e50"
+        },
+        {
+            "message": "SCBS_Installed",
+            "uiaId": "vehsettings",
+            "mask": "VehicleStatus2",
+            "bit": "0x40|0x80",
+            "vbsType": 29,
+            "criterion": "gccTypeCode",
+            "installedWhen": "raw 0..255; 0x40: 2,3,6..255; 0x80: 4,5; neither: 0,1",
+            "sharedInput": ["GCC ICA Types"],
+            "replayedAtGuiStart": true,
+            "variants": [
+                {
+                    "item": "SCBS",
+                    "bit": "0x40",
+                    "icaTypeValue": 2
+                },
+                {
+                    "item": "SCBS_J36IPM",
+                    "bit": "0x80",
+                    "icaTypeValue": 4
+                }
+            ],
+            "item": null,
+            "address": "0x2ab48"
+        },
+        {
+            "message": "HandsFreeLiftgate_Installed",
+            "uiaId": "vehsettings",
+            "mask": "VehicleStatus2",
+            "bit": "0x100",
+            "vbsType": 45,
+            "criterion": "gccTypeCode",
+            "installedWhen": "3",
+            "sharedInput": ["GCC Liftgate_Types"],
+            "replayedAtGuiStart": true,
+            "item": "HandsFreeLiftgate",
+            "typeCodes": {
+                "own": [[3, 3]]
+            },
+            "address": "0x2a8a8"
+        },
+        {
+            "message": "MRCC_Installed",
+            "uiaId": "vehsettings",
+            "mask": "VehicleStatus2",
+            "bit": "0x200",
+            "vbsType": 48,
+            "criterion": "gccTypeCode",
+            "installedWhen": "LKA 3 && FSC 11..13",
+            "sharedInput": ["GCC FSC Types", "GCC LKA Types"],
+            "replayedAtGuiStart": true,
+            "item": "MRCC",
+            "typeCodes": {
+                "fsc": [[11, 13]],
+                "lka": [[3, 3]]
+            },
+            "address": "0x2a97c"
+        },
+        {
+            "message": "ParkingSensor_Installed",
+            "uiaId": "vehsettings",
+            "mask": null,
+            "bit": "none",
+            "vbsType": null,
+            "criterion": "dedicated",
+            "installedWhen": "BUCPSA 0 = installed; registry 2 = installed",
+            "sharedInput": [],
+            "replayedAtGuiStart": false,
+            "item": "ParkingSensor",
+            "address": "0x1e9c0"
+        }
+    ],
+    "signalFlags": [
+        {
+            "message": "SCBS_Installed",
+            "uiaId": "vehsettings",
+            "mask": "VehicleStatus",
+            "bit": "0x400000",
+            "vbsType": null,
+            "criterion": "dedicated",
+            "installedWhen": "n/a",
+            "sharedInput": ["GCC ICA Types"],
+            "replayedAtGuiStart": true,
+            "source": {
+                "library": "jci/mmui/uia/libjciuiavehsettings.so",
+                "address": "0x22530"
+            },
+            "note": "VehicleStatus bit 0x400000 is only read, never written (A3)",
+            "item": null
+        },
+        {
+            "message": "DistanceUnit_Installed",
+            "uiaId": "syssettings",
+            "mask": "VehicleStatus",
+            "bit": "0x1000000",
+            "vbsType": 30,
+            "criterion": "clusterFlag",
+            "installedWhen": "0,2..255 (!=1)",
+            "sharedInput": ["HEC display control / CMU control"],
+            "replayedAtGuiStart": true,
+            "source": {
+                "library": "jci/mmui/uia/libjciuiasyssettings.so",
+                "address": "0x2ad6c"
+            },
+            "signal": "signals.units.distanceSelectable"
+        },
+        {
+            "message": "TemperatureUnit_Installed",
+            "uiaId": "syssettings",
+            "mask": "VehicleStatus",
+            "bit": "0x2000000",
+            "vbsType": 31,
+            "criterion": "clusterFlag",
+            "installedWhen": "0,2..255 (!=1)",
+            "sharedInput": ["HEC display control / CMU control"],
+            "replayedAtGuiStart": true,
+            "source": {
+                "library": "jci/mmui/uia/libjciuiasyssettings.so",
+                "address": "0x2ae20"
+            },
+            "signal": "signals.units.temperatureSelectable"
+        },
+        {
+            "message": "Hud_Installed",
+            "uiaId": "vehsettings",
+            "mask": null,
+            "bit": "none",
+            "vbsType": null,
+            "criterion": "dedicated",
+            "installedWhen": "0,1 (raw)",
+            "sharedInput": ["HEC display control / CMU control"],
+            "replayedAtGuiStart": false,
+            "source": {
+                "library": "jci/mmui/uia/libjciuiavehsettings.so",
+                "address": "0x20f24"
+            },
+            "signal": "signals.hud.installed"
+        }
+    ],
+    "combinationFamilies": [
+        {
+            "name": "PCS/MRCC",
+            "inputs": ["pcsMrcc"],
+            "items": ["DRSS", "SBS", "FOW"],
+            "input": "GCC PCS MRCC Types",
+            "codeRange": [0, 255],
+            "text": "one radar configuration code (PCS/MRCC) decides DRSS, SBS, FOW"
+        },
+        {
+            "name": "FSC/LKA",
+            "inputs": ["fsc", "lka"],
+            "items": ["LDW", "HBC", "AHBC", "LAS", "MRCC"],
+            "input": "GCC FSC Types; GCC LKA Types",
+            "codeRange": [0, 255],
+            "text": "one camera configuration code pair (FSC and LKA) decides LDW, HBC, AHBC, LAS, MRCC"
+        }
+    ]
+}
