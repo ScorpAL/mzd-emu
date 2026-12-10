@@ -6,6 +6,11 @@ const temperatureService = require('./mmui/services/temperatureService');
 const vehicleState = require('./mmui/services/vehicleState');
 const { createControlServer } = require('./mmui/controlPanel');
 const handleMmuiEvent = require('./mmui/dispatcher');
+const { createDbapiHandler } = require('./dbapi/dbapiServer');
+const { createAppsdkHandler } = require('./appsdk/appsdkServer');
+const dbapiPlugins = require('./dbapi/plugins');
+const appsdkServices = require('./appsdk/services');
+const fmradioApp = require('./mmui/uia/fmradioApp');
 
 const runtime = require('./config/runtime.json');
 
@@ -33,9 +38,10 @@ function parseMessage(message, scope) {
     }
 }
 
-function attachPassiveEndpoint(server, scope) {
+// The DBAPI and APPSDK sockets: the GUI sends requests, `handle(ws, data)` answers them. Anything
+// that is no request is only noted for debugging.
+function attachRequestEndpoint(server, scope, handle) {
     server.on('connection', (ws) => {
-        // These sockets carry nothing the emulator acts on; only note them for debugging.
         logger.debug(scope, 'Client connected');
         ws.on('error', (error) => logger.error(scope, 'WebSocket error: %s', error.message));
         ws.on('close', () => logger.debug(scope, 'Client disconnected'));
@@ -43,6 +49,12 @@ function attachPassiveEndpoint(server, scope) {
             const data = parseMessage(message, scope);
             if (data) {
                 logger.debug(scope, 'Received message type=%s', data.msgType || 'unknown');
+                // A handler that throws must not take the emulator down (see the guiifm socket).
+                try {
+                    handle(ws, data);
+                } catch (error) {
+                    logger.error(scope, 'Request failed: %s', error.stack);
+                }
             }
         });
     });
@@ -64,6 +76,8 @@ function attachGuiifmEndpoint(server, emulatorControls) {
                   )
                 : null;
 
+        // Each service keeps one close listener per GUI connection (a dozen by now); Node warns at 10.
+        ws.setMaxListeners(30);
         ws.on('error', (error) => logger.error('guiifm', 'WebSocket error: %s', error.message));
         ws.on('close', () => {
             if (clockSyncIntervalId) {
@@ -98,7 +112,7 @@ function attachGuiifmEndpoint(server, emulatorControls) {
     });
 }
 
-// The GUI socket and the emulator controls matter to the user; the other two are never used.
+// The GUI socket and the emulator controls matter to the user; the other two only answer requests.
 const QUIET_SCOPES = ['appsdk', 'dbapi'];
 
 // Resolves with the port the server got once it listens (with port 0 the system picks a free one),
@@ -136,14 +150,16 @@ function closeServer(server) {
 // If any socket cannot listen, the ones already started are closed and the promise rejects.
 async function createMmuiServers(options = {}) {
     const ports = { ...PORTS, ...options.ports };
+    // The entertainment sources the emulator has (each registers with the audio source manager).
+    fmradioApp.register();
     const emulatorControls = options.emulatorControls ?? runtime.emulatorControls;
 
     const guiifm = new WebSocketServer({ port: ports.guiifm });
     attachGuiifmEndpoint(guiifm, emulatorControls);
     const appsdk = new WebSocketServer({ port: ports.appsdk });
-    attachPassiveEndpoint(appsdk, 'appsdk');
+    attachRequestEndpoint(appsdk, 'appsdk', createAppsdkHandler(appsdkServices));
     const dbapi = new WebSocketServer({ port: ports.dbapi });
-    attachPassiveEndpoint(dbapi, 'dbapi');
+    attachRequestEndpoint(dbapi, 'dbapi', createDbapiHandler(dbapiPlugins));
     const servers = { guiifm, appsdk, dbapi };
     // The emulator's own controls (temperature slider) are off unless runtime.json asks for them.
     if (emulatorControls) {
