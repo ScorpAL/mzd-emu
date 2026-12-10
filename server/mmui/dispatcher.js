@@ -13,6 +13,7 @@ const schedmaintApp = require('./uia/schedmaintApp');
 const ecoenergyApp = require('./uia/ecoenergyApp');
 const stitcherApp = require('./uia/stitcherApp');
 const fmradioApp = require('./uia/fmradioApp');
+const auxinApp = require('./uia/auxinApp');
 const routing = require('./routing');
 const audioSourceManager = require('./services/audioSourceManager');
 
@@ -31,7 +32,8 @@ const applications = [
     btpairingApp,
     netmgmtApp,
     vehsettingsApp,
-    fmradioApp
+    fmradioApp,
+    auxinApp
 ];
 
 // One decision table per application: { uiaId: { eventId: handler } }. Two applications may
