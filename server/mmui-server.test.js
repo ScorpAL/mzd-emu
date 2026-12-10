@@ -10,6 +10,7 @@ const logger = require('./logger');
 const dispatcher = require('./mmui/dispatcher');
 const runtime = require('./config/runtime.json');
 const temperatureService = require('./mmui/services/temperatureService');
+const mediaInputs = require('./mmui/services/mediaInputs');
 const { useCleanState } = require('./testing/state');
 const { captureLogs } = require('./testing/logs');
 const { connect, occupyPort } = require('./testing/wsClient');
@@ -149,7 +150,7 @@ describe('mmui-server', { timeout: 10000 }, () => {
 
         it('an event whose handler throws is logged, and the server keeps answering', async (t) => {
             const logs = captureLogs(t, 'error');
-            t.mock.method(dispatcher.eventTable, 'SelectApplications', () => {
+            t.mock.method(dispatcher.eventTables.system, 'SelectApplications', () => {
                 throw new Error('handler bug');
             });
             const gui = await connect(t, mmui.ports.guiifm);
@@ -166,12 +167,13 @@ describe('mmui-server', { timeout: 10000 }, () => {
         });
 
         for (const scope of ['appsdk', 'dbapi']) {
-            it(`the ${scope} socket accepts clients, never answers and only notes what they send`, async (t) => {
+            it(`the ${scope} socket notes what clients send and answers nothing but requests`, async (t) => {
                 const logs = captureLogs(t);
                 const client = await connect(t, mmui.ports[scope]);
                 await logs.waitFor({ scope, message: 'Client connected' });
 
                 client.send({ msgType: 'ping' });
+                client.send({ msgType: 'method' });
                 client.send({});
                 client.send('not json either');
                 await logs.waitFor({ scope, level: 'debug', message: 'type=ping' });
@@ -183,6 +185,52 @@ describe('mmui-server', { timeout: 10000 }, () => {
                 assert.deepEqual(client.received, []);
             });
         }
+    });
+
+    describe('the DBAPI and APPSDK sockets answer requests', () => {
+        const mmui = useServers({ emulatorControls: false });
+
+        it('APPSDK: a known request gets a flat methodResponse, an unknown one methodErrorResponse', async (t) => {
+            const client = await connect(t, mmui.ports.appsdk);
+            client.send({
+                msgType: 'method',
+                serviceName: 'msg',
+                methodName: 'Connect',
+                reqId: 11,
+                params: {}
+            });
+            const reply = await client.next((m) => m.reqId === 11);
+            assert.deepEqual(reply, {
+                msgType: 'methodResponse',
+                serviceName: 'msg',
+                methodName: 'Connect',
+                reqId: 11,
+                params: { status: 100, connection: 1 }
+            });
+
+            client.send({
+                msgType: 'method',
+                serviceName: 'sxms',
+                methodName: 'GetChannelList',
+                reqId: 12,
+                params: {}
+            });
+            const error = await client.next((m) => m.reqId === 12);
+            assert.equal(error.msgType, 'methodErrorResponse');
+        });
+
+        it('DBAPI: a request gets a methodResponse in the msgContent envelope with its own reqId', async (t) => {
+            const client = await connect(t, mmui.ports.dbapi);
+            client.send({
+                msgType: 'method',
+                msgContent: { api: 'radio', methodName: 'FmStationList', reqId: 21, params: {} }
+            });
+            const reply = await client.next((m) => m.msgContent && m.msgContent.reqId === 21);
+            assert.equal(reply.msgType, 'methodResponse');
+            assert.equal(reply.msgContent.api, 'radio');
+            assert.equal(reply.msgContent.methodName, 'FmStationList');
+            assert.notEqual(reply.msgContent.params.eCode, 0);
+        });
     });
 
     describe('close()', () => {
@@ -240,6 +288,34 @@ describe('mmui-server', { timeout: 10000 }, () => {
             assert.equal(temperatureService.getState().temperatureC, 70);
         });
 
+        it('the control socket reports and sets the phone link and the AUX plug', async (t) => {
+            const isInputs = (m) => m.type === 'mediaInputs';
+            const panel = await connect(t, mmui.ports.control);
+            const first = await panel.next(isInputs);
+            assert.deepEqual(first.state, mediaInputs.getState());
+
+            panel.send({ type: 'setAuxPlugged', value: true });
+            await panel.next((m) => isInputs(m) && m.state.auxPlugged === true);
+            panel.send({ type: 'setPhoneConnected', value: false });
+            await panel.next((m) => isInputs(m) && m.state.phoneConnected === false);
+            panel.send({ type: 'setPhoneSignal', value: 2 });
+            await panel.next((m) => isInputs(m) && m.state.phoneSignal === 2);
+            panel.send({ type: 'setPhoneBattery', value: 1 });
+            await panel.next((m) => isInputs(m) && m.state.phoneBattery === 1);
+            assert.deepEqual(mediaInputs.getState(), {
+                phoneConnected: false,
+                auxPlugged: true,
+                phoneSignal: 2,
+                phoneBattery: 1,
+                phoneCharging: false
+            });
+
+            panel.send({ type: 'setAuxPlugged', value: 'yes' });
+            panel.send({ type: 'setTemperature', value: 61 });
+            await panel.next(isTemperature(61));
+            assert.equal(mediaInputs.getState().auxPlugged, true, 'a non-boolean is ignored');
+        });
+
         it('the control socket ignores messages it does not know', async (t) => {
             const panel = await connect(t, mmui.ports.control);
             await panel.next(isTemperature());
@@ -247,7 +323,8 @@ describe('mmui-server', { timeout: 10000 }, () => {
             panel.send({ type: 'somethingElse', value: 90 });
             panel.send({ type: 'setTemperature', value: 60 });
             await panel.next(isTemperature(60));
-            assert.equal(panel.received.length, 2, 'only the valid change was answered');
+            const temperatures = panel.received.filter((m) => m.type === 'temperature');
+            assert.equal(temperatures.length, 2, 'only the valid change was answered');
         });
 
         it('a connecting GUI is watched by the temperature service', async (t) => {

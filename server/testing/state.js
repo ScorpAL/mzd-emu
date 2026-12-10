@@ -5,6 +5,10 @@ const navigationState = require('../mmui/state/navigationState');
 const { loadTestVehicle } = require('./vehicle');
 const coldStart = require('../mmui/services/coldStart');
 const temperatureService = require('../mmui/services/temperatureService');
+const mediaInputs = require('../mmui/services/mediaInputs');
+const tuner = require('../mmui/services/tuner');
+const statusMenu = require('../mmui/services/statusMenu');
+const audioSourceManager = require('../mmui/services/audioSourceManager');
 const stitcherApp = require('../mmui/uia/stitcherApp');
 const { DIALOG_OWNERS } = require('../mmui/uia/commonApp');
 
@@ -20,7 +24,9 @@ function mutableObjects() {
     return [
         settings.currentSettings,
         coldStart.config,
+        tuner.config,
         stitcherApp.config,
+        statusMenu.implemented,
         ...DIALOG_OWNERS.map((app) => app.dialogs)
     ];
 }
@@ -44,6 +50,10 @@ function restoreSnapshot(snapshot) {
     navigationState.goBackStack.splice(0, Infinity, ...snapshot.goBackStack);
     settings.currentLanguageId = snapshot.currentLanguageId;
     temperatureService.reset();
+    mediaInputs.reset();
+    statusMenu.reset();
+    audioSourceManager.reset();
+    tuner.reset();
 }
 
 // Call at the top of a test file or inside a describe(): every test of that scope starts from the

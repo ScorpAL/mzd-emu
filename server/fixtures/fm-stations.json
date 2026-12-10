@@ -1,0 +1,174 @@
+{
+    "_fake": true,
+    "_note": "FAKE test stations, not real broadcasts. Frequencies lie on the EU FM grid (87.5 to 108.0 MHz, step 0.1). There are more than 20 so that the station list needs a second page (the GUI asks for 20 at a time). genre is one of the RDS names of the GUI (fmradioApp.js, _ptyRDSText).",
+    "EU": [
+        {
+            "frequency": 88.1,
+            "stationName": "FAKE FM 01",
+            "piCode": 4097,
+            "genre": "Pop M",
+            "radioText": "FAKE radio text of FAKE FM 01"
+        },
+        {
+            "frequency": 88.9,
+            "stationName": "FAKE FM 02",
+            "piCode": 4098,
+            "genre": "Rock M",
+            "radioText": "FAKE radio text of FAKE FM 02"
+        },
+        {
+            "frequency": 89.7,
+            "stationName": "FAKE FM 03",
+            "piCode": 4099,
+            "genre": "News",
+            "radioText": "FAKE radio text of FAKE FM 03"
+        },
+        {
+            "frequency": 90.5,
+            "stationName": "FAKE FM 04",
+            "piCode": 4100,
+            "genre": "Classics",
+            "radioText": "FAKE radio text of FAKE FM 04"
+        },
+        {
+            "frequency": 91.3,
+            "stationName": "FAKE FM 05",
+            "piCode": 4101,
+            "genre": "Jazz",
+            "radioText": "FAKE radio text of FAKE FM 05"
+        },
+        {
+            "frequency": 92.1,
+            "stationName": "FAKE FM 06",
+            "piCode": 4102,
+            "genre": "Sport",
+            "radioText": "FAKE radio text of FAKE FM 06"
+        },
+        {
+            "frequency": 92.9,
+            "stationName": "FAKE FM 07",
+            "piCode": 4103,
+            "genre": "Info",
+            "radioText": "FAKE radio text of FAKE FM 07"
+        },
+        {
+            "frequency": 93.7,
+            "stationName": "FAKE FM 08",
+            "piCode": 4104,
+            "genre": "Varied",
+            "radioText": "FAKE radio text of FAKE FM 08"
+        },
+        {
+            "frequency": 94.5,
+            "stationName": "FAKE FM 09",
+            "piCode": 4105,
+            "genre": "Pop M",
+            "radioText": "FAKE radio text of FAKE FM 09"
+        },
+        {
+            "frequency": 95.3,
+            "stationName": "FAKE FM 10",
+            "piCode": 4106,
+            "genre": "Rock M",
+            "radioText": "FAKE radio text of FAKE FM 10"
+        },
+        {
+            "frequency": 96.1,
+            "stationName": "FAKE FM 11",
+            "piCode": 4107,
+            "genre": "News",
+            "radioText": "FAKE radio text of FAKE FM 11"
+        },
+        {
+            "frequency": 96.9,
+            "stationName": "FAKE FM 12",
+            "piCode": 4108,
+            "genre": "Classics",
+            "radioText": "FAKE radio text of FAKE FM 12"
+        },
+        {
+            "frequency": 97.7,
+            "stationName": "FAKE FM 13",
+            "piCode": 4109,
+            "genre": "Jazz",
+            "radioText": "FAKE radio text of FAKE FM 13"
+        },
+        {
+            "frequency": 98.5,
+            "stationName": "FAKE FM 14",
+            "piCode": 4110,
+            "genre": "Sport",
+            "radioText": "FAKE radio text of FAKE FM 14"
+        },
+        {
+            "frequency": 99.3,
+            "stationName": "FAKE FM 15",
+            "piCode": 4111,
+            "genre": "Info",
+            "radioText": "FAKE radio text of FAKE FM 15"
+        },
+        {
+            "frequency": 100.1,
+            "stationName": "FAKE FM 16",
+            "piCode": 4112,
+            "genre": "Varied",
+            "radioText": "FAKE radio text of FAKE FM 16"
+        },
+        {
+            "frequency": 100.9,
+            "stationName": "FAKE FM 17",
+            "piCode": 4113,
+            "genre": "Pop M",
+            "radioText": "FAKE radio text of FAKE FM 17"
+        },
+        {
+            "frequency": 101.7,
+            "stationName": "FAKE FM 18",
+            "piCode": 4114,
+            "genre": "Rock M",
+            "radioText": "FAKE radio text of FAKE FM 18"
+        },
+        {
+            "frequency": 102.5,
+            "stationName": "FAKE FM 19",
+            "piCode": 4115,
+            "genre": "News",
+            "radioText": "FAKE radio text of FAKE FM 19"
+        },
+        {
+            "frequency": 103.3,
+            "stationName": "FAKE FM 20",
+            "piCode": 4116,
+            "genre": "Classics",
+            "radioText": "FAKE radio text of FAKE FM 20"
+        },
+        {
+            "frequency": 104.1,
+            "stationName": "FAKE FM 21",
+            "piCode": 4117,
+            "genre": "Jazz",
+            "radioText": "FAKE radio text of FAKE FM 21"
+        },
+        {
+            "frequency": 104.9,
+            "stationName": "FAKE FM 22",
+            "piCode": 4118,
+            "genre": "Sport",
+            "radioText": "FAKE radio text of FAKE FM 22"
+        },
+        {
+            "frequency": 105.7,
+            "stationName": "FAKE FM 23",
+            "piCode": 4119,
+            "genre": "Info",
+            "radioText": "FAKE radio text of FAKE FM 23"
+        },
+        {
+            "frequency": 106.5,
+            "stationName": "FAKE FM 24",
+            "piCode": 4120,
+            "genre": "Varied",
+            "radioText": "FAKE radio text of FAKE FM 24"
+        }
+    ]
+}
