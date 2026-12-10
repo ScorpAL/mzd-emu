@@ -1,8 +1,10 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 
+const mediaInputs = require('../services/mediaInputs');
 const btpairingApp = require('./btpairingApp');
 const settings = require('../services/settings');
+const statusMenu = require('../services/statusMenu');
 const { withProfile } = require('../../testing/vehicle');
 const { createMockWs, contexts, payloadOf } = require('../../testing/mockWs');
 const { useCleanState, setBackStack, backStack } = require('../../testing/state');
@@ -63,6 +65,22 @@ describe('btpairingApp', () => {
         });
     });
 
+    describe('the BT audio item of the Entertainment list', () => {
+        it('follows the Bluetooth switch', () => {
+            withProfile({ signals: { phone: { bluetoothConnected: true } } });
+            settings.currentSettings.bluetooth = 'On';
+            const gui = createMockWs();
+            statusMenu.sendAll(gui);
+            gui.messages.length = 0;
+
+            btpairingApp.events.ToggleBluetoothOff(createMockWs());
+            assert.equal(payloadOf(gui, 'StatusMenuBTAudio').appStatus, 'Unavailable');
+            gui.messages.length = 0;
+            btpairingApp.events.ToggleBluetoothOn(createMockWs());
+            assert.equal(payloadOf(gui, 'StatusMenuBTAudio').appStatus, 'Available');
+        });
+    });
+
     describe('the mock phone', () => {
         it('is listed as connected only while its own Bluetooth link is On', () => {
             assert.equal(phoneStatus('On', 'On').list.listItem[0].status, 1);
@@ -89,10 +107,32 @@ describe('btpairingApp', () => {
             assert.equal(off.list.status, 0);
         });
 
-        it('with the phone link off the emulator still shows signal and battery', () => {
-            // The indicators follow the Bluetooth switch only (current emulator behaviour, not
-            // checked on the car).
-            assert.equal(phoneStatus('On', 'Off').signal, 4);
+        it('the status bar shows the levels set in the panel', () => {
+            mediaInputs.setPhoneSignal(1);
+            mediaInputs.setPhoneBattery(3);
+            const on = phoneStatus('On', 'On');
+            assert.equal(on.signal, 1);
+            assert.equal(on.battery.currValue, 3);
+        });
+
+        it('charging is reported as its own message, only with a connected phone', () => {
+            mediaInputs.setPhoneCharging(true);
+            const charging = (bluetooth, link) => {
+                settings.currentSettings.bluetooth = bluetooth;
+                withProfile({ signals: { phone: { bluetoothConnected: link === 'On' } } });
+                const ws = createMockWs();
+                btpairingApp.sendPhoneConnectedStatus(ws);
+                return payloadOf(ws, 'PhoneChargingStatus').phoneCharging;
+            };
+            assert.equal(charging('On', 'On'), true);
+            assert.equal(charging('On', 'Off'), false);
+        });
+
+        it('with the phone link off there is no signal or battery icon', () => {
+            // The firmware sends signal -1 and "battery not available" when no phone is connected.
+            const off = phoneStatus('On', 'Off');
+            assert.equal(off.signal, -1);
+            assert.equal(off.battery.PhoneBatteryStatusAvailable, false);
         });
     });
 
