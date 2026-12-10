@@ -607,6 +607,14 @@ const CONTRACT = {
                 'AreaPresetJP',
                 'StationListJP'
             ]
+        },
+        // GUI _messageTable of auxinApp.js (line 105) and _contextTable (line 77).
+        auxin: {
+            events: ['SelectSource', 'SelectSettings'],
+            messages: {
+                Sbn_DeviceStatus: message('auxin/js/auxinApp.js', 106, ['status'])
+            },
+            contexts: ['AuxInActive']
         }
     }
 };
