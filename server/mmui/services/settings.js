@@ -141,12 +141,17 @@ function saveUserSettings() {
         soundGuidanceVol: settings.currentSettings.soundGuidanceVol,
         soundCenterPoint: settings.currentSettings.soundCenterPoint,
         soundAudioPilot: settings.currentSettings.soundAudioPilot,
-        soundBeep: settings.currentSettings.soundBeep
+        soundBeep: settings.currentSettings.soundBeep,
+        lastAudioSources: settings.currentSettings.lastAudioSources,
+        fmFreq: settings.currentSettings.fmFreq,
+        amFreq: settings.currentSettings.amFreq,
+        radioBand: settings.currentSettings.radioBand
     };
     try {
         const previousSettings = loadUserSettings();
         const changedFields = Object.keys(toSave).filter(
-            (fieldName) => previousSettings[fieldName] !== toSave[fieldName]
+            (fieldName) =>
+                JSON.stringify(previousSettings[fieldName]) !== JSON.stringify(toSave[fieldName])
         );
         // Write a temporary file and rename it, so a reader (or a crash) never sees a half-written
         // file: rename replaces the old file in one step.
@@ -388,7 +393,20 @@ const DEFAULT_SETTINGS = {
     soundAudioPilot: 'Off',
 
     // One of: "On" | "Off". Always shown regardless of vehicleType/Bose.
-    soundBeep: 'Off'
+    soundBeep: 'Off',
+
+    // The audio sources the head unit remembers, [active, previous, broadcast]: the real
+    // VBS_AM_SetLastMode(activeSource, prevSource, broadcastSource), see audioSourceManager.js.
+    // The key is the emulator's own (the car keeps this in the audio manager, not in a file the
+    // owner can see; emulator choice, EC 33). The default is the firmware's default source.
+    lastAudioSources: ['fmradio', 'fmradio', 'fmradio'],
+
+    // What the radio remembers (services/tuner.js). The names are the emulator's own (EC 1); the values
+    // are the ones of the registry file jci/settings/configurations/blm_radio-system.xml: FMFreq 87.7
+    // (MHz), AMFreq 530 (kHz), Band 2 (FM in the native enum, here the name).
+    fmFreq: 87.7,
+    amFreq: 530,
+    radioBand: 'FM'
 };
 
 // Tracks which language the GUI currently believes is active (as a "LANGS_XX_..." ID,

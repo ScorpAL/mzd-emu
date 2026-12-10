@@ -6,6 +6,8 @@ const coldStart = require('../services/coldStart');
 const { withProfile } = require('../../testing/vehicle');
 const { createMockWs, contexts, contextPaths, msgIds } = require('../../testing/mockWs');
 const { useCleanState, setBackStack, backStack, backStackPaths } = require('../../testing/state');
+const settings = require('../services/settings');
+const { captureLogs } = require('../../testing/logs');
 const { useMockTimers } = require('../../testing/timers');
 
 const { events, dialogs } = systemApp;
@@ -33,9 +35,22 @@ describe('systemApp', () => {
                     msgId
                 );
             }
-            assert.deepEqual(contextPaths(ws), ['system/IntroAnimation']);
+            assert.deepEqual(contextPaths(ws), ['stitcher/Idle', 'system/IntroAnimation']);
             // The startup context change does not itself become a back-stack entry.
             assert.deepEqual(backStack(), []);
+        });
+
+        it('GetStartupSettings sends the Entertainment availability before the Applications state', () => {
+            const ws = createMockWs();
+            systemApp.handleGetStartupSettings(ws);
+            systemApp.cancelColdStart(ws);
+
+            const ids = msgIds(ws);
+            assert.ok(ids.indexOf('StatusMenuBTAudio') < ids.indexOf('StatusUpdateEcoEnergy'));
+            const menu = ws.messages
+                .filter((m) => m.msgId === 'StatusMenu')
+                .map((m) => m.params.payload.statusMenu.appName);
+            assert.ok(menu.indexOf('btaudio') < menu.indexOf('ecoenergy'), menu.join());
         });
 
         it('the startup reply waits for the simulated boot time', (t) => {
@@ -49,7 +64,7 @@ describe('systemApp', () => {
 
             timers.tick(1);
             assert.ok(msgIds(ws).includes('Region'));
-            assert.deepEqual(contexts(ws), ['IntroAnimation']);
+            assert.deepEqual(contexts(ws), ['Idle', 'IntroAnimation']);
             systemApp.cancelColdStart(ws);
         });
 
@@ -57,14 +72,14 @@ describe('systemApp', () => {
             const timers = useMockTimers(t);
             const ws = createMockWs();
             systemApp.handleGetStartupSettings(ws);
-            assert.deepEqual(contexts(ws), ['IntroAnimation']);
+            assert.deepEqual(contexts(ws), ['Idle', 'IntroAnimation']);
             assert.equal(dialogs.disclaimerActive, false);
 
             timers.tick(4999);
-            assert.deepEqual(contexts(ws), ['IntroAnimation']);
+            assert.deepEqual(contexts(ws), ['Idle', 'IntroAnimation']);
 
             timers.tick(1);
-            assert.deepEqual(contexts(ws), ['IntroAnimation', 'Disclaimer']);
+            assert.deepEqual(contexts(ws), ['Idle', 'IntroAnimation', 'Disclaimer']);
             assert.equal(dialogs.disclaimerActive, true);
             assert.deepEqual(backStack(), []);
         });
@@ -76,7 +91,7 @@ describe('systemApp', () => {
 
             systemApp.handleIntentHome(ws);
             timers.tick(10000);
-            assert.deepEqual(contexts(ws), ['IntroAnimation', 'HomeScreen']);
+            assert.deepEqual(contexts(ws), ['Idle', 'IntroAnimation', 'HomeScreen']);
         });
     });
 
@@ -184,6 +199,19 @@ describe('systemApp', () => {
             for (const name of ['ecoenergy', 'schedmaint', 'carplay']) {
                 assert.ok(appNames.includes(name), name);
             }
+        });
+
+        it('no BT audio availability is invented: the start-up sends no StatusMenu for btaudio', () => {
+            const ws = createMockWs();
+            systemApp.sendApplicationsState(ws);
+            assert.deepEqual(
+                ws.messages.filter(
+                    (m) =>
+                        m.msgId === 'StatusMenu' &&
+                        m.params.payload.statusMenu.appName === 'btaudio'
+                ),
+                []
+            );
         });
 
         it('SelectApplications refreshes the state and opens Applications', () => {
@@ -298,6 +326,55 @@ describe('systemApp', () => {
             const ws = createMockWs();
             events.SelectNavigation(ws);
             assert.deepEqual(ws.messages, []);
+        });
+    });
+
+    describe('Entertainment items without an application', () => {
+        function selectBTAudio({ bluetooth, phone }) {
+            withProfile({ signals: { phone: { bluetoothConnected: phone } } });
+            settings.currentSettings.bluetooth = bluetooth;
+            const ws = createMockWs();
+            events.SelectBTAudio(ws);
+            return ws;
+        }
+
+        it('BT Audio without a connected phone opens the No Device window, like Stitcher', () => {
+            for (const [bluetooth, phone] of [
+                ['On', false],
+                ['Off', true],
+                ['Off', false]
+            ]) {
+                assert.deepEqual(
+                    contextPaths(selectBTAudio({ bluetooth, phone })),
+                    ['system/NoDevice'],
+                    `${bluetooth} ${phone}`
+                );
+            }
+        });
+
+        it('BT Audio with a connected phone opens nothing until the application exists', (t) => {
+            const logs = captureLogs(t, 'info');
+            assert.deepEqual(selectBTAudio({ bluetooth: 'On', phone: true }).messages, []);
+            assert.ok(logs.find({ level: 'info', message: /SelectBTAudio is not emulated/ }));
+        });
+    });
+
+    describe('Timeout and Drive Record', () => {
+        it('Timeout closes only the Disclaimer', () => {
+            const ws = createMockWs();
+            events.Timeout(ws);
+            assert.deepEqual(ws.messages, []);
+
+            dialogs.disclaimerActive = true;
+            events.Timeout(ws);
+            assert.equal(dialogs.disclaimerActive, false);
+            assert.deepEqual(contexts(ws), ['HomeScreen']);
+        });
+
+        it('Drive Record opens the vdt Drive Chart Details', () => {
+            const ws = createMockWs();
+            events.SelectDriveRecord(ws);
+            assert.deepEqual(contextPaths(ws), ['vdt/DriveChartDetails']);
         });
     });
 

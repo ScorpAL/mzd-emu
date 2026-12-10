@@ -2,8 +2,7 @@ const protocol = require('../protocol');
 const sendContextChange = protocol.sendContextChange;
 const navigationState = require('../state/navigationState');
 const logger = require('../../logger');
-const settings = require('../services/settings');
-const vehicleState = require('../services/vehicleState');
+const phoneLink = require('../services/phoneLink');
 
 // Counterpart of libjciuiastitcher.so (uiaid 29). The Stitcher service lives on a paired phone
 // (Bluetooth SPP / iAP, see jci/bds/BdsConfiguration.xml), and the emulator has no phone, so this
@@ -29,23 +28,14 @@ const vehicleState = require('../services/vehicleState');
 //     Entertainment list. (The service behind Stitcher is gone since 2023, so the phone cannot answer.)
 // Not checked: Back / Home during Loading, a phone with the Stitcher application installed.
 //
-// The firmware decides this in the system application: UIA_SYSTEM_IsAudioNotConnected (the audio profile of the phone,
-// uiaSystem_phoneAudioProfileConnStatus, set by the event StatusUpdateAudioConnection) selects UIA_SYSTEM_JumpToNoDevice.
-// The emulator has two inputs for it: the Bluetooth switch of the head unit (settings) and the connection of the mock phone
-// (the vehicle profile, signals.phone.bluetoothConnected): the phone is connected only when both are On.
+// The firmware decides this in the system application (UIA_SYSTEM_IsAudioNotConnected selects UIA_SYSTEM_JumpToNoDevice);
+// the emulator's version of that rule is services/phoneLink.js.
 const config = {
     // Shown after the failed connection.
     errorId: 'StitcherNotFound',
     // How long "Loading" stays before the error appears. 0 shows the error at once.
     connectTimeoutMs: 2500
 };
-
-function isPhoneConnected() {
-    return (
-        settings.currentSettings.bluetooth === 'On' &&
-        vehicleState.current().profile.signals.phone.bluetoothConnected
-    );
-}
 
 // Dialog state of this application (what the shared Global.Yes / Global.No answer, see commonApp.js).
 const dialogs = {
@@ -73,7 +63,7 @@ function showError(ws) {
 function handleSelectStitcher(ws) {
     cancelConnect(ws);
     dialogs.errorActive = false;
-    if (!isPhoneConnected()) {
+    if (!phoneLink.isConnected()) {
         // The system window with No / Connect; it is part of the system application (jci/gui/apps/system).
         logger.info('stitcher', 'no phone connected, showing the No Device window');
         sendContextChange(ws, 'system', 'NoDevice');
@@ -131,12 +121,12 @@ const dialogAnswers = {
 };
 
 module.exports = {
+    uiaId: 'stitcher',
     config: config,
     dialogs: dialogs,
     dialogAnswers: dialogAnswers,
     events: events,
     cancelConnect: cancelConnect,
-    isPhoneConnected: isPhoneConnected,
     handleSelectStitcher: handleSelectStitcher,
     handleSelectSource: handleSelectSource,
     dismissError: dismissError

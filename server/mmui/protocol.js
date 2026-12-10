@@ -47,7 +47,8 @@ const sendContextChange = function (ws, uiaId, ctxtId, params, contextSeq, skipG
             uiaId === 'audiosettings' ||
             uiaId === 'sysupdate' ||
             uiaId === 'btpairing' ||
-            uiaId === 'netmgmt')
+            uiaId === 'netmgmt' ||
+            uiaId === 'fmradio')
     ) {
         navigationState.goBackStack.push({
             uiaId: uiaId,
@@ -58,9 +59,47 @@ const sendContextChange = function (ws, uiaId, ctxtId, params, contextSeq, skipG
     }
 };
 
+// Back one screen (the native stackAction Pop, what Global.GoBack does): the screen below the top of
+// the back stack is shown again without being pushed a second time. Nothing happens on the last one.
+const popContext = function (ws) {
+    const stack = navigationState.goBackStack;
+    if (stack.length > 1) {
+        stack.pop();
+        const context = stack[stack.length - 1];
+        sendContextChange(
+            ws,
+            context.uiaId,
+            context.ctxtId,
+            context.params,
+            context.contextSeq,
+            true
+        );
+    }
+};
+
+// The firmware parks an application in its Idle context (boot preload, Deactivate). The GUI ignores a
+// ctxtChg with ctxtId "Idle" before it does anything else (GuiFramework.js, _contextChange), but the
+// focusStack frame of a full context change would still load the application and move the focus
+// to it. So Idle is the context change frame alone, with no transition and no focus stack
+// (emulator choice, EC 12); it is no back stack entry.
+const sendIdle = function (ws, uiaId) {
+    const contextSeq = globalcontextSeq;
+    globalcontextSeq += 1;
+    const ctxtChgMsg = JSON.stringify({
+        msgType: 'ctxtChg',
+        ctxtId: 'Idle',
+        uiaId: uiaId,
+        contextSeq: contextSeq
+    });
+    ws.send(withSeqByte(ctxtChgMsg, contextSeq));
+    logger.info('screen', '%s/Idle', uiaId);
+};
+
 module.exports = {
     withSeqByte: withSeqByte,
     sendContextChange: sendContextChange,
+    sendIdle: sendIdle,
+    popContext: popContext,
     transitionTrue: transitionTrue,
     transitionFalse: transitionFalse
 };
