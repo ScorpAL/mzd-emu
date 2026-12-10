@@ -37,19 +37,6 @@ describe('commonApp', () => {
         });
     });
 
-    describe('Timeout', () => {
-        it('closes only the Disclaimer', () => {
-            const ws = createMockWs();
-            events.Timeout(ws, {}, 'system');
-            assert.deepEqual(ws.messages, []);
-
-            systemApp.dialogs.disclaimerActive = true;
-            events.Timeout(ws, {}, 'system');
-            assert.equal(systemApp.dialogs.disclaimerActive, false);
-            assert.deepEqual(contexts(ws), ['HomeScreen']);
-        });
-    });
-
     describe('Global.GoBack', () => {
         it('clears the flag of the dialog it closes and shows the screen below', () => {
             setBackStack(['system', 'HomeScreen'], ['syssettings', 'FactoryResetConfirm']);

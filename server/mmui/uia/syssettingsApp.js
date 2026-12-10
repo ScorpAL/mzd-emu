@@ -458,6 +458,7 @@ function closeDialogsOf(top) {
 }
 
 module.exports = {
+    uiaId: 'syssettings',
     dialogs: dialogs,
     dialogAnswers: dialogAnswers,
     closeDialogsOf: closeDialogsOf,

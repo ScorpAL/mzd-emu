@@ -1,0 +1,218 @@
+// Events that an application sends but another one answers, by sender and event id. This is data
+// only; the dispatcher reads it (dispatcher.js). Every row is one of:
+//   { handledBy: 'uiaId' }   the row of that application's table answers it
+//   { activate: 'source' }   the event opens an entertainment source (services/audioSourceManager.js)
+//   { opensContext: 'Id' }   the event opens context Id of the sender (a cell of the sender's own
+//                            decision table; the context exists in the GUI of the sender)
+//   { notEmulated: 'why' }   a user action the firmware answers and the emulator does not: the
+//                            dispatcher logs it (info) and changes nothing
+//   { ignored: 'why' }       a report of the GUI to the native side that changes nothing the GUI
+//                            shows: the dispatcher logs it at debug level and changes nothing
+// An event that is in no table and no row here is unknown and logged as a warning; it is never
+// turned into a context change: the firmware has no rule "SelectXyz opens context Xyz", every
+// (event, context) cell is explicit, and the old rule sent the GUI to contexts that do not exist
+// (system/RadioFM, netmgmt/Network ...).
+//
+// Evidence: the event names are the ones in libjciuiasystem.so (strings) and in the GUI of the
+// sender (jci/gui/apps/system/js/systemApp.js: the mmuiEvent of the list items, lines 674-794,
+// and the dialog buttons). Where a target application is named, it is the item's appName in the
+// GUI. The firmware targets of the rows that are not emulated are not decoded.
+
+const NO_APP = 'application not emulated';
+const FAVORITES = 'presets are favorites (libjciuiafavorites.so); the favorites are a later phase';
+const NATIVE_DIALOG = 'dialog opened by the native side only; the emulator never opens it';
+
+const system = {
+    // Entertainment list (GUI systemApp.js:682-699): the firmware activates the source application
+    // (libjciuiasystem.so: IsAppAvailable, then ActivateRadioFM/AM, else an alert).
+    SelectRadioFM: { activate: 'fmradio' },
+    SelectRadioAM: { activate: 'amradio' },
+    SelectAuxIn: { activate: 'auxin' },
+    SelectStitcher: { handledBy: 'stitcher' },
+    SelectUSBA: { notEmulated: NO_APP },
+    SelectUSBB: { notEmulated: NO_APP },
+    SelectCarPlay: { notEmulated: NO_APP },
+    SelectCarPlayWifi: { notEmulated: NO_APP },
+    SelectAndroidAuto: { notEmulated: NO_APP },
+    SelectDAB: { notEmulated: NO_APP },
+    SelectSatRadio: { notEmulated: NO_APP },
+    SelectXmAudio: { notEmulated: NO_APP },
+    SelectAhaRadio: { notEmulated: NO_APP },
+    SelectPandora: { notEmulated: NO_APP },
+    SelectCD: { notEmulated: NO_APP },
+    SelectDVD: { notEmulated: NO_APP },
+    SelectTV: { notEmulated: NO_APP },
+    SelectTrafficAlert: { notEmulated: NO_APP },
+    // Applications list (GUI systemApp.js:744-754)
+    SelectXmData: { notEmulated: NO_APP },
+    SelectHDTrafficImage: { notEmulated: NO_APP },
+    SelectIntelligentDriveMaster: { notEmulated: NO_APP },
+    SelectDriverIdentification: { notEmulated: NO_APP },
+    SelectEngineOilLevel: { notEmulated: NO_APP },
+    SelectVehicleTelemetryTransfer: { notEmulated: NO_APP },
+    // Communication list (GUI systemApp.js:786-794) and the notification list items
+    SelectActiveCall: { notEmulated: NO_APP },
+    SelectNotifications: { notEmulated: NO_APP },
+    SelectFavoritesComm: { notEmulated: NO_APP },
+    SelectContacts: { notEmulated: NO_APP },
+    SelectCallHistory: { notEmulated: NO_APP },
+    SelectPhone: { notEmulated: NO_APP },
+    SelectSms: { notEmulated: NO_APP },
+    SelectEmail: { notEmulated: NO_APP },
+    SelectMessageEmail: { notEmulated: NO_APP },
+    SelectMessageSMS: { notEmulated: NO_APP },
+    SelectMissedCall: { notEmulated: NO_APP },
+    SelectSettings: { handledBy: 'common' },
+    // Buttons of dialogs and lists that only the native side shows
+    SelectNotifyOff: { notEmulated: NATIVE_DIALOG },
+    SelectNotifyMessage: { notEmulated: NATIVE_DIALOG },
+    SelectEntertainmentMenu: { notEmulated: NATIVE_DIALOG },
+    SelectRetry: { notEmulated: NATIVE_DIALOG },
+    // Reports of the GUI to the native side that change nothing the GUI shows
+    NotificationListRetrieveFailure: { ignored: 'the emulator has no notification list' },
+    HealthCheckResponse: { ignored: 'the emulator sends no HealthCheckCounter' },
+    DisplayOffGUIActivity: { ignored: 'the emulator has no display-off state' },
+    DisplayOffNotificationEvent: { ignored: 'the emulator has no display-off state' },
+    DisposeIntroVideo: { ignored: 'the emulator plays no intro video' },
+    NotifyDisclaimerEnd: { ignored: 'native bookkeeping only' },
+    InitializeGuiComplete: { ignored: 'the GUI is up; the emulator has nothing to start' },
+    PlayAudioBeep: { ignored: 'the emulator plays no sound' }
+};
+
+// Rows for the events that the settings applications send and that HEAD answered with the rule
+// "SelectXyz opens context Xyz". The ones that name a context the GUI has are real rows
+// (opensContext); the others are user actions whose firmware cell is not decoded.
+const NOT_DECODED =
+    'the firmware cell of this event is not decoded; the old rule opened a context the GUI does not have';
+
+function notDecoded(...eventIds) {
+    return Object.fromEntries(eventIds.map((eventId) => [eventId, { notEmulated: NOT_DECODED }]));
+}
+
+function opens(contextId) {
+    return { opensContext: contextId };
+}
+
+module.exports = {
+    system,
+    // Common library (the Global.* events that no application answers)
+    common: {
+        // Common.js:2452,2458: the left button of a template with the legacy "goLeft" or the
+        // "menuUp" style; the firmware row is not decoded and nothing on screen depends on it.
+        'Global.GoLeft': { ignored: 'left button style goLeft: no row decoded' },
+        'Global.MenuUp': { ignored: 'left button style menuUp: no row decoded' },
+        // Long press on the station, the star of the radio screens (fmradioApp.js:2193, 2740)
+        'Global.AddToFavorites': { notEmulated: FAVORITES }
+    },
+    // FM radio (libjciuiafmradio.so): what the table of fmradioApp.js does not answer. The GUI sends
+    // these from screens of other regions or from buttons whose firmware row is a later phase.
+    fmradio: {
+        SelectFavorites: { notEmulated: FAVORITES },
+        SelectFavoritesStation: { notEmulated: FAVORITES },
+        NoFavoriteSelected: { notEmulated: FAVORITES },
+        // The native decision table keeps the event name; the behaviour behind it (what the tuner
+        // does when the centre of the dial is pressed) is not decoded.
+        StationFrequencyShortPress: {
+            notEmulated: 'OnStationFrequencyShortPress: the behaviour is not decoded'
+        },
+        SelectAutoMemory: {
+            notEmulated:
+                'Auto Memory: the firmware has it outside the EU and Japan; the EU screen has the station list'
+        },
+        SelectGenreSeek: { notEmulated: 'genre seek: the firmware has it for the USA only' },
+        SelectUpdateStationList: { notEmulated: 'the Japanese channel list' },
+        SelectHDChannels: { notEmulated: 'HD radio: USA only' },
+        SelectHDChannel: { notEmulated: 'HD radio: USA only' },
+        SelectHDRadioOn: { notEmulated: 'HD radio: USA only' },
+        SelectHDRadioOff: { notEmulated: 'HD radio: USA only' },
+        SelectiTunesTagging: { notEmulated: 'iTunes tagging: USA only' },
+        SelectClose: {
+            notEmulated: 'the traffic announcement dialog is opened by the native side only'
+        }
+    },
+    // Shared screens: the Settings and Reset buttons are answered by the common application
+    // (commonApp.js, which looks at the sender).
+    ecoenergy: {
+        SelectReset: { handledBy: 'common' },
+        SelectSettings: { handledBy: 'common' },
+        SelectApplications: { handledBy: 'system' },
+        ...notDecoded('SelectRetry', 'SelectEndingScreen')
+    },
+    schedmaint: { SelectReset: { handledBy: 'common' }, ...notDecoded('SelectRetry') },
+    stitcher: {
+        SelectSettings: { handledBy: 'common' },
+        SelectStationList: opens('StationList'),
+        SelectStation: {
+            notEmulated: 'the Stitcher service is gone; the emulator never reaches a station list'
+        }
+    },
+    // "Connect" opens Settings > Devices > Bluetooth, whichever application sends it.
+    netmgmt: {
+        SelectConnect: { handledBy: 'system' },
+        SelectOtherNetwork: opens('OtherNetwork'),
+        SelectDisconnect: {
+            notEmulated:
+                'the firmware runs UIA_NETMGMT_DisconnectNetwork without a context change; the emulator has no network'
+        },
+        ...notDecoded(
+            'SelectDelete',
+            'SelectDeleteWiFiNetwork',
+            'SelectNameSSID',
+            'SelectNetwork',
+            'SelectPassword',
+            'SelectRememberedNetwork',
+            'SelectSecurity',
+            'SelectSecurityType',
+            'SelectVisibleNetworkConnect'
+        )
+    },
+    // The Settings rows that open other settings applications, and the plain rows of its lists.
+    syssettings: {
+        SelectVersion: { handledBy: 'sysupdate' },
+        SelectMusicDatabaseUpdate: { handledBy: 'sysupdate' },
+        SelectBluetooth: { handledBy: 'btpairing' },
+        SelectNetworkManagement: { handledBy: 'netmgmt' },
+        SelectAbout: opens('About'),
+        SelectContactsSortOrder: opens('ContactsSortOrder'),
+        SelectPresetMessages: opens('PresetMessages'),
+        SelectSetClock: opens('SetClock'),
+        SelectKeyboardLanguage: {
+            notEmulated: 'the firmware changes the keyboard language; the emulator does not keep it'
+        },
+        SetCallVolume: {
+            notEmulated:
+                'firmware: ChangeCallVolume in CommunicationSettings; the emulator has no calls'
+        },
+        SetDateFormat: { ignored: 'no row in libjciuiasyssettings.so' },
+        ...notDecoded('SelectAppleCarPlay', 'SelectPresetMessageFromList')
+    },
+    vehsettings: {
+        SelectSpeedAlarm: opens('SpeedAlarm'),
+        SelectRVMBuzzerVolume: opens('RVMVolume')
+    },
+    btpairing: notDecoded(
+        'SelectAllDevices',
+        'SelectAudioOnly',
+        'SelectBluetoothInfo',
+        'SelectDisconnect',
+        'SelectPhoneAndAudio',
+        'SelectPhoneOnly',
+        'SelectRetry'
+    ),
+    sysupdate: notDecoded('SelectPackage', 'SelectRetry'),
+    // The applications behind the Applications list that only have a placeholder screen
+    vdt: notDecoded(
+        'SelectCDCSetting',
+        'SelectClearAllData',
+        'SelectClearDriveData',
+        'SelectClearLogData',
+        'SelectDriveChartDetails',
+        'SelectMDDSetting',
+        'SelectPhoneDataTransfer',
+        'SelectRetry',
+        'SelectStartRecording',
+        'SelectStopRecording',
+        'SelectUSBDataTransfer'
+    ),
+    warnguide: notDecoded('SelectWarning')
+};

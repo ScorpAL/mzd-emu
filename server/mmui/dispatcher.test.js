@@ -2,6 +2,7 @@ const { describe, it, before } = require('node:test');
 const assert = require('node:assert/strict');
 
 const dispatcher = require('./dispatcher');
+const commonApp = require('./uia/commonApp');
 const coldStart = require('./services/coldStart');
 const settings = require('./services/settings');
 const systemApp = require('./uia/systemApp');
@@ -10,6 +11,7 @@ const sysupdateApp = require('./uia/sysupdateApp');
 const vehsettingsApp = require('./uia/vehsettingsApp');
 const { createMockWs, contexts, contextPaths, msgIds } = require('../testing/mockWs');
 const { useCleanState, setBackStack, backStack } = require('../testing/state');
+const { captureLogs } = require('../testing/logs');
 
 // Sends one GUI event through the dispatcher and returns the fake socket with the answers.
 function dispatch(uiaId, eventId, params = {}) {
@@ -25,36 +27,110 @@ describe('dispatcher', () => {
         coldStart.config.bootDelayMs = 0;
     });
 
-    describe('the event table', () => {
-        it('every application owns a disjoint part of it', () => {
-            const owners = new Map();
+    describe('the event tables', () => {
+        it('every application has its own table named by its uiaId', () => {
             for (const name of [
                 'system',
                 'syssettings',
                 'vehsettings',
                 'audiosettings',
                 'btpairing',
-                'netmgmt'
+                'netmgmt',
+                'sysupdate',
+                'ecoenergy',
+                'schedmaint',
+                'stitcher'
             ]) {
-                for (const eventId of Object.keys(require(`./uia/${name}App`).events)) {
-                    assert.equal(owners.has(eventId), false, `${eventId} claimed twice`);
-                    owners.set(eventId, name);
-                }
+                const app = require(`./uia/${name}App`);
+                assert.equal(app.uiaId, name);
+                assert.deepEqual(
+                    Object.keys(dispatcher.eventTables[name]).sort(),
+                    Object.keys(app.events)
+                        .filter((eventId) => !eventId.startsWith('Global.'))
+                        .sort()
+                );
             }
-            assert.ok(owners.size > 100);
-            assert.ok('Global.InitGui' in dispatcher.eventTable);
+            assert.equal(commonApp.uiaId, 'common');
         });
 
-        it('buildEventTable refuses an event claimed by two applications', () => {
+        it('the Global.* events of every application are in the common table', () => {
+            for (const eventId of [
+                'Global.GoBack',
+                'Global.InitGui',
+                'Global.GetStartupSettings'
+            ]) {
+                assert.ok(eventId in dispatcher.eventTables.common, eventId);
+            }
+            assert.equal('Global.InitGui' in dispatcher.eventTables.system, false);
+        });
+
+        it('buildEventTables refuses an event listed twice by one application', () => {
             const handler = () => {};
             assert.throws(
                 () =>
-                    dispatcher.buildEventTable([
-                        { events: { Foo: handler } },
-                        { events: { Foo: handler } }
+                    dispatcher.buildEventTables([
+                        { uiaId: 'fmradio', events: { Foo: handler } },
+                        { uiaId: 'fmradio', events: { Foo: handler } }
                     ]),
-                /more than one application: Foo/
+                /twice by fmradio: Foo/
             );
+        });
+
+        it('two applications may own the same event id', () => {
+            const fm = () => 'fm';
+            const am = () => 'am';
+            const tables = dispatcher.buildEventTables([
+                { uiaId: 'fmradio', events: { SelectSeekNext: fm } },
+                { uiaId: 'amradio', events: { SelectSeekNext: am } }
+            ]);
+            assert.equal(tables.fmradio.SelectSeekNext, fm);
+            assert.equal(tables.amradio.SelectSeekNext, am);
+        });
+
+        it('an event reaches the table of its sender, even when another application has the same id', (t) => {
+            const seen = [];
+            const tables = dispatcher.eventTables;
+            t.after(() => {
+                delete tables.fmradio;
+                delete tables.amradio;
+            });
+            tables.fmradio = { SelectSeekNext: (ws, params, uiaId) => seen.push(`fm ${uiaId}`) };
+            tables.amradio = { SelectSeekNext: (ws, params, uiaId) => seen.push(`am ${uiaId}`) };
+            dispatch('amradio', 'SelectSeekNext');
+            dispatch('fmradio', 'SelectSeekNext');
+            assert.deepEqual(seen, ['am amradio', 'fm fmradio']);
+        });
+
+        it('the common table answers the common sender, in either spelling', () => {
+            for (const sender of ['common', 'Common']) {
+                const ws = dispatch(sender, 'Global.GetStartupSettings');
+                systemApp.cancelColdStart(ws);
+                assert.ok(msgIds(ws).includes('Region'), sender);
+            }
+        });
+
+        it('a Global.* event reaches the common table whichever application sends it', () => {
+            // (The handlers of Global.Yes/No/Cancel still look at the sender; GoBack does not.)
+            setBackStack(['system', 'Applications'], ['system', 'Entertainment']);
+            assert.deepEqual(contexts(dispatch('system', 'Global.GoBack')), ['Applications']);
+        });
+
+        it('an event of another application is answered through its row in routing.js', () => {
+            assert.deepEqual(contexts(dispatch('syssettings', 'SelectVersion')), ['SoftwareInfo']);
+        });
+
+        it('only own properties count: ids named like members of Object.prototype are unknown', (t) => {
+            captureLogs(t, 'error');
+            for (const [uiaId, eventId] of [
+                ['constructor', 'name'],
+                ['constructor', 'Select'],
+                ['system', 'toString'],
+                ['system', 'constructor'],
+                ['common', 'Global.toString'],
+                ['__proto__', 'toString']
+            ]) {
+                assert.deepEqual(dispatch(uiaId, eventId).messages, [], `${uiaId} ${eventId}`);
+            }
         });
 
         it('events owned by an application are routed to it', () => {
@@ -79,13 +155,33 @@ describe('dispatcher', () => {
     });
 
     describe('events no application owns', () => {
-        it('an unknown "SelectXyz" event becomes a plain context change to Xyz', () => {
-            assert.deepEqual(contexts(dispatch('system', 'SelectFoobar')), ['Foobar']);
+        it('an unlisted "SelectXyz" never opens context Xyz, for any sender', (t) => {
+            captureLogs(t, 'error');
+            for (const uiaId of ['system', 'syssettings', 'netmgmt', 'vehsettings', 'stitcher']) {
+                assert.deepEqual(dispatch(uiaId, 'SelectFoobar').messages, [], uiaId);
+            }
         });
 
-        it('other unknown events are ignored entirely', () => {
-            assert.deepEqual(dispatch('system', 'SomethingElseEntirely').messages, []);
-            assert.deepEqual(dispatch('common', 'TotallyUnknownEvent').messages, []);
+        it('every other event is unknown: warned about and never turned into a context change', (t) => {
+            const logs = captureLogs(t, 'warn');
+            for (const [uiaId, eventId] of [
+                ['system', 'SelectFoobar'],
+                ['vehsettings', 'SelectFoobar'],
+                ['fmradio', 'SelectSeekNext'],
+                ['xmdata', 'SelectCity'],
+                ['system', 'SomethingElseEntirely'],
+                ['common', 'TotallyUnknownEvent']
+            ]) {
+                assert.deepEqual(dispatch(uiaId, eventId).messages, []);
+                assert.ok(
+                    logs.find({
+                        level: 'warn',
+                        scope: 'dispatcher',
+                        message: `unhandled ${eventId} from ${uiaId}`
+                    }),
+                    `${uiaId} ${eventId}`
+                );
+            }
         });
     });
 

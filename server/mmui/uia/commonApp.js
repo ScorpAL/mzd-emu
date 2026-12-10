@@ -80,13 +80,6 @@ function handleCancel(ws, _params, uiaId) {
     }
 }
 
-// Timeout is shared by system dialogs; only handle it for the disclaimer.
-function handleTimeout(ws, _params, uiaId) {
-    if (systemApp.dialogs.disclaimerActive && uiaId === 'system') {
-        systemApp.dismissDisclaimer(ws);
-    }
-}
-
 function handleGoBack(ws, _params, uiaId) {
     if (schedmaintApp.dialogs.schedMaintResetConfirmActive && isCommon(uiaId)) {
         schedmaintApp.handleResetNo(ws);
@@ -140,11 +133,13 @@ const events = {
     'Global.No': handleNo,
     'Global.Cancel': handleCancel,
     'Global.GoBack': handleGoBack,
-    Timeout: handleTimeout,
     SelectReset: handleSelectReset,
-    SelectSettings: handleSelectSettings,
-    SelectDriveRecord: (ws) => sendContextChange(ws, 'vdt', 'DriveChartDetails')
+    SelectSettings: handleSelectSettings
 };
 
 // DIALOG_OWNERS is exported for the tests, which put every dialog flag back after each test.
-module.exports = { events: events, DIALOG_OWNERS: DIALOG_OWNERS };
+module.exports = {
+    uiaId: 'common',
+    events: events,
+    DIALOG_OWNERS: DIALOG_OWNERS
+};
