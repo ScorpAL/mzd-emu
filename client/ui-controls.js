@@ -55,6 +55,46 @@
         return row;
     }
 
+    // One checkbox of a fake input of the entertainment sources. Its state comes from the server
+    // (the message "mediaInputs"); a click only asks the server to change it.
+    function buildInputSwitch(key, messageType, label) {
+        var row = el('label', 'display:block;margin-top:8px;font-size:13px;cursor:default;');
+        var box = el('input', 'margin:0 6px 0 0;vertical-align:middle;');
+        box.type = 'checkbox';
+        box.disabled = true;
+        box.addEventListener('change', function () {
+            if (socket && socket.readyState === 1) {
+                socket.send(JSON.stringify({ type: messageType, value: box.checked }));
+            }
+        });
+        row.appendChild(box);
+        row.appendChild(document.createTextNode(label));
+        ui.inputs[key] = box;
+        return row;
+    }
+
+    // A 0 to max slider of the phone's status bar icons; the server holds the value.
+    function buildLevelSlider(key, messageType, label, max) {
+        var row = el('div', 'margin-top:8px;font-size:13px;');
+        var text = el('span', '', label + ': -');
+        var slider = el('input', 'width:100%;margin:0;');
+        slider.type = 'range';
+        slider.min = '0';
+        slider.max = String(max);
+        slider.step = '1';
+        slider.disabled = true;
+        slider.addEventListener('input', function () {
+            text.textContent = label + ': ' + slider.value;
+            if (socket && socket.readyState === 1) {
+                socket.send(JSON.stringify({ type: messageType, value: Number(slider.value) }));
+            }
+        });
+        row.appendChild(text);
+        row.appendChild(slider);
+        ui.levels[key] = { slider: slider, text: text, label: label };
+        return row;
+    }
+
     function buildPanel() {
         var panel = el(
             'div',
@@ -89,6 +129,16 @@
         panel.appendChild(ui.status);
         ui.note = el('div', 'margin-top:6px;color:#666;font-size:12px;', '');
         panel.appendChild(ui.note);
+        panel.appendChild(el('div', 'margin-top:14px;', 'Entertainment inputs'));
+        ui.inputs = {};
+        panel.appendChild(
+            buildInputSwitch('phoneConnected', 'setPhoneConnected', 'Phone connected')
+        );
+        ui.levels = {};
+        panel.appendChild(buildLevelSlider('phoneSignal', 'setPhoneSignal', 'Phone signal', 5));
+        panel.appendChild(buildLevelSlider('phoneBattery', 'setPhoneBattery', 'Phone battery', 4));
+        panel.appendChild(buildInputSwitch('phoneCharging', 'setPhoneCharging', 'Phone charging'));
+        panel.appendChild(buildInputSwitch('auxPlugged', 'setAuxPlugged', 'AUX plugged in'));
         panel.appendChild(buildOutsideSwitch());
         ui.link = el('div', 'margin-top:14px;font-size:12px;color:#999;', 'Connecting…');
         panel.appendChild(ui.link);
@@ -166,6 +216,17 @@
             if (message.type === 'temperature') {
                 state = message.state;
                 render();
+            } else if (message.type === 'mediaInputs') {
+                Object.keys(ui.inputs).forEach(function (key) {
+                    ui.inputs[key].checked = message.state[key];
+                    ui.inputs[key].disabled = false;
+                });
+                Object.keys(ui.levels).forEach(function (key) {
+                    var level = ui.levels[key];
+                    level.slider.value = message.state[key];
+                    level.slider.disabled = false;
+                    level.text.textContent = level.label + ': ' + message.state[key];
+                });
             }
         };
         socket.onclose = function () {
