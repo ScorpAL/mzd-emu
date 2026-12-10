@@ -12,6 +12,9 @@ const schedmaintApp = require('./schedmaintApp');
 const ecoenergyApp = require('./ecoenergyApp');
 const logger = require('../../logger');
 const coldStart = require('../services/coldStart');
+const phoneLink = require('../services/phoneLink');
+const statusMenu = require('../services/statusMenu');
+const audioSourceManager = require('../services/audioSourceManager');
 
 // Dialog state of this application (what the shared Global.Yes / Global.No answer, see commonApp.js).
 const dialogs = {
@@ -37,9 +40,11 @@ function handleGetStartupSettings(ws) {
     vehsettingsApp.sendTurnSettingsState(ws);
     vehsettingsApp.sendLightingState(ws);
     vehsettingsApp.sendSafetyState(ws);
+    statusMenu.sendAll(ws);
     sendApplicationsState(ws);
 
     btpairingApp.sendPhoneConnectedStatus(ws);
+    audioSourceManager.preloadIdle(ws);
 
     startIntroAnimation(ws);
 }
@@ -279,8 +284,38 @@ function handleSelectConnect(ws) {
     btpairingApp.handleSelectBluetooth(ws);
 }
 
+// A Timeout (the Disclaimer's own timer) closes only the Disclaimer.
+function handleTimeout(ws) {
+    if (dialogs.disclaimerActive) {
+        dismissDisclaimer(ws);
+    }
+}
+
+// The Applications list item "Drive Record" opens the vdt application.
+function handleSelectDriveRecord(ws) {
+    sendContextChange(ws, 'vdt', 'DriveChartDetails');
+}
+
+// The Entertainment item BT Audio. Firmware (libjciuiasystem.so): IsAppAvailable, then
+// ActivateBTAudio; when the phone's audio profile is not connected (UIA_SYSTEM_IsAudioNotConnected)
+// UIA_SYSTEM_JumpToNoDevice opens the system window "No Device Connected", the same rule as for
+// Stitcher (services/phoneLink.js). The BT audio application does not exist yet, so a connected phone
+// leads nowhere (emulator choice EC 31, to confirm on the car).
+function handleSelectBTAudio(ws) {
+    if (!phoneLink.isConnected()) {
+        logger.info('system', 'no phone connected, showing the No Device window');
+        sendContextChange(ws, 'system', 'NoDevice');
+        return;
+    }
+    logger.info('system', 'SelectBTAudio is not emulated: BT audio application not emulated yet');
+}
+
+// Home > Entertainment opens the source that played last (the firmware's ActivateActiveOrLastAudio,
+// see audioSourceManager.js); with no source to open it shows the list of sources.
 function handleSelectEntertainment(ws) {
-    sendContextChange(ws, 'system', 'Entertainment');
+    if (!audioSourceManager.resume(ws)) {
+        sendContextChange(ws, 'system', 'Entertainment');
+    }
 }
 
 function handleSelectCommunication(ws) {
@@ -360,6 +395,9 @@ const events = {
     'Global.IntentSettingsTab': (ws, params) => handleIntentSettingsTab(ws, params),
     SelectApplications: (ws) => handleSelectApplications(ws),
     SelectEntertainment: (ws) => handleSelectEntertainment(ws),
+    SelectBTAudio: (ws) => handleSelectBTAudio(ws),
+    SelectDriveRecord: (ws) => handleSelectDriveRecord(ws),
+    Timeout: (ws) => handleTimeout(ws),
     SelectConnect: (ws) => handleSelectConnect(ws),
     SelectCommunication: (ws) => handleSelectCommunication(ws),
     SelectNavigation: (ws) => handleSelectNavigation(ws),
@@ -377,6 +415,7 @@ const dialogAnswers = {
 };
 
 module.exports = {
+    uiaId: 'system',
     dialogs: dialogs,
     dialogAnswers: dialogAnswers,
     events: events,

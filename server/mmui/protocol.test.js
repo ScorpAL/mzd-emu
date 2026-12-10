@@ -52,4 +52,29 @@ describe('protocol', () => {
             assert.deepEqual(backStackPaths(), ['syssettings/DisplayTab']);
         });
     });
+
+    describe('sendIdle', () => {
+        it('sends the Idle context change alone: no transition, no focus stack, no back stack entry', () => {
+            const raw = [];
+            protocol.sendIdle({ send: (frame) => raw.push(frame) }, 'fmradio');
+            assert.equal(raw.length, 1);
+            const frame = JSON.parse(raw[0].slice(0, -1));
+            assert.deepEqual(
+                { msgType: frame.msgType, uiaId: frame.uiaId, ctxtId: frame.ctxtId },
+                { msgType: 'ctxtChg', uiaId: 'fmradio', ctxtId: 'Idle' }
+            );
+            assert.equal(raw[0].at(-1), String.fromCharCode(frame.contextSeq % 128));
+            assert.deepEqual(backStackPaths(), []);
+        });
+
+        it('takes the next context number', () => {
+            const ws = createMockWs();
+            protocol.sendIdle(ws, 'fmradio');
+            protocol.sendContextChange(ws, 'system', 'A');
+            const seqs = ws.messages
+                .filter((m) => m.msgType === 'ctxtChg')
+                .map((m) => m.contextSeq);
+            assert.equal(seqs[1], seqs[0] + 1);
+        });
+    });
 });

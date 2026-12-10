@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const stitcherApp = require('./stitcherApp');
 const dispatcher = require('../dispatcher');
 const settings = require('../services/settings');
+const phoneLink = require('../services/phoneLink');
 const { withProfile } = require('../../testing/vehicle');
 const { createMockWs, contexts, contextPaths } = require('../../testing/mockWs');
 const { useCleanState, setBackStack, backStackPaths } = require('../../testing/state');
@@ -26,20 +27,6 @@ describe('stitcherApp', () => {
     useCleanState();
     // A phone is connected (the emulator reports its mock phone) unless a test says otherwise.
     beforeEach(() => setPhone('On', 'On'));
-
-    describe('the phone', () => {
-        it('is connected only when both the head unit Bluetooth and the phone link are On', () => {
-            for (const [bluetooth, link, expected] of [
-                ['On', 'On', true],
-                ['On', 'Off', false],
-                ['Off', 'On', false],
-                ['Off', 'Off', false]
-            ]) {
-                setPhone(bluetooth, link);
-                assert.equal(stitcherApp.isPhoneConnected(), expected, `${bluetooth}/${link}`);
-            }
-        });
-    });
 
     describe('with a phone', () => {
         it('SelectStitcher opens the Loading context of the stitcher application', () => {
@@ -107,7 +94,7 @@ describe('stitcherApp', () => {
                 stitcherApp.config.connectTimeoutMs = 0;
                 const ws = createMockWs();
                 send(ws, OPEN);
-                assert.equal(stitcherApp.isPhoneConnected(), false);
+                assert.equal(phoneLink.isConnected(), false);
                 assert.deepEqual(contextPaths(ws), ['system/NoDevice']);
                 assert.equal(stitcherApp.dialogs.errorActive, false);
             });

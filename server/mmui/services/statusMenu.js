@@ -1,0 +1,106 @@
+const logger = require('../../logger');
+const phoneLink = require('./phoneLink');
+const mediaInputs = require('./mediaInputs');
+const tuner = require('./tuner');
+
+// Availability of the Entertainment sources, as the GUI's Entertainment list shows it. The firmware
+// has one source for it: UIA_SYSTEM_OnStatusMenuUpdate(appName, appId, appStatus, disconnectReason)
+// becomes the message StatusMenu, and UIA_SYSTEM_OnStatusMenuUpdateBTAudio(appStatus, deviceName)
+// becomes StatusMenuBTAudio (owner's logs, see docs/NATIVE_MAP.md). The GUI reads only the appName
+// and the appStatus (jci/gui/apps/system/js/systemApp.js, _StatusMenuMsgHandler); the disconnect
+// reason is not on the wire. No source sends StatusMenuVisible: the items that this car does not
+// have stay hidden by the GUI default.
+//
+// The other items of the Applications and Communication lists are still sent by systemApp.js.
+
+// An application that does not exist in the emulator cannot be opened, so its item stays
+// Unavailable whatever the inputs say. The step that adds an application sets its flag (EC 36).
+const implemented = {
+    fmradio: false,
+    amradio: false,
+    auxin: false
+};
+
+// appName -> is the item available. Evidence per row:
+//   fmradio, amradio: available once the tuner is ready (TAU status 2); the emulator's tuner is
+//     ready at start when it knows the region (services/tuner.js; emulator choice, EC 4).
+//   auxin: available while something is plugged in (the owner's logs: onAuxStatus = 0 when not).
+//   btaudio: the GUI item is enabled by default and the StatusMenu message enables it at start-up
+//     (systemApp.js, _StatusMenuBTAudioMsgHandler: that message does not change availability).
+//     Without a phone the click opens the system window "No Device Connected"
+//     (systemApp.js, SelectBTAudio), so the item is always available (emulator choice, EC 31).
+//   cd, tv, dab, satradio: not fitted to this car (logs: appStatus 0).
+const availability = {
+    fmradio: () => implemented.fmradio && tuner.isReady(),
+    amradio: () => implemented.amradio && tuner.isReady(),
+    auxin: () => implemented.auxin && mediaInputs.getState().auxPlugged,
+    btaudio: () => true,
+    cd: () => false,
+    tv: () => false,
+    dab: () => false,
+    satradio: () => false
+};
+
+// Every GUI connection that got the table, with what it was told last: { appName: status, btDevice }.
+const clients = new Map();
+
+function isAvailable(appName) {
+    return Object.hasOwn(availability, appName) && availability[appName]();
+}
+
+// The payload of StatusMenuBTAudio: the phone's name while one is connected.
+function btAudioPayload() {
+    const connected = phoneLink.isConnected();
+    return {
+        appStatus: connected ? 'Available' : 'Unavailable',
+        deviceName: connected ? phoneLink.deviceName() : ''
+    };
+}
+
+function sendMsg(ws, msgId, payload) {
+    ws.send(JSON.stringify({ msgType: 'msg', uiaId: 'system', msgId: msgId, params: { payload } }));
+    logger.debug('statusmenu', 'Sent message msgId=%s', msgId);
+}
+
+// Sends what differs from `sent` (everything when it is empty) and remembers it.
+function sendChanges(ws, sent) {
+    for (const appName of Object.keys(availability)) {
+        const appStatus = isAvailable(appName) ? 'Available' : 'Unavailable';
+        if (sent[appName] !== appStatus) {
+            sent[appName] = appStatus;
+            sendMsg(ws, 'StatusMenu', { statusMenu: { appName, appStatus } });
+        }
+    }
+    const bluetooth = btAudioPayload();
+    const key = `${bluetooth.appStatus}/${bluetooth.deviceName}`;
+    if (sent.btaudioDevice !== key) {
+        sent.btaudioDevice = key;
+        sendMsg(ws, 'StatusMenuBTAudio', bluetooth);
+    }
+}
+
+// Start-up of a GUI connection: the whole table. The connection is then kept up to date.
+function sendAll(ws) {
+    clients.set(ws, {});
+    sendChanges(ws, clients.get(ws));
+    if (typeof ws.once === 'function') {
+        ws.once('close', () => clients.delete(ws));
+    }
+}
+
+// Something an item depends on changed (a plug, the phone, the Bluetooth setting): tell every
+// connection what changed.
+function refresh() {
+    clients.forEach((sent, ws) => sendChanges(ws, sent));
+}
+
+mediaInputs.onChange(refresh);
+
+module.exports = {
+    implemented: implemented,
+    isAvailable: isAvailable,
+    sendAll: sendAll,
+    refresh: refresh,
+    // Forgets every connection (tests).
+    reset: () => clients.clear()
+};
