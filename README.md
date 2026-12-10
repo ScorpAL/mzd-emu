@@ -157,12 +157,24 @@ on the screen, not every message on the wire:
   sent (identical lines are collapsed into "repeated N more times").
   `MZD_LOG_LEVEL=warn` shows only warnings and errors.
 
+## FM radio
+
+Home > Entertainment opens the source that played last (FM the first time); the FM item of the
+Entertainment list opens it too. FM has the now-playing screen with seek, scan and the tune dial, the
+station list with genres, and the settings (AF, REG, traffic alert). The tuner is fake: it plays the made-up
+stations of [`server/fixtures/fm-stations.json`](server/fixtures/fm-stations.json), on the frequency grid of
+the European firmware, and remembers the frequency in `server/data/user-settings.json`. Presets (favorites),
+AM, AUX and Bluetooth audio are not emulated yet.
+
 ## `server/` structure
 
 - `mmui-server.js` is the native MMUI/UIA transport entry point.
 - `ui-server.js` serves the GUI and injects polyfills.
 - `launcher/` starts both servers and stops them together (`start-all.js`) and
   opens the browser (`open-browser.js`).
+- `dbapi/` and `appsdk/` answer the GUI's DBAPI and APPSDK requests (`plugins.js`
+  and `services.js` list what they answer; the radio plugin gives the FM station list and
+  metadata); `fixtures/` holds fake data and its loader.
 - `client/` (next to `server/`) holds the files that run in the browser, not on the server:
   the compatibility shims (`ui-polyfills.html`) and the emulator-only scripts
   that play the boot videos (`ui-wayland.js`) and show the controls panel
@@ -171,16 +183,26 @@ on the screen, not every message on the wire:
     - `uia/` has one handler per application, named after the firmware `uiaId`
       values from `jci/mmui/mmui_config.xml` (`system`, `syssettings`,
       `vehsettings`, `audiosettings`, `btpairing`, `netmgmt`, `sysupdate`,
-      `schedmaint`, `ecoenergy`), plus `commonApp.js` for the shared `Global.*`
-      events. Each exports an `events` table that `dispatcher.js` looks up.
+      `schedmaint`, `ecoenergy`, `stitcher`, `fmradio`), plus `commonApp.js` for the shared
+      `Global.*` events. Each exports its `uiaId` and an `events` table; `dispatcher.js`
+      builds one table per `uiaId` and looks an event up in the table of its sender.
+      `routing.js` lists the events that one application sends and another one
+      answers, or that have nothing behind them yet; an event in no table is logged
+      as a warning and nothing is sent.
     - `services/` holds what the firmware does in separate services: settings,
-      vehicle configuration, temperature, the cold-start clock.
+      vehicle configuration, temperature, the cold-start clock, the availability of
+      the Entertainment sources, the last audio source and the FM tuner (`tuner.js`:
+      fake stations from `fixtures/fm-stations.json`, seek, scan and tune timings in
+      `tuner.config`).
     - `state/` keeps the navigation (go-back) stack.
 - Tests sit next to the code they test (`systemApp.test.js` beside `systemApp.js`);
   shared test helpers are in `testing/`: `state.js` (`useCleanState()` puts the
   MMUI state back after every test), `mockWs.js` (a fake GUI socket and queries on
   what it received), `wsClient.js` (a real client for the servers), `logs.js`
-  (log lines as data) and `timers.js` (mock timers). The servers are tested in
+  (log lines as data), `timers.js` (mock timers) and `guiContract.js` (what the GUI
+  reads and sends per application; `assertSendMatches(ws.messages)` checks the
+  server's messages against it, and `guiContract.jci.test.js` checks the table
+  against `jci/gui`). The servers are tested in
   process on port 0, so `npm test` runs next to `npm start` and in parallel.
   Some checks need the firmware in `jci/`; see
   [`server/vehicle/data/README.md`](server/vehicle/data/README.md).
