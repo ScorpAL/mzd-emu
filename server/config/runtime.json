@@ -4,5 +4,5 @@
     "appsdkPort": 2800,
     "dbapiPort": 2766,
     "controlPort": 2900,
-    "emulatorControls": false
+    "emulatorControls": true
 }

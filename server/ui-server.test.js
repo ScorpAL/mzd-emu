@@ -107,8 +107,8 @@ describe('ui-server', { timeout: 10000 }, () => {
     });
 
     describe('runtime settings', () => {
-        it('the emulator controls are off by default', () => {
-            assert.equal(runtime.emulatorControls, false);
+        it('the emulator controls are on by default', () => {
+            assert.equal(runtime.emulatorControls, true);
         });
 
         it('the browser gets only the control port', () => {
