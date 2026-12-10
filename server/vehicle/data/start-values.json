@@ -1,0 +1,113 @@
+{
+    "source": {
+        "doc": "Start value of every profile field: what the firmware uses before the car or the head unit hardware reports anything. Hand-written from docs/vehicle-configuration-reference.md section Design notes and fw-74.00.324A/analysis 10-start-values-and-hardware.md; the car.raw start values are in raw-inputs.json.",
+        "emulatorOnly": "name (the file name) and description (empty) exist only in the emulator and are not listed here."
+    },
+    "fields": [
+        {
+            "path": "car.model",
+            "value": "J36",
+            "source": "A1 defaults.conversionOfDefaults: the registry defaults give model table row 1 (J36)"
+        },
+        {
+            "path": "car.destination",
+            "value": "EU",
+            "source": "A2 destinationRegistry default 3 (EU); the registry defaults give priority table row 17"
+        },
+        {
+            "path": "car.steeringWheel",
+            "value": "LHD",
+            "source": "A4 steeringWheel: registry Vehicle/LhdRhd default 1 (LHD)"
+        },
+        {
+            "path": "equipment",
+            "value": [],
+            "source": "A3 masks: VehicleStatus default 0x03000000 and VehicleStatus2 default 0 hold no equipment bit"
+        },
+        {
+            "path": "signals.hud.installed",
+            "value": false,
+            "source": "A4 hudInstalled default 0 (UIA cache, no message before the first value)"
+        },
+        {
+            "path": "signals.hud.type",
+            "value": null,
+            "source": "A4 hudType default 3 (not received, no HudType message); report 10 section 5"
+        },
+        {
+            "path": "signals.tsr.status",
+            "value": "TSR_Disabled",
+            "source": "A4 tsrStatus default 0"
+        },
+        {
+            "path": "signals.tsr.mode",
+            "value": "TSR_Default",
+            "source": "A4 tsrMode default 0 (TSR_Default exists only in the GUI code)"
+        },
+        {
+            "path": "signals.newBsm",
+            "value": false,
+            "source": "registry RVMGroup/BSM_System default 0 (report 10 section 3)"
+        },
+        {
+            "path": "signals.bose",
+            "value": false,
+            "source": "A4 amplifier: registry AudioSettings/Bose default 0"
+        },
+        {
+            "path": "signals.units.distanceSelectable",
+            "value": true,
+            "source": "A3 masks: VehicleStatus default 0x03000000 has bit 0x1000000 (DistanceUnit_Installed)"
+        },
+        {
+            "path": "signals.units.temperatureSelectable",
+            "value": true,
+            "source": "A3 masks: VehicleStatus default 0x03000000 has bit 0x2000000 (TemperatureUnit_Installed)"
+        },
+        {
+            "path": "signals.ignition",
+            "value": true,
+            "source": "report 10 section 1.1: the GUI starts with _ignitionStatus = 1 (vehsettingsApp.js 333, 3369)"
+        },
+        {
+            "path": "signals.phone.bluetoothConnected",
+            "value": false,
+            "source": "report 10 section 1.2: all phone states start off"
+        },
+        {
+            "path": "signals.phone.carPlayConnected",
+            "value": false,
+            "source": "report 10 section 1.2"
+        },
+        {
+            "path": "signals.phone.carPlaySettings",
+            "value": false,
+            "source": "report 10 section 1.2"
+        },
+        {
+            "path": "signals.phone.androidAutoConnected",
+            "value": false,
+            "source": "report 10 section 1.2"
+        },
+        {
+            "path": "signals.phone.androidAutoSettings",
+            "value": false,
+            "source": "report 10 section 1.2"
+        },
+        {
+            "path": "headUnit.carPlayAndroidAuto",
+            "value": false,
+            "source": "report 10 section 2.1: svcjciusbmgr.so InitScheme starts at hub scheme 0 until the first enumeration; only scheme 4 makes CarPlay and Android Auto available, so the start value is false (hub scheme 0)"
+        },
+        {
+            "path": "headUnit.wirelessCarPlay",
+            "value": false,
+            "source": "report 10 section 2.2: rootfs/usr/bin/autostart starts sm_WCP.conf only when GPIO DI_TP1056 or DI_TP1029 reads 1"
+        },
+        {
+            "path": "headUnit.navigationCard",
+            "value": false,
+            "source": "report 10 section 2.3: svcjcinavi.so availability variable starts at 1 (not available)"
+        }
+    ]
+}

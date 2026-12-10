@@ -1,2 +1,6 @@
 /jci/
 /node_modules/
+
+# personal vehicle profiles; only the shipped default is tracked
+/server/config/profiles/*.json
+!/server/config/profiles/default.json

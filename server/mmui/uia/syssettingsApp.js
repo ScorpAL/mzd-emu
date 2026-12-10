@@ -2,6 +2,7 @@ const protocol = require('../protocol');
 const sendContextChange = protocol.sendContextChange;
 const navigationState = require('../state/navigationState');
 const settings = require('../services/settings');
+const vehicleState = require('../services/vehicleState');
 const temperatureService = require('../services/temperatureService');
 const logger = require('../../logger');
 
@@ -225,8 +226,9 @@ function handleSetUnitsDistance(params) {
 // Send cached clock settings and navigation availability at startup.
 function sendClockState(ws) {
     const values = settings.currentSettings;
-    const naviStatus =
-        settings.HARDWARE_CONFIG.navigationSdCard === 'On' ? 'Available' : 'Unavailable';
+    const naviStatus = vehicleState.current().profile.headUnit.navigationCard
+        ? 'Available'
+        : 'Unavailable';
     [
         ['GPSSync', { enableGpsSync: values.gpsSync }],
         ['TimeZone', { timeZone: values.timeZoneIndex }],
@@ -246,17 +248,20 @@ function sendClockState(ws) {
 
 // Send device capability state before the Devices tab opens.
 function sendDevicesState(ws) {
+    const { profile, derived } = vehicleState.current();
+    const { phone } = profile.signals;
+    const headUnit = derived.headUnit;
+    const onOff = (value) => (value ? 'On' : 'Off');
+    // The car sends both availability messages with one value (reference, hub schemes).
+    const projection = onOff(headUnit.carPlayAndroidAutoAvailable);
     [
-        ['AppleCarPlayAvailable', { enable: settings.HARDWARE_CONFIG.appleCarPlayAvailable }],
-        [
-            'AppleWirelessCarPlayAvailable',
-            { enable: settings.HARDWARE_CONFIG.appleWirelessCarPlayAvailable }
-        ],
-        ['AppleCarPlayConnection', { enable: settings.HARDWARE_CONFIG.appleCarPlayConnection }],
-        ['AppleCarPlaySettings', { enable: settings.HARDWARE_CONFIG.appleCarPlaySettings }],
-        ['AndroidAutoAvailable', { enable: settings.HARDWARE_CONFIG.androidAutoAvailable }],
-        ['AndroidAutoConnection', { enable: settings.HARDWARE_CONFIG.androidAutoConnection }],
-        ['AndroidAutoSettings', { enable: settings.HARDWARE_CONFIG.androidAutoSettings }]
+        ['AppleCarPlayAvailable', { enable: projection }],
+        ['AppleWirelessCarPlayAvailable', { enable: onOff(headUnit.wirelessCarPlayAvailable) }],
+        ['AppleCarPlayConnection', { enable: onOff(phone.carPlayConnected) }],
+        ['AppleCarPlaySettings', { enable: onOff(phone.carPlaySettings) }],
+        ['AndroidAutoAvailable', { enable: projection }],
+        ['AndroidAutoConnection', { enable: onOff(phone.androidAutoConnected) }],
+        ['AndroidAutoSettings', { enable: onOff(phone.androidAutoSettings) }]
     ].forEach(function (entry) {
         const msg = JSON.stringify({
             msgType: 'msg',

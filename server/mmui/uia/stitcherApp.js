@@ -3,6 +3,7 @@ const sendContextChange = protocol.sendContextChange;
 const navigationState = require('../state/navigationState');
 const logger = require('../../logger');
 const settings = require('../services/settings');
+const vehicleState = require('../services/vehicleState');
 
 // Counterpart of libjciuiastitcher.so (uiaid 29). The Stitcher service lives on a paired phone
 // (Bluetooth SPP / iAP, see jci/bds/BdsConfiguration.xml), and the emulator has no phone, so this
@@ -31,7 +32,7 @@ const settings = require('../services/settings');
 // The firmware decides this in the system application: UIA_SYSTEM_IsAudioNotConnected (the audio profile of the phone,
 // uiaSystem_phoneAudioProfileConnStatus, set by the event StatusUpdateAudioConnection) selects UIA_SYSTEM_JumpToNoDevice.
 // The emulator has two inputs for it: the Bluetooth switch of the head unit (settings) and the connection of the mock phone
-// (config/vehicle.json, phoneBluetoothConnection): the phone is connected only when both are On.
+// (the vehicle profile, signals.phone.bluetoothConnected): the phone is connected only when both are On.
 const config = {
     // Shown after the failed connection.
     errorId: 'StitcherNotFound',
@@ -42,7 +43,7 @@ const config = {
 function isPhoneConnected() {
     return (
         settings.currentSettings.bluetooth === 'On' &&
-        settings.HARDWARE_CONFIG.phoneBluetoothConnection === 'On'
+        vehicleState.current().profile.signals.phone.bluetoothConnected
     );
 }
 

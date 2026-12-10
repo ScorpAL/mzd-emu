@@ -1,6 +1,7 @@
 const protocol = require('../protocol');
 const sendContextChange = protocol.sendContextChange;
 const settings = require('../services/settings');
+const vehicleState = require('../services/vehicleState');
 const navigationState = require('../state/navigationState');
 const logger = require('../../logger');
 
@@ -87,9 +88,9 @@ function handleCancel(ws) {
 function sendPhoneConnectedStatus(ws) {
     const bluetoothOn = settings.currentSettings.bluetooth === 'On';
     // The mock phone is in the list while Bluetooth is On, but it is connected only when its own Bluetooth is "on"
-    // (config/vehicle.json, phoneBluetoothConnection).
+    // (the vehicle profile, signals.phone.bluetoothConnected).
     const phoneConnected =
-        bluetoothOn && settings.HARDWARE_CONFIG.phoneBluetoothConnection === 'On';
+        bluetoothOn && vehicleState.current().profile.signals.phone.bluetoothConnected;
     ws.send(
         JSON.stringify({
             msgType: 'msg',

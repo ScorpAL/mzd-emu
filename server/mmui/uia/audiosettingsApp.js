@@ -1,9 +1,11 @@
 const settings = require('../services/settings');
+const vehicleState = require('../services/vehicleState');
 
 function sendSoundState(ws) {
     const values = settings.currentSettings;
-    const boseAvailable = settings.HARDWARE_CONFIG.bose === 'On';
-    const naviAvailable = settings.HARDWARE_CONFIG.navigationSdCard === 'On';
+    const { profile } = vehicleState.current();
+    const boseAvailable = profile.signals.bose;
+    const naviAvailable = profile.headUnit.navigationCard;
 
     [
         ['BoseAvailable', { status: boseAvailable ? 1 : 0 }],

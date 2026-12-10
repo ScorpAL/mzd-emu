@@ -3,6 +3,7 @@ const WebSocketServer = require('ws').Server;
 const logger = require('./logger');
 const startup = require('./mmui/services/startup');
 const temperatureService = require('./mmui/services/temperatureService');
+const vehicleState = require('./mmui/services/vehicleState');
 const { createControlServer } = require('./mmui/controlPanel');
 const handleMmuiEvent = require('./mmui/dispatcher');
 
@@ -175,6 +176,15 @@ async function main() {
     };
     process.once('SIGINT', () => shutdown('SIGINT'));
     process.once('SIGTERM', () => shutdown('SIGTERM'));
+    try {
+        // The vehicle first: a profile with an error stops the start and lists every error.
+        vehicleState.load();
+    } catch (error) {
+        const lines = error.errors || [error.message];
+        logger.error('mmui', 'Could not load the vehicle profile:');
+        lines.forEach((line) => logger.error('mmui', '%s', line));
+        process.exit(1);
+    }
     try {
         mmui = await createMmuiServers();
     } catch (error) {

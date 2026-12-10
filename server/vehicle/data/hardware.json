@@ -1,0 +1,60 @@
+{
+    "source": {
+        "library": "jci/usbmgr/svcjciusbmgr.so",
+        "function": "UsbMgrHubSchemeToString 0x657dc, CUsbMgrUSBLogicalDeviceRoot::InitScheme 0x9a984",
+        "analysis": "fw-74.00.324A/analysis/10-start-values-and-hardware.md section 2.1; tables A4 hubSchemes; ERRATA E10 E11 X5 X6"
+    },
+    "hubSchemes": [
+        {
+            "value": 0,
+            "label": "undefined",
+            "carPlayAndroidAutoAvailable": false
+        },
+        {
+            "value": 1,
+            "label": "Desay MY14",
+            "carPlayAndroidAutoAvailable": false
+        },
+        {
+            "value": 2,
+            "label": "Desay MY15",
+            "carPlayAndroidAutoAvailable": false
+        },
+        {
+            "value": 4,
+            "label": "Clarion MY15",
+            "carPlayAndroidAutoAvailable": true
+        }
+    ],
+    "neverProduced": [3],
+    "wirelessCarPlayNeedsScheme": 4,
+    "statusMenuVisible": {
+        "source": {
+            "analysis": "fw-74.00.324A/analysis/tables A4-verifier.json hardware.carPlayAndroidAuto.semantics; 08-vehicle-config-consumers.md; docs/vehicle-configuration-reference.md \"CarPlay and Android Auto hub schemes\"",
+            "libraries": "jci/carplay/blmjcicarplay.so (carplay_feature_available), jci/aapa/blmjciaapa.so (ChangeHubSchemeToAvailable), UIA carplay and androidauto",
+            "meaning": "the StatusMenuVisible event each service raises for a hub scheme: Visible, Hidden, or null when the service raises none. Scheme 3 is never produced by the firmware; its row is the consumers' branch."
+        },
+        "rows": {
+            "0": {
+                "carplay": "Hidden",
+                "androidauto": null
+            },
+            "1": {
+                "carplay": "Hidden",
+                "androidauto": "Hidden"
+            },
+            "2": {
+                "carplay": "Hidden",
+                "androidauto": "Hidden"
+            },
+            "3": {
+                "carplay": null,
+                "androidauto": "Hidden"
+            },
+            "4": {
+                "carplay": "Visible",
+                "androidauto": "Visible"
+            }
+        }
+    }
+}

@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 
 const startup = require('./startup');
 const settings = require('./settings');
+const { withProfile } = require('../../testing/vehicle');
 const { createMockWs, msgIds, payloadOf } = require('../../testing/mockWs');
 const { useCleanState } = require('../../testing/state');
 
@@ -24,7 +25,17 @@ describe('startup', () => {
         ]) {
             assert.ok(msgIds(ws).includes(msgId), msgId);
         }
-        assert.equal(payloadOf(ws, 'Region').RegionValue, settings.HARDWARE_CONFIG.region);
+        assert.equal(payloadOf(ws, 'Region').RegionValue, 'Region_Europe');
+        assert.equal(payloadOf(ws, 'VehicleType').vtype, 'SETTINGS_VehicleModelType_J78A');
+        assert.equal(payloadOf(ws, 'Destination').destination, 'SETTINGS_Destination_EU');
+    });
+
+    it('sends the vehicle of the vehicle state, also after it changed', () => {
+        withProfile({ car: { model: 'J72A', destination: 'CA' } });
+        const ws = createMockWs();
+        startup.sendStartupSettings(ws);
+        assert.equal(payloadOf(ws, 'VehicleType').vtype, 'SETTINGS_VehicleModelType_J72A');
+        assert.equal(payloadOf(ws, 'Destination').destination, 'SETTINGS_Destination_CA');
     });
 
     describe('the clock', () => {

@@ -3,6 +3,8 @@ const assert = require('node:assert/strict');
 
 const vehsettingsApp = require('./vehsettingsApp');
 const settings = require('../services/settings');
+const vehicleState = require('../services/vehicleState');
+const { withProfile } = require('../../testing/vehicle');
 const { createMockWs, contexts, messageOf, payloadOf } = require('../../testing/mockWs');
 const { useCleanState, setBackStack, backStack } = require('../../testing/state');
 const { useMockTimers } = require('../../testing/timers');
@@ -28,12 +30,129 @@ describe('vehsettingsApp', () => {
             app.sendVehicleCapabilityState(ws);
             app.sendHudType(ws);
             app.sendNavigationAvailability(ws);
-            app.sendIgnitionOn(ws);
+            app.sendIgnitionStatus(ws);
 
             assert.ok(ws.messages.length > 10);
             assert.ok(messageOf(ws, 'HudType'));
             assert.ok(messageOf(ws, 'NAVIEquipped'));
             assert.equal(payloadOf(ws, 'IgnitionStatus').evData, 1);
+            assert.equal(payloadOf(ws, 'HudType').evData, 'WHUD_color');
+            assert.equal(payloadOf(ws, 'NAVIEquipped').evData, 'On');
+        });
+    });
+
+    describe('the configuration messages of the car', () => {
+        const sent = (send) => {
+            const ws = createMockWs();
+            send(ws);
+            return ws;
+        };
+
+        it('GetParkingSensor is not sent while the 360 view monitor (TVM) is installed', () => {
+            assert.equal(vehicleState.current().derived.installed.items.TVM, true);
+            assert.equal(messageOf(sent(app.sendSafetyState), 'GetParkingSensor'), undefined);
+
+            withProfile({ equipment: { remove: ['TVM'] } });
+            const ws = sent(app.sendSafetyState);
+            assert.equal(
+                payloadOf(ws, 'GetParkingSensor').parkingSensorSetting,
+                current.parkingSensor
+            );
+        });
+
+        it('the other safety messages are still sent with TVM installed', () => {
+            const ws = sent(app.sendSafetyState);
+            assert.ok(messageOf(ws, 'GetSBS'));
+            assert.ok(messageOf(ws, 'BSMSystem_Status'));
+        });
+
+        it('ParkingSensor_Installed keeps its own payload shape', () => {
+            let ws = sent(app.sendVehicleFeatureInstalled);
+            assert.equal(payloadOf(ws, 'ParkingSensor_Installed').parkingSensorConfig, 'Installed');
+            withProfile({ equipment: { remove: ['ParkingSensor'] } });
+            ws = sent(app.sendVehicleFeatureInstalled);
+            assert.equal(
+                payloadOf(ws, 'ParkingSensor_Installed').parkingSensorConfig,
+                'NOTInstalled'
+            );
+        });
+
+        it('every flag message comes from the equipment list; the unit flags go to syssettings', () => {
+            let ws = sent(app.sendVehicleFeatureInstalled);
+            assert.equal(payloadOf(ws, 'LDWSSound_Installed').evData, 0);
+            assert.equal(payloadOf(ws, 'AutoDoorLockAT6_Installed').evData, 1);
+            assert.equal(payloadOf(ws, 'AutoDoorLockAT_Installed').evData, 0);
+            assert.equal(messageOf(ws, 'DistanceUnit_Installed').uiaId, 'syssettings');
+            assert.equal(messageOf(ws, 'Hud_Installed').uiaId, 'vehsettings');
+
+            withProfile({ equipment: { add: ['LDWSSound'] } });
+            ws = sent(app.sendVehicleFeatureInstalled);
+            assert.equal(payloadOf(ws, 'LDWSSound_Installed').evData, 1);
+        });
+
+        it('a car that reports both door lock flags keeps both; the GUI picks AT6 before AT before MT', () => {
+            withProfile({ equipment: { add: ['AutoDoorLockAT', 'AutoDoorLockMT'] } });
+            const ws = sent(app.sendVehicleFeatureInstalled);
+            for (const flag of ['AutoDoorLockAT6', 'AutoDoorLockAT', 'AutoDoorLockMT']) {
+                assert.equal(payloadOf(ws, `${flag}_Installed`).evData, 1, flag);
+            }
+        });
+
+        it('the blind spot monitor kind comes from signals.newBsm', () => {
+            assert.equal(
+                payloadOf(sent(app.sendVehicleCapabilityState), 'NewBSM_Support').evData,
+                1
+            );
+            withProfile({ signals: { newBsm: false } });
+            assert.equal(
+                payloadOf(sent(app.sendVehicleCapabilityState), 'NewBSM_Support').evData,
+                0
+            );
+        });
+
+        it('TSR status and mode come from the signals; mode 0 is sent as the firmware sends it', () => {
+            let ws = sent(app.sendVehicleCapabilityState);
+            assert.equal(payloadOf(ws, 'TSRStatus').evData, 'TSR_Enabled');
+            assert.equal(payloadOf(ws, 'TSRMode').evData, 'TSR_New');
+
+            withProfile({ signals: { tsr: { status: 'TSR_Disabled', mode: 'TSR_Default' } } });
+            ws = sent(app.sendVehicleCapabilityState);
+            assert.equal(payloadOf(ws, 'TSRStatus').evData, 'TSR_Disabled');
+            assert.equal(payloadOf(ws, 'TSRMode').evData, 'UNKNOWN UIA_TSR_Mode');
+        });
+
+        it('a HUD type that was not received sends no HudType message', () => {
+            withProfile({ signals: { hud: { type: null } } });
+            assert.equal(messageOf(sent(app.sendHudType), 'HudType'), undefined);
+            withProfile({ signals: { hud: { type: 'CHUD_color' } } });
+            assert.equal(payloadOf(sent(app.sendHudType), 'HudType').evData, 'CHUD_color');
+        });
+
+        it('the navigation card is reported as On or Off', () => {
+            withProfile({ headUnit: { navigationCard: false } });
+            assert.equal(
+                payloadOf(sent(app.sendNavigationAvailability), 'NAVIEquipped').evData,
+                'Off'
+            );
+        });
+
+        it('the ignition is always sent, as 1 or 0, also when the profile leaves it out', () => {
+            withProfile({ signals: { ignition: false } });
+            assert.equal(payloadOf(sent(app.sendIgnitionStatus), 'IgnitionStatus').evData, 0);
+            withProfile({ signals: { ignition: undefined } });
+            assert.equal(payloadOf(sent(app.sendIgnitionStatus), 'IgnitionStatus').evData, 1);
+        });
+
+        it('the J36IPM entry variant of SCBS follows the equipment item', () => {
+            assert.equal(
+                payloadOf(sent(app.sendVehicleFeatureInstalled), 'SCBS_Installed').evData,
+                4
+            );
+            withProfile({ equipment: { add: ['SCBS'], remove: ['SCBS_J36IPM'] } });
+            assert.equal(
+                payloadOf(sent(app.sendVehicleFeatureInstalled), 'SCBS_Installed').evData,
+                2
+            );
         });
     });
 
@@ -158,6 +277,43 @@ describe('vehsettingsApp', () => {
             assert.equal(payloadOf(ws, 'GetSCBS').evData, 'SCBS_On');
         });
 
+        it('the J36IPM safety reset restores the J36IPM defaults', (t) => {
+            const timers = useMockTimers(t);
+            assert.equal(vehicleState.current().derived.installed.items.SCBS_J36IPM, true);
+            setBackStack(['vehsettings', 'SafetyTab'], ['vehsettings', 'SBS_SCBS_J36IPM']);
+            current.scbsMode = 'SCBS_Off';
+            current.sbsBuzzerVolume = 'SBS_Vol_No_Alarm';
+            current.sbsDistance = 'SCBSDistance_Long';
+            const ws = createMockWs();
+            app.handleGoSbsJ36IpmReset(ws);
+            app.handleSbsJ36IpmResetYes(ws);
+            timers.tick(800);
+            assert.equal(current.scbsMode, 'SCBS_On');
+            assert.equal(current.sbsBuzzerVolume, 'SBS_Vol_Big');
+            assert.equal(current.sbsDistance, 'SCBSDistance_Middle');
+            assert.equal(current.sbsMode, 'SBS_Off');
+        });
+
+        it('the plain SCBS safety reset restores the Off defaults', () => {
+            withProfile({ equipment: { add: ['SCBS'], remove: ['SCBS_J36IPM'] } });
+            setBackStack(['vehsettings', 'SafetyTab'], ['vehsettings', 'SBS_SCBS']);
+            current.scbsMode = 'SCBS_On';
+            current.sbsBuzzerVolume = 'SBS_Vol_Big';
+            current.sbsDistance = 'SCBSDistance_Middle';
+            app.handleGoSbsReset(createMockWs());
+            app.handleSbsResetYes(createMockWs());
+            assert.equal(current.scbsMode, 'SCBS_Off');
+            assert.equal(current.sbsBuzzerVolume, 'SBS_Vol_No_Alarm');
+            assert.equal(current.sbsDistance, 'SBS_Distance_Short');
+        });
+
+        it('Hud_Installed goes out as 0 when no HUD is installed', () => {
+            withProfile({ signals: { hud: { installed: false } } });
+            const ws = createMockWs();
+            app.sendVehicleFeatureInstalled(ws);
+            assert.equal(payloadOf(ws, 'Hud_Installed').evData, 0);
+        });
+
         it('handleSafetySettingsEvent saves simple fields and reports unknown events', () => {
             const ws = createMockWs();
             const drss = { payload: { evData: 'DRSS_On' } };
@@ -211,15 +367,29 @@ describe('vehsettingsApp', () => {
             assert.equal(backStack().at(-1), 'SafetyTab');
         });
 
-        it('the Speed Limit Information screen depends on the HUD type', () => {
-            for (const [hudType, expected] of [
-                ['WHUD_color', 'SLI_WHUD'],
-                ['None', 'SLI']
+        it('the Speed Limit Information screen follows the firmware rules', () => {
+            for (const [hudType, model, tsrStatus, tsrMode, expected] of [
+                ['WHUD_color', 'J78A', 'TSR_Disabled', 'TSR_Default', 'SLI'],
+                ['WHUD_color', 'J72A', 'TSR_Disabled', 'TSR_Default', 'SLI_WHUD'],
+                ['WHUD_color', 'J78A', 'TSR_Enabled', 'TSR_Default', 'SLI_WHUD'],
+                ['WHUD_color', 'J78A', 'TSR_Disabled', 'TSR_New', 'SLI_WHUD'],
+                ['CHUD_color', 'J78A', 'TSR_Disabled', 'TSR_Default', 'SLI_WHUD'],
+                ['CHUD_mono', 'J78A', 'TSR_Disabled', 'TSR_Euro_NCAP', 'SLI_WHUD'],
+                ['CHUD_mono', 'J78A', 'TSR_Enabled', 'TSR_Default', undefined],
+                [null, 'J78A', 'TSR_Enabled', 'TSR_Default', undefined],
+                [null, 'J78A', 'TSR_Enabled', 'TSR_New', 'SLI_WHUD']
             ]) {
-                settings.HARDWARE_CONFIG.hudType = hudType;
+                withProfile({
+                    car: { model },
+                    signals: { hud: { type: hudType }, tsr: { status: tsrStatus, mode: tsrMode } }
+                });
                 const ws = createMockWs();
                 app.handleSelectSpeedLimitInfo(ws);
-                assert.deepEqual(contexts(ws), [expected], hudType);
+                assert.deepEqual(
+                    contexts(ws),
+                    expected ? [expected] : [],
+                    [hudType, model, tsrStatus, tsrMode].join(' ')
+                );
             }
         });
     });

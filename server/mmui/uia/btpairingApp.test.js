@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 
 const btpairingApp = require('./btpairingApp');
 const settings = require('../services/settings');
+const { withProfile } = require('../../testing/vehicle');
 const { createMockWs, contexts, payloadOf } = require('../../testing/mockWs');
 const { useCleanState, setBackStack, backStack } = require('../../testing/state');
 
@@ -10,7 +11,7 @@ const { useCleanState, setBackStack, backStack } = require('../../testing/state'
 // head unit Bluetooth switch and the mock phone's own Bluetooth link.
 function phoneStatus(bluetooth, link) {
     settings.currentSettings.bluetooth = bluetooth;
-    settings.HARDWARE_CONFIG.phoneBluetoothConnection = link;
+    withProfile({ signals: { phone: { bluetoothConnected: link === 'On' } } });
     const ws = createMockWs();
     btpairingApp.sendPhoneConnectedStatus(ws);
     return {

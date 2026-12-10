@@ -11,19 +11,12 @@ const { captureLogs } = require('../../testing/logs');
 const REAL_FILE = path.join(__dirname, '..', '..', 'data', 'user-settings.json');
 
 describe('settings', () => {
-    describe('the vehicle configuration', () => {
-        it('loads with firmware-compatible identity values', () => {
-            assert.ok(settings.HARDWARE_CONFIG.region);
-            assert.match(settings.HARDWARE_CONFIG.vehicleType, /^SETTINGS_VehicleModelType_/);
-        });
-
-        it('HARDWARE_CONFIG mirrors config/vehicle.json and is no user setting', () => {
-            const vehicle = JSON.parse(fs.readFileSync(settings.VEHICLE_CONFIG_FILE, 'utf8'));
-            for (const key of ['region', 'vehicleType', 'hudType', 'phoneBluetoothConnection']) {
-                assert.equal(settings.HARDWARE_CONFIG[key], vehicle[key], key);
+    describe('the vehicle', () => {
+        it('is no user setting', () => {
+            for (const key of ['region', 'vehicleType', 'hudType', 'bose', 'destinationCode']) {
+                assert.equal(settings.currentSettings[key], undefined, key);
+                assert.equal(settings.DEFAULT_SETTINGS[key], undefined, key);
             }
-            assert.equal(settings.currentSettings.region, undefined);
-            assert.equal(settings.DEFAULT_SETTINGS.region, undefined);
         });
     });
 

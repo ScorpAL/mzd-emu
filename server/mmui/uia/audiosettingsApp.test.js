@@ -3,7 +3,8 @@ const assert = require('node:assert/strict');
 
 const audiosettingsApp = require('./audiosettingsApp');
 const settings = require('../services/settings');
-const { createMockWs } = require('../../testing/mockWs');
+const { withProfile } = require('../../testing/vehicle');
+const { createMockWs, payloadOf } = require('../../testing/mockWs');
 const { useCleanState } = require('../../testing/state');
 
 const current = settings.currentSettings;
@@ -30,6 +31,19 @@ describe('audiosettingsApp', () => {
                 'GuidanceVolOnOff'
             ]
         );
+    });
+
+    it('Bose and the guidance volume row follow the vehicle', () => {
+        let ws = createMockWs();
+        audiosettingsApp.sendSoundState(ws);
+        assert.equal(payloadOf(ws, 'BoseAvailable').status, 1);
+        assert.equal(payloadOf(ws, 'GuidanceVolOnOff').enableOnOff, true);
+
+        withProfile({ signals: { bose: false }, headUnit: { navigationCard: false } });
+        ws = createMockWs();
+        audiosettingsApp.sendSoundState(ws);
+        assert.equal(payloadOf(ws, 'BoseAvailable').status, 0);
+        assert.equal(payloadOf(ws, 'GuidanceVolOnOff').enableOnOff, false);
     });
 
     describe('numeric settings', () => {

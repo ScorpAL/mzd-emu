@@ -1,7 +1,8 @@
 const protocol = require('../protocol');
 const sendContextChange = protocol.sendContextChange;
-const vehicleEquipment = require('../services/vehicleEquipment');
+const vehicleState = require('../services/vehicleState');
 const settings = require('../services/settings');
+const hudRules = require('../services/hudRules');
 const navigationState = require('../state/navigationState');
 const logger = require('../../logger');
 
@@ -28,21 +29,18 @@ const dialogs = {
     sliResetProgressActive: false
 };
 
-// Send optional-equipment flags before settings screens are opened.
+// Send optional-equipment flags before settings screens are opened. One message per flag of the
+// firmware's tables (vehicleState.current().flags); the value is the one the car's configuration gives.
 function sendVehicleFeatureInstalled(ws) {
-    const equipment = vehicleEquipment.VEHICLE_EQUIPMENT;
-
-    Object.keys(equipment).forEach(function (flagName) {
-        let payload = { evData: equipment[flagName] };
-        if (flagName === 'ParkingSensor_Installed') {
-            payload = {
-                parkingSensorConfig: equipment[flagName] === 1 ? 'Installed' : 'NOTInstalled'
-            };
+    vehicleState.current().flags.forEach(function (flag) {
+        let payload = { evData: flag.value };
+        if (flag.message === 'ParkingSensor_Installed') {
+            payload = { parkingSensorConfig: flag.value === 1 ? 'Installed' : 'NOTInstalled' };
         }
         const msg = JSON.stringify({
             msgType: 'msg',
-            uiaId: vehicleEquipment.getUiaIdForFlag(flagName),
-            msgId: flagName,
+            uiaId: flag.uiaId,
+            msgId: flag.message,
             params: { payload: payload }
         });
         ws.send(msg);
@@ -50,27 +48,36 @@ function sendVehicleFeatureInstalled(ws) {
     });
 }
 
+// The capability reports that come from the car's signals: the newer blind spot monitor and TSR.
 function sendVehicleCapabilityState(ws) {
-    const capabilities = vehicleEquipment.VEHICLE_CAPABILITIES;
-    Object.keys(capabilities).forEach(function (msgId) {
+    const { profile, derived } = vehicleState.current();
+    [
+        ['NewBSM_Support', Number(profile.signals.newBsm)],
+        ['TSRStatus', profile.signals.tsr.status],
+        ['TSRMode', derived.tsrModeForGui]
+    ].forEach(function (entry) {
         const msg = JSON.stringify({
             msgType: 'msg',
             uiaId: 'vehsettings',
-            msgId: msgId,
-            params: { payload: { evData: capabilities[msgId] } }
+            msgId: entry[0],
+            params: { payload: { evData: entry[1] } }
         });
         ws.send(msg);
         logger.debug('vehsettings', 'Sent vehicle capability state');
     });
 }
 
-// HudType is a separate hardware signal.
+// HudType is a separate hardware signal. Before the car reports a type (null) the firmware sends none.
 function sendHudType(ws) {
+    const hudType = vehicleState.current().profile.signals.hud.type;
+    if (hudType === null) {
+        return;
+    }
     const msg = JSON.stringify({
         msgType: 'msg',
         uiaId: 'vehsettings',
         msgId: 'HudType',
-        params: { payload: { evData: require('../services/settings').HARDWARE_CONFIG.hudType } }
+        params: { payload: { evData: hudType } }
     });
     ws.send(msg);
     logger.debug('vehsettings', 'Sent vehicle HUD type');
@@ -81,19 +88,27 @@ function sendNavigationAvailability(ws) {
         msgType: 'msg',
         uiaId: 'vehsettings',
         msgId: 'NAVIEquipped',
-        params: { payload: { evData: settings.HARDWARE_CONFIG.navigationSdCard } }
+        params: {
+            payload: {
+                evData: vehicleState.current().profile.headUnit.navigationCard ? 'On' : 'Off'
+            }
+        }
     });
     ws.send(msg);
     logger.debug('vehsettings', 'Sent navigation SD card state');
 }
 
-// Vehicle and Safety settings stay disabled until IgnitionStatus is received.
-function sendIgnitionOn(ws) {
+// Vehicle and Safety settings stay disabled until the GUI receives IgnitionStatus 1 (its _delayStatus
+// starts "disabled" and is released by this message plus a 2 s timer) and while the state is 0. The
+// firmware sends the message when the body control module answers; the emulated car always answers, so
+// the message is sent whether or not the profile gives the ignition.
+function sendIgnitionStatus(ws) {
+    const { ignition } = vehicleState.current().profile.signals;
     const msg = JSON.stringify({
         msgType: 'msg',
         uiaId: 'vehsettings',
         msgId: 'IgnitionStatus',
-        params: { payload: { evData: 1 } }
+        params: { payload: { evData: ignition ? 1 : 0 } }
     });
     ws.send(msg);
     logger.debug('vehsettings', 'Sent ignition state');
@@ -142,17 +157,11 @@ function saveHudValue(name, value) {
 }
 
 function isJ36IpmScbsProfile() {
-    return (
-        vehicleEquipment.VEHICLE_EQUIPMENT.SCBS_Installed === 4 ||
-        vehicleEquipment.VEHICLE_EQUIPMENT.SCBS_Installed === 5
-    );
+    return vehicleState.current().derived.installed.items.SCBS_J36IPM;
 }
 
 function normalizeScbsMode(value) {
     const enabled = value === 'SCBS_On' || value === 'SBS_On';
-    if (isJ36IpmScbsProfile()) {
-        return enabled ? 'SCBS_On' : 'SCBS_Off';
-    }
     return enabled ? 'SCBS_On' : 'SCBS_Off';
 }
 
@@ -234,6 +243,11 @@ function sendSafetyState(ws) {
         logger.debug('vehsettings', 'Sent safety state');
     });
 
+    // The firmware does not send the parking sensor setting while the 360 view monitor (TVM) is
+    // installed (Get_ParkingSensor_cb skips it, report 07 and ERRATA stage C).
+    if (vehicleState.current().derived.installed.items.TVM) {
+        return;
+    }
     const parkingSensorMsg = JSON.stringify({
         msgType: 'msg',
         uiaId: 'vehsettings',
@@ -307,8 +321,17 @@ function handleOpenSafetyContext(ws, contextId) {
 }
 
 function handleSelectSpeedLimitInfo(ws) {
-    const contextId = settings.HARDWARE_CONFIG.hudType === 'WHUD_color' ? 'SLI_WHUD' : 'SLI';
-    handleOpenSafetyContext(ws, contextId);
+    // As in the firmware, no rule may match (no colour HUD, no new-style TSR): nothing opens.
+    const { profile, derived } = vehicleState.current();
+    const contextId = hudRules.speedLimitContext({
+        hudType: profile.signals.hud.type,
+        vehicleType: derived.model.guiString,
+        tsrStatus: profile.signals.tsr.status,
+        tsrMode: profile.signals.tsr.mode
+    });
+    if (contextId) {
+        handleOpenSafetyContext(ws, contextId);
+    }
 }
 
 function handleGoDRSSReset(ws) {
@@ -1349,7 +1372,7 @@ module.exports = {
     sendVehicleCapabilityState: sendVehicleCapabilityState,
     sendHudType: sendHudType,
     sendNavigationAvailability: sendNavigationAvailability,
-    sendIgnitionOn: sendIgnitionOn,
+    sendIgnitionStatus: sendIgnitionStatus,
     sendHudState: sendHudState,
     sendSafetyState: sendSafetyState,
     handleSafetySettingsEvent: handleSafetySettingsEvent,

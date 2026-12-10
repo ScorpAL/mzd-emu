@@ -3,7 +3,8 @@ const assert = require('node:assert/strict');
 
 const syssettingsApp = require('./syssettingsApp');
 const settings = require('../services/settings');
-const { createMockWs, contexts, msgIds, messageOf } = require('../../testing/mockWs');
+const { withProfile } = require('../../testing/vehicle');
+const { createMockWs, contexts, msgIds, messageOf, payloadOf } = require('../../testing/mockWs');
 const { useCleanState, setBackStack, backStack } = require('../../testing/state');
 const { useMockTimers } = require('../../testing/timers');
 
@@ -129,6 +130,56 @@ describe('syssettingsApp', () => {
             const devices = sentBy(app.sendDevicesState);
             assert.ok(devices.includes('AppleCarPlayAvailable'));
             assert.ok(devices.includes('AndroidAutoSettings'));
+        });
+
+        it('the devices state follows the USB hub scheme, the wireless hardware and the phone', () => {
+            const enables = () => {
+                const ws = createMockWs();
+                app.sendDevicesState(ws);
+                return Object.fromEntries(
+                    ws.messages.map((m) => [m.msgId, payloadOf(ws, m.msgId).enable])
+                );
+            };
+            assert.deepEqual(enables(), {
+                AppleCarPlayAvailable: 'On',
+                AppleWirelessCarPlayAvailable: 'Off',
+                AppleCarPlayConnection: 'Off',
+                AppleCarPlaySettings: 'Off',
+                AndroidAutoAvailable: 'On',
+                AndroidAutoConnection: 'Off',
+                AndroidAutoSettings: 'Off'
+            });
+
+            withProfile({
+                headUnit: { wirelessCarPlay: true },
+                signals: { phone: { carPlayConnected: true, androidAutoSettings: true } }
+            });
+            const wireless = enables();
+            assert.equal(wireless.AppleWirelessCarPlayAvailable, 'On');
+            assert.equal(wireless.AppleCarPlayConnection, 'On');
+            assert.equal(wireless.AndroidAutoSettings, 'On');
+
+            // Only the hub scheme 4 makes CarPlay and Android Auto available, both with one value.
+            for (const scheme of [0, 1, 2]) {
+                withProfile({
+                    headUnit: { usbHubScheme: scheme, carPlayAndroidAuto: undefined }
+                });
+                const result = enables();
+                assert.equal(result.AppleCarPlayAvailable, 'Off', `scheme ${scheme}`);
+                assert.equal(result.AndroidAutoAvailable, 'Off', `scheme ${scheme}`);
+                assert.equal(result.AppleWirelessCarPlayAvailable, 'Off', `scheme ${scheme}`);
+            }
+        });
+
+        it('the navigation status follows the navigation card', () => {
+            const status = () => {
+                const ws = createMockWs();
+                app.sendClockState(ws);
+                return payloadOf(ws, 'NaviStatus').NaviStatus;
+            };
+            assert.equal(status(), 'Available');
+            withProfile({ headUnit: { navigationCard: false } });
+            assert.equal(status(), 'Unavailable');
         });
 
         it('GPS sync, time zone, daylight saving time and the clock offset are saved', () => {

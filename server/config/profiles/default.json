@@ -1,0 +1,50 @@
+{
+    "description": "A real car: J72A, Europe, colour windshield HUD, Bose. Typical start states for the navigation card and the phone.",
+    "car": {
+        "model": "J72A",
+        "destination": "EU",
+        "micType": 1
+    },
+    "equipment": [
+        "AHBC",
+        "AutoDoorLockAT6",
+        "AutoDoorRelock",
+        "AutoWiper",
+        "BSM",
+        "BuzzerAnswerback",
+        "CHLT",
+        "DA",
+        "HeadlightAutoSensitivity",
+        "HeadlightON",
+        "LAS",
+        "LDWSSound",
+        "LHL",
+        "LightTimeoutDoorClosed",
+        "LightTimeoutDoorOpen",
+        "ParkingSensor",
+        "SCBS_J36IPM",
+        "SpeedAlarm",
+        "ThreeFlash",
+        "TurnSignalVolume",
+        "TVM",
+        "WalkAway"
+    ],
+    "signals": {
+        "hud": {
+            "installed": true,
+            "type": "WHUD_color"
+        },
+        "tsr": {
+            "status": "TSR_Enabled"
+        },
+        "newBsm": true,
+        "bose": true,
+        "phone": {
+            "bluetoothConnected": true
+        }
+    },
+    "headUnit": {
+        "carPlayAndroidAuto": true,
+        "navigationCard": true
+    }
+}

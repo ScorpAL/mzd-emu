@@ -106,12 +106,23 @@ change a port.
 
 ### Vehicle profile
 
-[`server/config/vehicle.json`](server/config/vehicle.json) describes the
-virtual car itself: region, vehicle model, HUD type, and which hardware
-features are fitted (navigation SD card, Bose audio, Apple CarPlay, Android
-Auto). This is fixed vehicle identity, not something the driver changes from
-the UI — edit it to simulate a different market or equipment level, then
-restart the servers.
+The virtual car is one JSON file in
+[`server/config/profiles/`](server/config/profiles/); it is fixed vehicle
+identity, not something the driver changes in the UI. The shipped
+[`default.json`](server/config/profiles/default.json) is a real J72A for Europe.
+To simulate another car, copy it, edit the copy and select it with
+`MZD_VEHICLE_PROFILE=<name> npm start` or `"vehicleProfile": "<name>"` in
+[`runtime.json`](server/config/runtime.json). The server reads the profile once
+at start; a profile with an error stops the start and the log lists every error.
+Fields you leave out take the firmware's start values. The region is not in the
+profile: it comes from the `jci/` tree.
+
+- Writing a profile: [`docs/vehicle-configuration.md`](docs/vehicle-configuration.md).
+- How the car delivers the values and which firmware tables are used:
+  [`docs/vehicle-configuration-reference.md`](docs/vehicle-configuration-reference.md).
+- Code: [`server/vehicle/`](server/vehicle/) loads and checks the profile;
+  [`vehicleState.js`](server/mmui/services/vehicleState.js) gives the current
+  values to the MMUI.
 
 ### User settings
 
@@ -171,6 +182,8 @@ on the screen, not every message on the wire:
   what it received), `wsClient.js` (a real client for the servers), `logs.js`
   (log lines as data) and `timers.js` (mock timers). The servers are tested in
   process on port 0, so `npm test` runs next to `npm start` and in parallel.
+  Some checks need the firmware in `jci/`; see
+  [`server/vehicle/data/README.md`](server/vehicle/data/README.md).
 - See [`docs/NATIVE_MAP.md`](docs/NATIVE_MAP.md) for which firmware component
   each file stands in for.
 - `config/` and `data/` hold the configuration described above.

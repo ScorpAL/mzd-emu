@@ -3,14 +3,12 @@ const assert = require('node:assert/strict');
 
 const systemApp = require('./systemApp');
 const coldStart = require('../services/coldStart');
-const settings = require('../services/settings');
-const vehicleEquipment = require('../services/vehicleEquipment');
+const { withProfile } = require('../../testing/vehicle');
 const { createMockWs, contexts, contextPaths, msgIds } = require('../../testing/mockWs');
 const { useCleanState, setBackStack, backStack, backStackPaths } = require('../../testing/state');
 const { useMockTimers } = require('../../testing/timers');
 
 const { events, dialogs } = systemApp;
-const hardware = settings.HARDWARE_CONFIG;
 
 describe('systemApp', () => {
     useCleanState();
@@ -195,6 +193,49 @@ describe('systemApp', () => {
             assert.deepEqual(contextPaths(ws), ['system/Applications']);
         });
 
+        // The StatusMenuVisible state and the StatusMenu availability of the two projection tiles.
+        function projectionMessages(ws) {
+            const tiles = { carplay: {}, androidauto: {} };
+            for (const m of ws.messages) {
+                if (m.msgId === 'StatusMenuVisible' && tiles[m.params.payload.appName]) {
+                    tiles[m.params.payload.appName].visible = m.params.payload.state;
+                }
+                if (m.msgId === 'StatusMenu' && tiles[m.params.payload.statusMenu.appName]) {
+                    tiles[m.params.payload.statusMenu.appName].status =
+                        m.params.payload.statusMenu.appStatus;
+                }
+            }
+            return tiles;
+        }
+
+        it('CarPlay and Android Auto are visible only with the USB hub scheme 4', () => {
+            const ws = createMockWs();
+            systemApp.sendApplicationsState(ws);
+            assert.deepEqual(projectionMessages(ws), {
+                carplay: { visible: 'Visible', status: 'Unavailable' },
+                androidauto: { visible: 'Visible', status: 'Unavailable' }
+            });
+        });
+
+        it('the hub schemes 0, 1 and 2 hide the tiles; scheme 0 sends no event for Android Auto', () => {
+            for (const [scheme, expected] of [
+                [0, { carplay: 'Invisible', androidauto: undefined }],
+                [1, { carplay: 'Invisible', androidauto: 'Invisible' }],
+                [2, { carplay: 'Invisible', androidauto: 'Invisible' }]
+            ]) {
+                withProfile({ headUnit: { usbHubScheme: scheme, carPlayAndroidAuto: undefined } });
+                const ws = createMockWs();
+                systemApp.sendApplicationsState(ws);
+                const tiles = projectionMessages(ws);
+                assert.equal(tiles.carplay.visible, expected.carplay, `carplay, scheme ${scheme}`);
+                assert.equal(
+                    tiles.androidauto.visible,
+                    expected.androidauto,
+                    `AA, scheme ${scheme}`
+                );
+            }
+        });
+
         it('Stitcher is available, with no visibility message, for the configured vehicle', () => {
             const ws = createMockWs();
             systemApp.sendApplicationsState(ws);
@@ -207,9 +248,8 @@ describe('systemApp', () => {
             assert.equal(msgs[0].params.payload.statusMenu.appStatus, 'Available');
         });
 
-        it('Stitcher is hidden and unavailable only for destination CA with model J03W', () => {
-            hardware.destinationCode = 'SETTINGS_Destination_CA';
-            hardware.vehicleType = 'SETTINGS_VehicleModelType_J03W';
+        it('Stitcher is hidden and unavailable only for destination CA with model J03G', () => {
+            withProfile({ car: { destination: 'CA', model: 'J03G' } });
             const ws = createMockWs();
             systemApp.sendApplicationsState(ws);
 
@@ -220,10 +260,13 @@ describe('systemApp', () => {
             const status = msgs.find((m) => m.msgId === 'StatusMenu');
             assert.equal(status.params.payload.statusMenu.appStatus, 'Unavailable');
 
-            hardware.vehicleType = 'SETTINGS_VehicleModelType_J78A';
+            withProfile({ car: { destination: 'CA', model: 'J78A' } });
             assert.equal(systemApp.isStitcherBlockedForThisVehicle(), false, 'another model');
-            hardware.vehicleType = 'SETTINGS_VehicleModelType_J03W';
-            hardware.destinationCode = 'SETTINGS_Destination_EU';
+            // The firmware compares the model number 7 (J03G); the next number, 8 (J03W), is never
+            // produced by the model table, so J03A (2) stands for "another model" here.
+            withProfile({ car: { destination: 'CA', model: 'J03A' } });
+            assert.equal(systemApp.isStitcherBlockedForThisVehicle(), false, 'J03A is not 7');
+            withProfile({ car: { destination: 'EU', model: 'J03G' } });
             assert.equal(systemApp.isStitcherBlockedForThisVehicle(), false, 'another market');
         });
 
@@ -290,24 +333,28 @@ describe('systemApp', () => {
     });
 
     describe('Settings', () => {
-        it('SelectSettings opens the HUD tab when a HUD is installed', () => {
-            vehicleEquipment.VEHICLE_EQUIPMENT.Hud_Installed = 1;
-            hardware.vehicleType = 'SETTINGS_VehicleModelType_J03W';
+        it('SelectSettings opens the HUD tab that matches the fitted HUD type', () => {
+            for (const [hudType, expected] of [
+                ['CHUD_mono', 'vehsettings/HUDTab'],
+                ['CHUD_color', 'vehsettings/HUDTabJ36'],
+                ['WHUD_color', 'vehsettings/HUDTabJ78']
+            ]) {
+                withProfile({ signals: { hud: { type: hudType } } });
+                const ws = createMockWs();
+                systemApp.handleSelectSettings(ws);
+                assert.deepEqual(contextPaths(ws), [expected], hudType);
+            }
+        });
+
+        it('SelectSettings opens the plain HUD tab for a HUD whose type was not received', () => {
+            withProfile({ signals: { hud: { type: null } } });
             const ws = createMockWs();
             systemApp.handleSelectSettings(ws);
             assert.deepEqual(contextPaths(ws), ['vehsettings/HUDTab']);
         });
 
-        it('SelectSettings opens the J78 HUD tab on that model', () => {
-            vehicleEquipment.VEHICLE_EQUIPMENT.Hud_Installed = 1;
-            hardware.vehicleType = 'SETTINGS_VehicleModelType_J78A';
-            const ws = createMockWs();
-            systemApp.handleSelectSettings(ws);
-            assert.deepEqual(contextPaths(ws), ['vehsettings/HUDTabJ78']);
-        });
-
         it('SelectSettings opens the Display tab when no HUD is installed', () => {
-            vehicleEquipment.VEHICLE_EQUIPMENT.Hud_Installed = 0;
+            withProfile({ signals: { hud: { installed: false } } });
             const ws = createMockWs();
             systemApp.handleSelectSettings(ws);
             assert.deepEqual(contextPaths(ws), ['syssettings/DisplayTab']);
@@ -329,16 +376,28 @@ describe('systemApp', () => {
             }
         });
 
-        it('the HUD tab depends on the vehicle model', () => {
-            for (const [vehicleType, expected] of [
-                ['SETTINGS_VehicleModelType_J78A', 'vehsettings/HUDTabJ78'],
-                ['SETTINGS_VehicleModelType_J03W', 'vehsettings/HUDTab']
-            ]) {
-                hardware.vehicleType = vehicleType;
-                const ws = createMockWs();
-                systemApp.handleIntentSettingsTab(ws, { payload: { settingsTab: 'HUD' } });
-                assert.deepEqual(contextPaths(ws), [expected], vehicleType);
+        it('the HUD tab follows the HUD type, not the vehicle model', () => {
+            for (const model of ['J78A', 'J72A']) {
+                for (const [hudType, expected] of [
+                    ['CHUD_mono', 'vehsettings/HUDTab'],
+                    ['CHUD_color', 'vehsettings/HUDTabJ36'],
+                    ['WHUD_color', 'vehsettings/HUDTabJ78']
+                ]) {
+                    withProfile({ car: { model }, signals: { hud: { type: hudType } } });
+                    const ws = createMockWs();
+                    systemApp.handleIntentSettingsTab(ws, { payload: { settingsTab: 'HUD' } });
+                    assert.deepEqual(contextPaths(ws), [expected], `${model} ${hudType}`);
+                }
             }
+        });
+
+        it('the HUD tab without a fitted HUD opens the Display tab', () => {
+            withProfile({ signals: { hud: { installed: false } } });
+            setBackStack(['vehsettings', 'SafetyTab']);
+            const ws = createMockWs();
+            systemApp.handleIntentSettingsTab(ws, { payload: { settingsTab: 'HUD' } });
+            assert.deepEqual(contextPaths(ws), ['syssettings/DisplayTab']);
+            assert.deepEqual(backStackPaths(), ['syssettings/DisplayTab']);
         });
 
         it('a tab replaces the current entry of the back stack', () => {

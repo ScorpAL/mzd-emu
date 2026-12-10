@@ -3,91 +3,6 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const logger = require('../../logger');
-const VEHICLE_CONFIG_FILE = path.join(__dirname, '..', '..', 'config/vehicle.json');
-
-function loadVehicleConfig() {
-    try {
-        return JSON.parse(fs.readFileSync(VEHICLE_CONFIG_FILE, 'utf8'));
-    } catch (e) {
-        throw new Error('config/vehicle.json could not be loaded: ' + e.message, { cause: e });
-    }
-}
-
-const VEHICLE_CONFIG = loadVehicleConfig();
-
-const VALID_REGIONS = [
-    'Region_Europe',
-    'Region_NorthAmerica',
-    'Region_4A',
-    'Region_Japan',
-    'Region_ChinaTaiwan'
-];
-
-const VALID_DESTINATIONS = [
-    'SETTINGS_Destination_JP',
-    'SETTINGS_Destination_NA',
-    'SETTINGS_Destination_EU',
-    'SETTINGS_Destination_UK',
-    'SETTINGS_Destination_AU',
-    'SETTINGS_Destination_RHD',
-    'SETTINGS_Destination_LHD',
-    'SETTINGS_Destination_ChinaTaiwan',
-    'SETTINGS_Destination_4A',
-    'SETTINGS_Destination_MX',
-    'SETTINGS_Destination_BR',
-    'SETTINGS_Destination_CA'
-];
-
-function requireAllowedValue(name, value, allowed) {
-    if (allowed.indexOf(value) === -1) {
-        throw new Error(
-            'Invalid config/vehicle.json ' +
-                name +
-                ' "' +
-                value +
-                '". Allowed values: ' +
-                allowed.join(', ')
-        );
-    }
-}
-
-requireAllowedValue('region', VEHICLE_CONFIG.region, VALID_REGIONS);
-requireAllowedValue('destinationCode', VEHICLE_CONFIG.destinationCode, VALID_DESTINATIONS);
-requireAllowedValue('vehicleType', VEHICLE_CONFIG.vehicleType, [
-    'SETTINGS_VehicleModelType_J03A',
-    'SETTINGS_VehicleModelType_J03E',
-    'SETTINGS_VehicleModelType_J03F',
-    'SETTINGS_VehicleModelType_J03G',
-    'SETTINGS_VehicleModelType_J03J',
-    'SETTINGS_VehicleModelType_J03K',
-    'SETTINGS_VehicleModelType_J03W',
-    'SETTINGS_VehicleModelType_J12A',
-    'SETTINGS_VehicleModelType_J12F',
-    'SETTINGS_VehicleModelType_J36',
-    'SETTINGS_VehicleModelType_J36IPM',
-    'SETTINGS_VehicleModelType_J53',
-    'SETTINGS_VehicleModelType_J71',
-    'SETTINGS_VehicleModelType_J72A',
-    'SETTINGS_VehicleModelType_J78A',
-    'SETTINGS_VehicleModelType_Undefined'
-]);
-requireAllowedValue('hudType', VEHICLE_CONFIG.hudType, ['CHUD_mono', 'CHUD_color', 'WHUD_color']);
-requireAllowedValue('navigationSdCard', VEHICLE_CONFIG.navigationSdCard, ['On', 'Off']);
-requireAllowedValue('bose', VEHICLE_CONFIG.bose, ['On', 'Off']);
-requireAllowedValue('phoneBluetoothConnection', VEHICLE_CONFIG.phoneBluetoothConnection, [
-    'On',
-    'Off'
-]);
-requireAllowedValue('appleCarPlayAvailable', VEHICLE_CONFIG.appleCarPlayAvailable, ['On', 'Off']);
-requireAllowedValue('appleWirelessCarPlayAvailable', VEHICLE_CONFIG.appleWirelessCarPlayAvailable, [
-    'On',
-    'Off'
-]);
-requireAllowedValue('appleCarPlayConnection', VEHICLE_CONFIG.appleCarPlayConnection, ['On', 'Off']);
-requireAllowedValue('appleCarPlaySettings', VEHICLE_CONFIG.appleCarPlaySettings, ['On', 'Off']);
-requireAllowedValue('androidAutoAvailable', VEHICLE_CONFIG.androidAutoAvailable, ['On', 'Off']);
-requireAllowedValue('androidAutoConnection', VEHICLE_CONFIG.androidAutoConnection, ['On', 'Off']);
-requireAllowedValue('androidAutoSettings', VEHICLE_CONFIG.androidAutoSettings, ['On', 'Off']);
 
 // Under `node --test` the test files run in parallel processes, and many of them save
 // settings. Each process therefore gets its own file in the temp directory, so the tests
@@ -136,7 +51,7 @@ function loadUserSettings() {
 }
 
 function saveUserSettings() {
-    // Save only user-editable fields. Vehicle identity stays in vehicle.json.
+    // Save only user-editable fields. The vehicle stays in the vehicle profile.
     const toSave = {
         keyboardLanguage: settings.currentSettings.keyboardLanguage,
         timeFormat: settings.currentSettings.timeFormat,
@@ -314,7 +229,7 @@ const DEFAULT_SETTINGS = {
     timeZoneIndex: 34,
 
     // One of: "On" | "Off". Only shown as a Clock Tab list item at all when
-    // HARDWARE_CONFIG.region is Region_Europe, Region_NorthAmerica or Region_4A (client-
+    // the region is Region_Europe, Region_NorthAmerica or Region_4A (client-
     // side gate in syssettingsApp.js's _populateListCtrl "ClockTab" case) - hidden
     // entirely for Region_Japan/Region_ChinaTaiwan. Sending this value is harmless even
     // when the item is hidden (the GUI simply ignores it).
@@ -341,9 +256,9 @@ const DEFAULT_SETTINGS = {
 
     // Settings -> Vehicle -> Door Lock. Matches vehsettingsApp.js's own hardcoded
     // field defaults for the AT6 (6-speed automatic) variant, which is the only door
-    // lock mode variant this emulator's vehicleEquipment.js currently reports as
-    // installed (AutoDoorLockAT6_Installed: 1) - see that file for how to switch to
-    // the AT/MT variants instead.
+    // lock mode variant that the vehicle profile reports as installed when it lists the
+    // equipment item AutoDoorLockAT6 (the AT and MT variants are the items AutoDoorLockAT and
+    // AutoDoorLockMT).
     doorLockAT6Mode: 'AT6_Off', // one of the AT6_* strings, see _DoorLockModeAutoTransmission6CtxtDataList
     keylessLockBeepVol: 'KBV_Middle', // KBV_Big | KBV_Middle | KBV_Small | KBV_Off
     doorRelockTimer: 'Door_Relock_60_Sec', // Door_Relock_90_Sec | _60_Sec | _30_Sec
@@ -371,8 +286,8 @@ const DEFAULT_SETTINGS = {
     // (client) own hardcoded field defaults at cold boot (this._cachedSafety_
     // 3flashTurnSignal = "Three_Flash_Off", this._cachedSafety_TurnSignalIndicatorVolume
     // = "Turn_Volume_Small"). Both items only show up at all when their matching
-    // *_Installed flag (ThreeFlash_Installed / TurnSignalVolume_Installed in
-    // vehicleEquipment.js) is 1 - if BOTH are 0, the whole "Указатель поворота" entry
+    // *_Installed flag (ThreeFlash_Installed / TurnSignalVolume_Installed, the
+    // equipment items ThreeFlash and TurnSignalVolume of the vehicle profile) is 1 - if BOTH are 0, the whole "Указатель поворота" entry
     // disappears from Settings -> Vehicle entirely (see getTrueCountsVehicleTab() in
     // the real firmware).
     threeFlashTurnSignal: 'Three_Flash_Off', // Three_Flash_On | Three_Flash_Off
@@ -380,7 +295,7 @@ const DEFAULT_SETTINGS = {
 
     // Settings -> Vehicle -> Освещение (Lighting). Defaults mirror the firmware
     // constructor's cached values; visibility is controlled separately by
-    // vehicleEquipment.js's Lighting *_Installed flags.
+    // the Lighting *_Installed flags of the vehicle profile.
     lightingInteriorBrightness: 'ILB_Medium', // ILB_Bright | ILB_Medium | ILB_Dark | ILB_Off
     lightingInteriorTimeoutDoorOpen: 'ILTDO_10_Min', // ILTDO_60_Min | ILTDO_30_Min | ILTDO_10_Min
     lightingInteriorTimeoutDoorClosed: 'ILTDC_7_5_Sec', // ILTDC_60_Sec | ILTDC_30_Sec | ILTDC_15_Sec | ILTDC_7_5_Sec
@@ -453,100 +368,27 @@ const DEFAULT_SETTINGS = {
     // this._centerPointValue/_audioPilotValue/_BeepValue all default to 2, i.e. "Off")
     // so a fresh/reset environment boots identical to real firmware. Which of these
     // items the GUI actually shows (and whether "Auto Volume" or "Center Point"/"Audio
-    // Pilot" appear at all) depends on HARDWARE_CONFIG.vehicleType and
-    // HARDWARE_CONFIG.bose - see SOUND.md for the full breakdown of the three possible
+    // Pilot" appear at all) depends on the vehicle model and
+    // the Bose signal of the vehicle profile - see SOUND.md for the full breakdown of the three possible
     // item lists.
     soundBass: 0, // range -6..+6
     soundTreble: 0, // range -6..+6
     soundFade: 0, // range -8..+8 (Front/Back)
     soundBalance: 0, // range -8..+8 (Left/Right)
-    soundAutoVolume: 0, // range 0..7, only shown when HARDWARE_CONFIG.bose is "Off"
+    soundAutoVolume: 0, // range 0..7, only shown when the vehicle has no Bose
     soundGuidanceVol: 30, // range 0..63 (navigation voice guidance volume)
 
-    // One of: "On" | "Off". "Center Point" only shown when HARDWARE_CONFIG.bose is
-    // "On" AND vehicleType is not one of the J03*/J12* families (see SOUND.md).
+    // One of: "On" | "Off". "Center Point" only shown when the vehicle has Bose
+    // AND the model is not one of the J03*/J12* families (see SOUND.md).
     soundCenterPoint: 'Off',
 
-    // One of: "On" | "Off". "Audio Pilot" only shown when HARDWARE_CONFIG.bose is "On"
-    // (any vehicleType except J03*). Labeled "AudioPilotJPN" instead of "AudioPilot"
-    // when HARDWARE_CONFIG.region is Region_Japan (label only, same setting/value).
+    // One of: "On" | "Off". "Audio Pilot" only shown when the vehicle has Bose
+    // (any model except J03*). Labeled "AudioPilotJPN" instead of "AudioPilot"
+    // when the region is Region_Japan (label only, same setting/value).
     soundAudioPilot: 'Off',
 
     // One of: "On" | "Off". Always shown regardless of vehicleType/Bose.
     soundBeep: 'Off'
-};
-
-// ---------------------------------------------------------------------------
-// HARDWARE_CONFIG
-// ---------------------------------------------------------------------------
-// "Region" and "VehicleType" are reported by syssettingsApp.js's _messageTable exactly
-// like the settings above, but unlike them there is NO GUI flow anywhere in apps/ that
-// lets the driver change either value from the head unit - they only ever flow one way
-// (MMUI -> GUI), sourced from how the specific unit was built/coded at the factory
-// (sales region, car model). So these are deliberately kept OUT of DEFAULT_SETTINGS /
-// currentSettings / data/user-settings.json entirely - they are not "user preferences" and
-// must never be persisted or restored from a previous session the way language/clock
-// format are. Edit config/vehicle.json to simulate a different market/vehicle.
-const HARDWARE_CONFIG = {
-    // One of: "Region_Europe" | "Region_NorthAmerica" | "Region_4A" | "Region_Japan" | "Region_ChinaTaiwan"
-    // (see jci/gui/framework/js/Localization.js's this.REGIONS for the canonical list).
-    region: VEHICLE_CONFIG.region,
-
-    // BUGFIX: this used to be the bare string "J36". That matched nothing - every
-    // "_cachedVehicleType === ..." check across apps/ compares against the FULL wire
-    // value MMUI actually sends, e.g. "SETTINGS_VehicleModelType_J36" (confirmed via
-    // `readelf -p .rodata libjciuiasyssettings.so`, whose SendGUI_VehicleType function
-    // embeds these exact strings - "SETTINGS_VehicleModelType_J03A/J03E/J03F/J03G/J03J/
-    // J03K/J03W/J12A/J12F/J36/J36IPM/J53/J71/J72A/J78A/Undefined" are all present
-    // there). A bare "J36" silently took every "else" branch everywhere (harmless by
-    // accident, since "else" is usually the plain/non-J78A path - which is also why
-    // this went unnoticed until we started actually looking at HUD's own
-    // "_HUDInstalledStatus == true" + "VehicleType === ...J78A" branch), but it made it
-    // impossible to ever exercise a model-specific branch (e.g. HUDTabJ78) by editing
-    // this constant. GuiFramework.js's OWN internal 20s-timeout fallback (used only if
-    // no "VehicleType" msg ever arrives at all) separately hardcodes that same bare
-    // "J36" - that one is real firmware behavior we don't control, not something to
-    // copy here.
-    //
-    // Edit this to any of the values above (with the "SETTINGS_VehicleModelType_"
-    // prefix) to simulate a different model - e.g. "SETTINGS_VehicleModelType_J78A"
-    // switches Settings -> Vehicle/Safety/HUD over to their "J78A" tab variants (see
-    // vehsettingsApp.js's _HudInstalledStatusHandler and syssettingsApp.js's own copy
-    // of the same check).
-    vehicleType: VEHICLE_CONFIG.vehicleType,
-
-    // Separate from VehicleType: the physical HUD hardware reports its own type.
-    // The user's vehicle has a color image projected onto the windshield, which
-    // corresponds to the WHUD_color value handled by vehsettingsApp.js.
-    hudType: VEHICLE_CONFIG.hudType,
-
-    // Navigation SD card / navigation database availability. The GUI receives
-    // this as vehsettings:NAVIEquipped, using the wire values "On"/"Off".
-    navigationSdCard: VEHICLE_CONFIG.navigationSdCard,
-    destinationCode: VEHICLE_CONFIG.destinationCode,
-
-    // Whether the car has the Bose amplifier/speaker system installed. Reported to
-    // the GUI as audiosettings:BoseAvailable, payload.status (1 = Bose present, 0 =
-    // Bose absent) - see audiosettingsApp.js's _BoseAvailableMsgHandler/_updateDataList
-    // for how this flips Settings -> Sound between its "Auto Volume" (no Bose) and
-    // "Center Point"/"Audio Pilot" (Bose) variants. See SOUND.md for the full analysis
-    // of which Sound-tab item list each combination of vehicleType/bose produces.
-    // One of: "On" | "Off".
-    bose: VEHICLE_CONFIG.bose,
-
-    // Settings -> Devices capability/current-connection signals. These are not user
-    // preferences; real MMUI pushes them from the phone-projection/network stacks.
-    // Whether the paired phone is connected over Bluetooth (its audio profile, which the system application
-    // keeps as uiaSystem_phoneAudioProfileConnStatus). It is separate from the Bluetooth switch of the head unit:
-    // Bluetooth can be On while the phone's own Bluetooth is off. "On" = connected. See stitcherApp.js.
-    phoneBluetoothConnection: VEHICLE_CONFIG.phoneBluetoothConnection,
-    appleCarPlayAvailable: VEHICLE_CONFIG.appleCarPlayAvailable,
-    appleWirelessCarPlayAvailable: VEHICLE_CONFIG.appleWirelessCarPlayAvailable,
-    appleCarPlayConnection: VEHICLE_CONFIG.appleCarPlayConnection,
-    appleCarPlaySettings: VEHICLE_CONFIG.appleCarPlaySettings,
-    androidAutoAvailable: VEHICLE_CONFIG.androidAutoAvailable,
-    androidAutoConnection: VEHICLE_CONFIG.androidAutoConnection,
-    androidAutoSettings: VEHICLE_CONFIG.androidAutoSettings
 };
 
 // Tracks which language the GUI currently believes is active (as a "LANGS_XX_..." ID,
@@ -561,11 +403,10 @@ const HARDWARE_CONFIG = {
 // the "LanguageSupported" comment there for how/why that works).
 const settings = {
     DEFAULT_SETTINGS: DEFAULT_SETTINGS,
-    HARDWARE_CONFIG: HARDWARE_CONFIG,
-    VEHICLE_CONFIG_FILE: VEHICLE_CONFIG_FILE,
     USER_SETTINGS_FILE: USER_SETTINGS_FILE,
     // currentSettings = DEFAULT_SETTINGS with any saved data/user-settings.json values on
-    // top. (HARDWARE_CONFIG is intentionally not part of this merge - see comment above.)
+    // top. The vehicle (region, model, HUD, ...) is not a user setting: it comes from the vehicle
+    // profile, see services/vehicleState.js.
     currentSettings: Object.assign({}, DEFAULT_SETTINGS, loadUserSettings()),
     currentLanguageId: loadUserSettings().languageId || 'LANGS_US_ENGLISH',
     saveUserSettings: saveUserSettings

@@ -1,0 +1,435 @@
+{
+    "source": {
+        "library": "jci/settings/svcjciblmsettings.so",
+        "function": "BLM_SETTINGS_ConvertVehicleModelTypeFromVBSToSettings",
+        "functionAddress": "0x69ec4",
+        "table": "0xe9bac",
+        "rowSize": 24,
+        "columns": ["vehicleType", "brand", "vehiclePic", "cmuType", "modelType", "cmuConfig"],
+        "analysis": "fw-74.00.324A/analysis/tables A1-extractor.json and A1-verifier.json (both agree with the table bytes)"
+    },
+    "wildcard": "*",
+    "matchRule": "Rows are scanned in order, the first match wins. vehicleType must be equal; brand, vehiclePic and cmuType match when equal or when the row holds the wildcard (-1 in the firmware). An input of -1 is not a wildcard; it matches only a wildcard row.",
+    "cmuConfigRule": {
+        "forcedToOneWhen": {
+            "cmuTypeAbove": 3,
+            "cmuTypeEquals": -1
+        },
+        "noMatch": "cmuConfig keeps its previous value; the firmware global starts at 1 (A1 cmuConfigOldNewGlobalInitial)",
+        "noMatchInitial": 1
+    },
+    "noMatch": {
+        "modelValue": 0,
+        "model": "Undefined",
+        "guiModel": "J36",
+        "note": "SETTINGS_VehicleModelType_J36 (UIA maps 0 -> 1)"
+    },
+    "enum": [
+        {
+            "value": 0,
+            "name": "Undefined",
+            "guiString": "SETTINGS_VehicleModelType_Undefined",
+            "reachable": false
+        },
+        {
+            "value": 1,
+            "name": "J36",
+            "guiString": "SETTINGS_VehicleModelType_J36",
+            "reachable": true
+        },
+        {
+            "value": 2,
+            "name": "J03A",
+            "guiString": "SETTINGS_VehicleModelType_J03A",
+            "reachable": true
+        },
+        {
+            "value": 3,
+            "name": "J03K",
+            "guiString": "SETTINGS_VehicleModelType_J03K",
+            "reachable": true
+        },
+        {
+            "value": 4,
+            "name": "J03J",
+            "guiString": "SETTINGS_VehicleModelType_J03J",
+            "reachable": true
+        },
+        {
+            "value": 5,
+            "name": "J03E",
+            "guiString": "SETTINGS_VehicleModelType_J03E",
+            "reachable": true
+        },
+        {
+            "value": 6,
+            "name": "J03F",
+            "guiString": "SETTINGS_VehicleModelType_J03F",
+            "reachable": false
+        },
+        {
+            "value": 7,
+            "name": "J03G",
+            "guiString": "SETTINGS_VehicleModelType_J03G",
+            "reachable": true
+        },
+        {
+            "value": 8,
+            "name": "J03W",
+            "guiString": "SETTINGS_VehicleModelType_J03W",
+            "reachable": false
+        },
+        {
+            "value": 9,
+            "name": "J71",
+            "guiString": "SETTINGS_VehicleModelType_J71",
+            "reachable": true
+        },
+        {
+            "value": 10,
+            "name": "J53",
+            "guiString": "SETTINGS_VehicleModelType_J53",
+            "reachable": true
+        },
+        {
+            "value": 11,
+            "name": "J12A",
+            "guiString": "SETTINGS_VehicleModelType_J12A",
+            "reachable": true
+        },
+        {
+            "value": 12,
+            "name": "J12F",
+            "guiString": "SETTINGS_VehicleModelType_J12F",
+            "reachable": true
+        },
+        {
+            "value": 13,
+            "name": "J78A",
+            "guiString": "SETTINGS_VehicleModelType_J78A",
+            "reachable": true
+        },
+        {
+            "value": 14,
+            "name": "J36IPM",
+            "guiString": "SETTINGS_VehicleModelType_J36IPM",
+            "reachable": true
+        },
+        {
+            "value": 15,
+            "name": "J72A",
+            "guiString": "SETTINGS_VehicleModelType_J72A",
+            "reachable": true
+        }
+    ],
+    "rows": [
+        {
+            "row": 0,
+            "address": "0xe9bac",
+            "vehicleType": 54,
+            "brand": "*",
+            "vehiclePic": "*",
+            "cmuType": 3,
+            "model": "J36IPM",
+            "modelValue": 14,
+            "cmuConfig": 1
+        },
+        {
+            "row": 1,
+            "address": "0xe9bc4",
+            "vehicleType": 54,
+            "brand": "*",
+            "vehiclePic": "*",
+            "cmuType": "*",
+            "model": "J36",
+            "modelValue": 1,
+            "cmuConfig": 0
+        },
+        {
+            "row": 2,
+            "address": "0xe9bdc",
+            "vehicleType": 3,
+            "brand": 7,
+            "vehiclePic": 0,
+            "cmuType": 3,
+            "model": "J03A",
+            "modelValue": 2,
+            "cmuConfig": 1
+        },
+        {
+            "row": 3,
+            "address": "0xe9bf4",
+            "vehicleType": 3,
+            "brand": 7,
+            "vehiclePic": 0,
+            "cmuType": "*",
+            "model": "J03A",
+            "modelValue": 2,
+            "cmuConfig": 0
+        },
+        {
+            "row": 4,
+            "address": "0xe9c0c",
+            "vehicleType": 3,
+            "brand": 7,
+            "vehiclePic": 1,
+            "cmuType": 3,
+            "model": "J03K",
+            "modelValue": 3,
+            "cmuConfig": 1
+        },
+        {
+            "row": 5,
+            "address": "0xe9c24",
+            "vehicleType": 3,
+            "brand": 7,
+            "vehiclePic": 1,
+            "cmuType": "*",
+            "model": "J03K",
+            "modelValue": 3,
+            "cmuConfig": 0
+        },
+        {
+            "row": 6,
+            "address": "0xe9c3c",
+            "vehicleType": 3,
+            "brand": 7,
+            "vehiclePic": 2,
+            "cmuType": 3,
+            "model": "J03J",
+            "modelValue": 4,
+            "cmuConfig": 1
+        },
+        {
+            "row": 7,
+            "address": "0xe9c54",
+            "vehicleType": 3,
+            "brand": 7,
+            "vehiclePic": 2,
+            "cmuType": "*",
+            "model": "J03J",
+            "modelValue": 4,
+            "cmuConfig": 0
+        },
+        {
+            "row": 8,
+            "address": "0xe9c6c",
+            "vehicleType": 3,
+            "brand": 7,
+            "vehiclePic": 3,
+            "cmuType": 3,
+            "model": "J03E",
+            "modelValue": 5,
+            "cmuConfig": 1
+        },
+        {
+            "row": 9,
+            "address": "0xe9c84",
+            "vehicleType": 3,
+            "brand": 7,
+            "vehiclePic": 3,
+            "cmuType": "*",
+            "model": "J03E",
+            "modelValue": 5,
+            "cmuConfig": 0
+        },
+        {
+            "row": 10,
+            "address": "0xe9c9c",
+            "vehicleType": 3,
+            "brand": 9,
+            "vehiclePic": "*",
+            "cmuType": 3,
+            "model": "J03G",
+            "modelValue": 7,
+            "cmuConfig": 1
+        },
+        {
+            "row": 11,
+            "address": "0xe9cb4",
+            "vehicleType": 3,
+            "brand": 9,
+            "vehiclePic": "*",
+            "cmuType": "*",
+            "model": "J03G",
+            "modelValue": 7,
+            "cmuConfig": 0
+        },
+        {
+            "row": 12,
+            "address": "0xe9ccc",
+            "vehicleType": 113,
+            "brand": 7,
+            "vehiclePic": 0,
+            "cmuType": 3,
+            "model": "J71",
+            "modelValue": 9,
+            "cmuConfig": 1
+        },
+        {
+            "row": 13,
+            "address": "0xe9ce4",
+            "vehicleType": 113,
+            "brand": 7,
+            "vehiclePic": 0,
+            "cmuType": "*",
+            "model": "J71",
+            "modelValue": 9,
+            "cmuConfig": 0
+        },
+        {
+            "row": 14,
+            "address": "0xe9cfc",
+            "vehicleType": 18,
+            "brand": 7,
+            "vehiclePic": "*",
+            "cmuType": 3,
+            "model": "J12A",
+            "modelValue": 11,
+            "cmuConfig": 1
+        },
+        {
+            "row": 15,
+            "address": "0xe9d14",
+            "vehicleType": 18,
+            "brand": 7,
+            "vehiclePic": "*",
+            "cmuType": 2,
+            "model": "J12A",
+            "modelValue": 11,
+            "cmuConfig": 1
+        },
+        {
+            "row": 16,
+            "address": "0xe9d2c",
+            "vehicleType": 18,
+            "brand": 7,
+            "vehiclePic": "*",
+            "cmuType": "*",
+            "model": "J12A",
+            "modelValue": 11,
+            "cmuConfig": 0
+        },
+        {
+            "row": 17,
+            "address": "0xe9d44",
+            "vehicleType": 18,
+            "brand": 8,
+            "vehiclePic": "*",
+            "cmuType": 3,
+            "model": "J12F",
+            "modelValue": 12,
+            "cmuConfig": 1
+        },
+        {
+            "row": 18,
+            "address": "0xe9d5c",
+            "vehicleType": 18,
+            "brand": 8,
+            "vehiclePic": "*",
+            "cmuType": 2,
+            "model": "J12F",
+            "modelValue": 12,
+            "cmuConfig": 1
+        },
+        {
+            "row": 19,
+            "address": "0xe9d74",
+            "vehicleType": 18,
+            "brand": 8,
+            "vehiclePic": "*",
+            "cmuType": "*",
+            "model": "J12F",
+            "modelValue": 12,
+            "cmuConfig": 0
+        },
+        {
+            "row": 20,
+            "address": "0xe9d8c",
+            "vehicleType": 83,
+            "brand": "*",
+            "vehiclePic": "*",
+            "cmuType": 3,
+            "model": "J53",
+            "modelValue": 10,
+            "cmuConfig": 1
+        },
+        {
+            "row": 21,
+            "address": "0xe9da4",
+            "vehicleType": 83,
+            "brand": "*",
+            "vehiclePic": "*",
+            "cmuType": "*",
+            "model": "J53",
+            "modelValue": 10,
+            "cmuConfig": 0
+        },
+        {
+            "row": 22,
+            "address": "0xe9dbc",
+            "vehicleType": 120,
+            "brand": "*",
+            "vehiclePic": "*",
+            "cmuType": 3,
+            "model": "J78A",
+            "modelValue": 13,
+            "cmuConfig": 1
+        },
+        {
+            "row": 23,
+            "address": "0xe9dd4",
+            "vehicleType": 120,
+            "brand": "*",
+            "vehiclePic": "*",
+            "cmuType": 2,
+            "model": "J78A",
+            "modelValue": 13,
+            "cmuConfig": 1
+        },
+        {
+            "row": 24,
+            "address": "0xe9dec",
+            "vehicleType": 120,
+            "brand": "*",
+            "vehiclePic": "*",
+            "cmuType": "*",
+            "model": "J78A",
+            "modelValue": 13,
+            "cmuConfig": 0
+        },
+        {
+            "row": 25,
+            "address": "0xe9e04",
+            "vehicleType": 114,
+            "brand": "*",
+            "vehiclePic": "*",
+            "cmuType": 3,
+            "model": "J72A",
+            "modelValue": 15,
+            "cmuConfig": 1
+        },
+        {
+            "row": 26,
+            "address": "0xe9e1c",
+            "vehicleType": 114,
+            "brand": "*",
+            "vehiclePic": "*",
+            "cmuType": 2,
+            "model": "J72A",
+            "modelValue": 15,
+            "cmuConfig": 1
+        },
+        {
+            "row": 27,
+            "address": "0xe9e34",
+            "vehicleType": 114,
+            "brand": "*",
+            "vehiclePic": "*",
+            "cmuType": "*",
+            "model": "J72A",
+            "modelValue": 15,
+            "cmuConfig": 0
+        }
+    ]
+}

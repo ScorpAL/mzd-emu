@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 
 const netmgmtApp = require('./netmgmtApp');
 const settings = require('../services/settings');
+const { withProfile } = require('../../testing/vehicle');
 const { createMockWs, contexts, msgIds, payloadOf } = require('../../testing/mockWs');
 const { useCleanState } = require('../../testing/state');
 
@@ -42,9 +43,25 @@ describe('netmgmtApp', () => {
     });
 
     it('Network Management opens the access-point-off screen without wireless CarPlay', () => {
-        settings.HARDWARE_CONFIG.appleWirelessCarPlayAvailable = 'Off';
         const ws = createMockWs();
         netmgmtApp.handleSelectNetworkManagement(ws);
         assert.deepEqual(contexts(ws), ['NetworkOptions']);
+    });
+
+    it('wireless CarPlay needs the wcp hardware and the Clarion hub scheme 4', () => {
+        withProfile({ headUnit: { wirelessCarPlay: true } });
+        let ws = createMockWs();
+        netmgmtApp.handleSelectNetworkManagement(ws);
+        assert.deepEqual(contexts(ws), ['NetworkOptionsOffAP']);
+        ws = createMockWs();
+        netmgmtApp.handleSelectNetworkConnection(ws);
+        assert.deepEqual(contexts(ws), ['Mode2']);
+
+        withProfile({
+            headUnit: { wirelessCarPlay: true, usbHubScheme: 2, carPlayAndroidAuto: undefined }
+        });
+        ws = createMockWs();
+        netmgmtApp.handleSelectNetworkConnection(ws);
+        assert.deepEqual(contexts(ws), ['Mode3']);
     });
 });

@@ -1,0 +1,311 @@
+{
+    "source": {
+        "library": "jci/settings/svcjciblmsettings.so",
+        "function": "BLM_SETTINGS_PrioritizeAndSetDestination",
+        "functionAddress": "0xd2d80",
+        "table": "0xf35e4",
+        "rowSize": 20,
+        "columns": ["destinationCode", "canada", "mexico", "brazil", "result"],
+        "terminator": "row 23 is (0,-1,-1,-1,0) and ends the scan; it is not a data row",
+        "enum": "jci/settings/svcjciblmsettings.so registry comment of blm_settings-system.xml; GUI strings from libjciuiasyssettings.so Client_Get_Destination_cb 0x1f498 and UIA_SYSSETTINGS_DestinationToStr 0x6c00c",
+        "analysis": "fw-74.00.324A/analysis/tables A2-extractor.json, A2-verifier.json, ERRATA E8 E9 E14 X1"
+    },
+    "wildcard": "*",
+    "matchRule": "Rows are scanned in order, the first match wins. destinationCode must be equal; canada, mexico and brazil match when equal or when the row holds the wildcard. A code or flag value that matches no row leaves the stored code as written (ERRATA E9).",
+    "unknownGuiString": "UNKNOWN UIA_SYSSETTINGS_Destination",
+    "enum": [
+        {
+            "value": 1,
+            "registryName": "JP",
+            "profileName": "JP",
+            "guiString": "SETTINGS_Destination_JP",
+            "uiaEnum": 5
+        },
+        {
+            "value": 2,
+            "registryName": "NA",
+            "profileName": "NA",
+            "guiString": "SETTINGS_Destination_NA",
+            "uiaEnum": 1
+        },
+        {
+            "value": 3,
+            "registryName": "EU",
+            "profileName": "EU",
+            "guiString": "SETTINGS_Destination_EU",
+            "uiaEnum": 2
+        },
+        {
+            "value": 4,
+            "registryName": "UK",
+            "profileName": null,
+            "guiString": "UNKNOWN UIA_SYSSETTINGS_Destination",
+            "uiaEnum": 8
+        },
+        {
+            "value": 5,
+            "registryName": "AU",
+            "profileName": null,
+            "guiString": "UNKNOWN UIA_SYSSETTINGS_Destination",
+            "uiaEnum": 8
+        },
+        {
+            "value": 6,
+            "registryName": "RHD",
+            "profileName": null,
+            "guiString": "UNKNOWN UIA_SYSSETTINGS_Destination",
+            "uiaEnum": 8
+        },
+        {
+            "value": 7,
+            "registryName": "LHD",
+            "profileName": null,
+            "guiString": "UNKNOWN UIA_SYSSETTINGS_Destination",
+            "uiaEnum": 8
+        },
+        {
+            "value": 8,
+            "registryName": "ChinaTaiwan",
+            "profileName": "CT",
+            "guiString": "SETTINGS_Destination_CT",
+            "uiaEnum": 4
+        },
+        {
+            "value": 9,
+            "registryName": "4A",
+            "profileName": "4A",
+            "guiString": "SETTINGS_Destination_4A",
+            "uiaEnum": 3
+        },
+        {
+            "value": 10,
+            "registryName": "MX",
+            "profileName": "MX",
+            "guiString": "SETTINGS_Destination_MX",
+            "uiaEnum": 6
+        },
+        {
+            "value": 11,
+            "registryName": "BR",
+            "profileName": null,
+            "guiString": "UNKNOWN UIA_SYSSETTINGS_Destination",
+            "uiaEnum": 8
+        },
+        {
+            "value": 12,
+            "registryName": "CA",
+            "profileName": "CA",
+            "guiString": "SETTINGS_Destination_CA",
+            "uiaEnum": 7
+        }
+    ],
+    "rows": [
+        {
+            "row": 0,
+            "address": "0xf35e4",
+            "destinationCode": 2,
+            "canada": 0,
+            "mexico": 0,
+            "brazil": "*",
+            "result": 2
+        },
+        {
+            "row": 1,
+            "address": "0xf35f8",
+            "destinationCode": 2,
+            "canada": 0,
+            "mexico": 1,
+            "brazil": "*",
+            "result": 10
+        },
+        {
+            "row": 2,
+            "address": "0xf360c",
+            "destinationCode": 2,
+            "canada": 1,
+            "mexico": 0,
+            "brazil": "*",
+            "result": 12
+        },
+        {
+            "row": 3,
+            "address": "0xf3620",
+            "destinationCode": 2,
+            "canada": 1,
+            "mexico": 1,
+            "brazil": "*",
+            "result": 10
+        },
+        {
+            "row": 4,
+            "address": "0xf3634",
+            "destinationCode": 10,
+            "canada": 0,
+            "mexico": 0,
+            "brazil": "*",
+            "result": 2
+        },
+        {
+            "row": 5,
+            "address": "0xf3648",
+            "destinationCode": 10,
+            "canada": 0,
+            "mexico": 1,
+            "brazil": "*",
+            "result": 10
+        },
+        {
+            "row": 6,
+            "address": "0xf365c",
+            "destinationCode": 10,
+            "canada": 1,
+            "mexico": 0,
+            "brazil": "*",
+            "result": 12
+        },
+        {
+            "row": 7,
+            "address": "0xf3670",
+            "destinationCode": 10,
+            "canada": 1,
+            "mexico": 1,
+            "brazil": "*",
+            "result": 10
+        },
+        {
+            "row": 8,
+            "address": "0xf3684",
+            "destinationCode": 12,
+            "canada": 0,
+            "mexico": 0,
+            "brazil": "*",
+            "result": 2
+        },
+        {
+            "row": 9,
+            "address": "0xf3698",
+            "destinationCode": 12,
+            "canada": 0,
+            "mexico": 1,
+            "brazil": "*",
+            "result": 10
+        },
+        {
+            "row": 10,
+            "address": "0xf36ac",
+            "destinationCode": 12,
+            "canada": 1,
+            "mexico": 0,
+            "brazil": "*",
+            "result": 12
+        },
+        {
+            "row": 11,
+            "address": "0xf36c0",
+            "destinationCode": 12,
+            "canada": 1,
+            "mexico": 1,
+            "brazil": "*",
+            "result": 10
+        },
+        {
+            "row": 12,
+            "address": "0xf36d4",
+            "destinationCode": 9,
+            "canada": "*",
+            "mexico": "*",
+            "brazil": 0,
+            "result": 9
+        },
+        {
+            "row": 13,
+            "address": "0xf36e8",
+            "destinationCode": 9,
+            "canada": "*",
+            "mexico": "*",
+            "brazil": 1,
+            "result": 11
+        },
+        {
+            "row": 14,
+            "address": "0xf36fc",
+            "destinationCode": 11,
+            "canada": "*",
+            "mexico": "*",
+            "brazil": 0,
+            "result": 9
+        },
+        {
+            "row": 15,
+            "address": "0xf3710",
+            "destinationCode": 11,
+            "canada": "*",
+            "mexico": "*",
+            "brazil": 1,
+            "result": 11
+        },
+        {
+            "row": 16,
+            "address": "0xf3724",
+            "destinationCode": 1,
+            "canada": "*",
+            "mexico": "*",
+            "brazil": "*",
+            "result": 1
+        },
+        {
+            "row": 17,
+            "address": "0xf3738",
+            "destinationCode": 3,
+            "canada": "*",
+            "mexico": "*",
+            "brazil": "*",
+            "result": 3
+        },
+        {
+            "row": 18,
+            "address": "0xf374c",
+            "destinationCode": 4,
+            "canada": "*",
+            "mexico": "*",
+            "brazil": "*",
+            "result": 4
+        },
+        {
+            "row": 19,
+            "address": "0xf3760",
+            "destinationCode": 5,
+            "canada": "*",
+            "mexico": "*",
+            "brazil": "*",
+            "result": 5
+        },
+        {
+            "row": 20,
+            "address": "0xf3774",
+            "destinationCode": 6,
+            "canada": "*",
+            "mexico": "*",
+            "brazil": "*",
+            "result": 6
+        },
+        {
+            "row": 21,
+            "address": "0xf3788",
+            "destinationCode": 7,
+            "canada": "*",
+            "mexico": "*",
+            "brazil": "*",
+            "result": 7
+        },
+        {
+            "row": 22,
+            "address": "0xf379c",
+            "destinationCode": 8,
+            "canada": "*",
+            "mexico": "*",
+            "brazil": "*",
+            "result": 8
+        }
+    ]
+}

@@ -6,8 +6,8 @@ const vehsettingsApp = require('./vehsettingsApp');
 const syssettingsApp = require('./syssettingsApp');
 const audiosettingsApp = require('./audiosettingsApp');
 const btpairingApp = require('./btpairingApp');
-const settings = require('../services/settings');
-const vehicleEquipment = require('../services/vehicleEquipment');
+const vehicleState = require('../services/vehicleState');
+const hudRules = require('../services/hudRules');
 const schedmaintApp = require('./schedmaintApp');
 const ecoenergyApp = require('./ecoenergyApp');
 const logger = require('../../logger');
@@ -30,7 +30,7 @@ function handleGetStartupSettings(ws) {
     vehsettingsApp.sendVehicleCapabilityState(ws);
     vehsettingsApp.sendHudType(ws);
     vehsettingsApp.sendNavigationAvailability(ws);
-    vehsettingsApp.sendIgnitionOn(ws);
+    vehsettingsApp.sendIgnitionStatus(ws);
     vehsettingsApp.sendHudState(ws);
     vehsettingsApp.sendDoorLockState(ws);
     vehsettingsApp.sendSpeedAlarmState(ws);
@@ -177,6 +177,19 @@ function sendStatusMenu(ws, appName, available) {
     });
 }
 
+// CarPlay and Android Auto: StatusMenuVisible follows the USB hub scheme (only scheme 4 shows them; the
+// services send no event in some schemes). The availability in the StatusMenu message does not come
+// from the configuration: the firmware answer is not known, so it stays Unavailable as before.
+function sendProjectionStatus(ws) {
+    const visible = vehicleState.current().derived.headUnit.statusMenuVisible;
+    for (const [appName, state] of Object.entries(visible)) {
+        if (state !== null) {
+            sendStatusMenuVisible(ws, appName, state === 'Visible');
+        }
+        sendStatusMenu(ws, appName, false);
+    }
+}
+
 function sendApplicationStatus(ws, appName, visible, available) {
     sendStatusMenuVisible(ws, appName, visible);
     sendStatusMenu(ws, appName, available);
@@ -186,20 +199,22 @@ function sendApplicationStatus(ws, appName, visible, available) {
 // (stitcher_dbus_InformAboutOurVisibility / ...OurAvailability, read from the firmware's
 // disassembly):
 //   - the item is hidden AND unavailable only for Destination 12 (CA) together with BLM
-//     VehicleModelType 7 (the UIA enum name for that value is J03W);
+//     VehicleModelType 7 (J03G; libjciuiastitcher.so compares the number 7, and value 7 is
+//     J03G in the UIA enum, UIA_SYSSETTINGS_Vehicle_TypeToStr - J03W is 8);
 //   - otherwise it is available, once the blm_ira_stitcher and offboard Stitcher services
 //     are up and the audio flag is set (the emulator treats all of these as always true;
 //     no phone is needed);
 //   - when it is not hidden the car sends no StatusMenuVisible at all, so the item keeps
 //     the GUI default (visible).
-// Both values come from config/vehicle.json through settings.HARDWARE_CONFIG.
+// Both values come from the vehicle profile through the vehicle state (car.destination, car.model).
 const STITCHER_BLOCKED_DESTINATION = 'SETTINGS_Destination_CA';
-const STITCHER_BLOCKED_VEHICLE_TYPE = 'SETTINGS_VehicleModelType_J03W';
+const STITCHER_BLOCKED_VEHICLE_TYPE = 'SETTINGS_VehicleModelType_J03G';
 
 function isStitcherBlockedForThisVehicle() {
+    const { derived } = vehicleState.current();
     return (
-        settings.HARDWARE_CONFIG.destinationCode === STITCHER_BLOCKED_DESTINATION &&
-        settings.HARDWARE_CONFIG.vehicleType === STITCHER_BLOCKED_VEHICLE_TYPE
+        derived.destination.guiString === STITCHER_BLOCKED_DESTINATION &&
+        derived.model.guiString === STITCHER_BLOCKED_VEHICLE_TYPE
     );
 }
 
@@ -222,8 +237,7 @@ function sendApplicationsState(ws) {
     sendApplicationStatus(ws, 'vsm', false, false);
     sendStatusMenu(ws, 'vehicleStatus', true);
 
-    sendApplicationStatus(ws, 'carplay', true, false);
-    sendApplicationStatus(ws, 'androidauto', true, false);
+    sendProjectionStatus(ws);
 
     sendStitcherState(ws);
 
@@ -282,31 +296,35 @@ function handleSelectSettings(ws) {
 }
 
 function getInitialSettingsTabUiaId() {
-    return vehicleEquipment.VEHICLE_EQUIPMENT.Hud_Installed === 1 ? 'vehsettings' : 'syssettings';
+    return getHudTabContext() ? 'vehsettings' : 'syssettings';
 }
 
 function getInitialSettingsTabContextId() {
-    if (vehicleEquipment.VEHICLE_EQUIPMENT.Hud_Installed !== 1) {
-        return 'DisplayTab';
-    }
+    return getHudTabContext() || 'DisplayTab';
+}
 
-    return settings.HARDWARE_CONFIG.vehicleType === 'SETTINGS_VehicleModelType_J78A'
-        ? 'HUDTabJ78'
-        : 'HUDTab';
+// The firmware picks the HUD tab context from the fitted HUD, not from the vehicle model.
+function getHudTabContext() {
+    return hudRules.hudTabContext({
+        installed: vehicleState.current().profile.signals.hud.installed,
+        hudType: vehicleState.current().profile.signals.hud.type
+    });
 }
 
 // Tabs are siblings, so replace the current stack entry instead of adding depth.
 function handleIntentSettingsTab(ws, params) {
+    const hudContext = getHudTabContext();
+    if (params.payload.settingsTab === 'HUD' && !hudContext) {
+        // The firmware's OnHudTabAndUnavailable: no HUD, so the Display tab opens instead.
+        params = { ...params, payload: { ...params.payload, settingsTab: 'Display' } };
+    }
     if (navigationState.goBackStack.length > 0) {
         navigationState.goBackStack.pop();
     }
     switch (params.payload.settingsTab) {
         case 'HUD':
-            // HUD uses a model-specific context under vehsettings.
-            if (settings.HARDWARE_CONFIG.vehicleType === 'SETTINGS_VehicleModelType_J78A') {
-                sendContextChange(ws, 'vehsettings', 'HUDTabJ78');
-            } else {
-                sendContextChange(ws, 'vehsettings', 'HUDTab');
+            if (hudContext) {
+                sendContextChange(ws, 'vehsettings', hudContext);
             }
             break;
         case 'Display':
