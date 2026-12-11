@@ -20,6 +20,9 @@ function listen(t) {
     const events = [];
     t.after(
         discDrive.onChange((event) => {
+            if (event.type === 'wish') {
+                return;
+            }
             const { operationStatus, discType, track } = discDrive.getState();
             events.push([event.type, operationStatus, discType, track]);
         })

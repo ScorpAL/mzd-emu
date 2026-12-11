@@ -25,6 +25,7 @@ const { loadFixture } = require('../../fixtures');
 //   { type: 'status' }   ready, operation status, error or disc type changed (the Status signal)
 //   { type: 'track' }    the track or the elapsed time changed (Track_Play_Status)
 //   { type: 'setting' }  repeat or shuffle changed
+//   { type: 'wish' }     the disc the user wants changed (the control panel shows it)
 //   { type: 'source' }   the CD became or stopped being the source (selected)
 
 // Emulator choices (EC 47, 50-52): the unit's timing is from the logs, rounded.
@@ -347,6 +348,7 @@ function setDisc(kind) {
     }
     state.target = kind;
     persist();
+    emit({ type: 'wish' });
     if (!state.moving && state.target !== state.disc) {
         run();
     }
