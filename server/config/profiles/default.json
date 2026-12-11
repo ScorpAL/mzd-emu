@@ -1,5 +1,5 @@
 {
-    "description": "A real car: J72A, Europe, colour windshield HUD, Bose. Typical start states for the navigation card and the phone.",
+    "description": "A real car: J72A, Europe, colour windshield HUD, Bose. CD-only disc unit (the owner's logs). Typical start states for the navigation card and the phone.",
     "car": {
         "model": "J72A",
         "destination": "EU",
@@ -36,6 +36,9 @@
         },
         "tsr": {
             "status": "TSR_Enabled"
+        },
+        "cdDvdUnit": {
+            "dvdConfigStatus": "DVD_NOT_EQUIPPED"
         },
         "newBsm": true,
         "bose": true,

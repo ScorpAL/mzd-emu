@@ -353,3 +353,13 @@ Decisions that still shape the code (`server/vehicle/validate.js`, `tables.js`, 
   what a real car reported (read from the navigation service's log [M]).
 - **Not decided**: per-ECU type codes (later optional `car.raw` fields from which the ADAS items would be
   derived), and whether `signals.phone` moves to a phone simulator once one exists.
+
+## CD/DVD unit (`signals.cdDvdUnit.dvdConfigStatus`)
+
+The disc unit is a separate box on the vehicle bus that reports its configuration status to the CMU
+(`svcjcicd.so`, `SetConfigStatus`, VBS message `cdDvdConfigStatusResponse`); nothing in the CMU's own configuration, the
+region or the model decides it [H, analysis 19c section 1, 20b]. 0 `DVD_NOT_EQUIPPED` is a CD-only unit, 1 `DVD_EQUIPPED` a
+DVD-capable one (both make the CD item available), 2 `DEVICE_NOT_CONNECTED` leaves it hidden. The start value is 2: the
+firmware's availability byte starts at 0 until the unit answers. The owner's car reports 0 at every start [LOG]. Whether a disc
+is inserted is not part of the profile: it is the state of the drive (the Emulator controls panel). Raw value: `raw.cdDvdConfigStatus`;
+derived: `derived.cdDvdUnit` (`cdAvailable`, `dvdCapable`).

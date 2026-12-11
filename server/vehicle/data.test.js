@@ -179,6 +179,15 @@ describe('vehicle data files', () => {
                 assert.match(node('Brand'), /value="7"/);
                 assert.match(node('CMUType'), /value="-1"/);
             });
+
+            it('logs the three states of the CD/DVD unit configuration status in svcjcicd.so', () => {
+                const library = fs.readFileSync(path.join(JCI_DIR, 'cd', 'svcjcicd.so'), 'latin1');
+                const logged = (name) => `Received configuration status from VBS: ${name}`;
+                assert.ok(library.includes(logged('DEVICE_NOT_CONNECTED')));
+                for (const entry of tables.signals.cdDvdConfigStatus.values.slice(0, 2)) {
+                    assert.ok(library.includes(logged(entry.label)), entry.label);
+                }
+            });
         }
     );
 });

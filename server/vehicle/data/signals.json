@@ -73,5 +73,31 @@
                 "guiValue": 1
             }
         ]
+    },
+    "cdDvdConfigStatus": {
+        "source": "jci/cd/svcjcicd.so SetConfigStatus 0x1eb48 (cd_statemachine.cpp:4261), zone init 0x1346c; jci/dvd/svcjcidvd.so DVD_VBS_cmd_getDeviceType 0xb894; VBS cdDvdConfigStatusResponse (y); fw-74.00.324A/analysis/19c-cd-backend.md section 1 (supersedes the numbering of 19a), 20b-cd-origin-and-empty-drive.md",
+        "values": [
+            {
+                "raw": 0,
+                "name": "DVD_NOT_EQUIPPED",
+                "label": "DVD_CONFIG_STATUS_DVD_NOT_EQUIPPED",
+                "cdAvailable": true,
+                "dvdCapable": false
+            },
+            {
+                "raw": 1,
+                "name": "DVD_EQUIPPED",
+                "label": "DVD_CONFIG_STATUS_DVD_EQUIPPED",
+                "cdAvailable": true,
+                "dvdCapable": true
+            },
+            {
+                "raw": 2,
+                "name": "DEVICE_NOT_CONNECTED",
+                "label": "VBS_DVD_CONFIG_STATUS_NO_DEVICE_CONNECTED",
+                "cdAvailable": false,
+                "dvdCapable": false
+            }
+        ]
     }
 }
