@@ -304,8 +304,9 @@ describe('cdApp', () => {
         });
     });
 
-    // Ejecting the disc of the source (19a section 3.3 and 3.4, 17 section 4.10): the CD sends audio
-    // status 0 with the System reason, so the manager waits for it instead of switching at once.
+    // Ejecting the disc of the source (analysis 30 section 1.4): the first status of the eject
+    // (EjectingDisc, drive ready) makes the CD send audio status 0 with the User reason, so the
+    // source before it takes over at once and no dialog opens.
     describe('ejecting the disc of the source', () => {
         const { audioSourceManager } = {
             audioSourceManager: require('../services/audioSourceManager')
@@ -316,7 +317,11 @@ describe('cdApp', () => {
             t.mock.timers.tick(config.ejectingMs);
         }
 
-        it('tells the status bar, stops the unit and parks the CD only when the disc is out', (t) => {
+        function dialogs(ws) {
+            return contextPaths(ws).filter((p) => p.startsWith('system/SourceReconnect'));
+        }
+
+        it('tells the status bar and stops the unit at EjectingDisc; DiscEjected sends nothing more', (t) => {
             const ws = openCd(t);
             ws.messages.length = 0;
             discDrive.setDisc('none');
@@ -324,22 +329,88 @@ describe('cdApp', () => {
                 messagesOf(ws, 'TimedSbn_Notification').map((p) => p.notification),
                 ['EjectingDisc']
             );
-            assert.deepEqual(contextPaths(ws), []);
-            assert.equal(discDrive.getState().selected, true);
+            assert.ok(contextPaths(ws).includes('cd/Idle'));
+            assert.equal(discDrive.getState().selected, false);
+            assert.equal(audioSourceManager.slots().active, 'fmradio');
+            const sent = ws.messages.length;
             t.mock.timers.tick(config.ejectingMs);
             assert.deepEqual(
                 messagesOf(ws, 'TimedSbn_Notification').map((p) => p.notification),
                 ['EjectingDisc', 'EjectedDisc']
             );
-            assert.equal(discDrive.getState().selected, false);
             assert.equal(statusMenu.isAvailable('cd'), false);
-            assert.ok(contextPaths(ws).includes('cd/Idle'));
+            assert.deepEqual(
+                ws.messages.slice(sent).map((m) => m.msgId || m.ctxtId),
+                ['TimedSbn_Notification', 'OperationStatus']
+            );
         });
+
+        it('on the CD screen: the radio takes over at once with its screen and no dialog opens', (t) => {
+            const ws = openCd(t);
+            ws.messages.length = 0;
+            eject(t);
+            assert.equal(audioSourceManager.slots().active, 'fmradio');
+            assert.deepEqual(contextPaths(ws).slice(-1), ['fmradio/NowPlaying']);
+            assert.deepEqual(dialogs(ws), []);
+            assert.deepEqual(backStackPaths(), ['fmradio/NowPlaying']);
+            assert.equal(audioSourceManager.isReconnecting(), false);
+        });
+
+        it('with another screen on top the radio takes over in the background: the screen stays', (t) => {
+            const ws = openCd(t);
+            setBackStack(['cd', 'NowPlaying'], ['audiosettings', 'SoundTab']);
+            ws.messages.length = 0;
+            eject(t);
+            assert.equal(audioSourceManager.slots().active, 'fmradio');
+            assert.deepEqual(contextPaths(ws), ['cd/Idle']);
+            assert.deepEqual(dialogs(ws), []);
+            assert.deepEqual(backStackPaths(), ['fmradio/NowPlaying', 'audiosettings/SoundTab']);
+            t.mock.timers.tick(audioSourceManager.config.reconnectMs.cd);
+            assert.deepEqual(contextPaths(ws), ['cd/Idle']);
+        });
+
+        it('a disc put in afterwards switches to the CD again', (t) => {
+            const ws = openCd(t);
+            eject(t);
+            discDrive.setDisc('audioCd');
+            finishLoading(t);
+            // The radio's screen is on top, so the CD takes over in the background (EC 54).
+            assert.equal(audioSourceManager.slots().active, 'cd');
+            assert.deepEqual(backStackPaths(), ['fmradio/NowPlaying']);
+            assert.ok(ws.messages.some((m) => m.msgId === 'StatusUpdateAudioSource'));
+        });
+
+        it('every GUI connection gets the same, whatever the first one changed in the back stack', (t) => {
+            const first = openCd(t);
+            const second = createMockWs();
+            t.after(() => second.close());
+            statusMenu.sendAll(second);
+            first.messages.length = 0;
+            second.messages.length = 0;
+            eject(t);
+            for (const ws of [first, second]) {
+                assert.deepEqual([...new Set(contextPaths(ws))], ['cd/Idle', 'fmradio/NowPlaying']);
+            }
+        });
+    });
+
+    // The wait for the CD to come back belongs to the System reason (drive not ready, CD service
+    // stopped; analysis 30 sections 1.2 to 1.4). The emulator has no input for those causes, so the
+    // tests start it through the manager's API, as the CD application would.
+    describe('the CD lost with the System reason (reconnect wait)', () => {
+        const { audioSourceManager } = {
+            audioSourceManager: require('../services/audioSourceManager')
+        };
+
+        function lose() {
+            discDrive.releaseSource();
+            audioSourceManager.sourceLost('cd', { reason: 'System' });
+        }
 
         it('on the CD screen: the dialog "Verifying CD" opens, and nothing takes over yet', (t) => {
             const ws = openCd(t);
             ws.messages.length = 0;
-            eject(t);
+            lose();
             assert.deepEqual(contextPaths(ws), ['cd/Idle', 'system/SourceReconnect']);
             const dialog = ws.messages.find((m) => m.ctxtId === 'SourceReconnect');
             assert.deepEqual(dialog.params, { payload: { audioSource: 'CD' } });
@@ -350,7 +421,7 @@ describe('cdApp', () => {
 
         it('when the time is over the radio takes over in the background and the failure dialog opens', (t) => {
             const ws = openCd(t);
-            eject(t);
+            lose();
             ws.messages.length = 0;
             t.mock.timers.tick(audioSourceManager.config.reconnectMs.cd);
             assert.equal(audioSourceManager.slots().active, 'fmradio');
@@ -371,7 +442,7 @@ describe('cdApp', () => {
 
         it('OK of the failure dialog shows the Entertainment list over the radio', (t) => {
             const ws = openCd(t);
-            eject(t);
+            lose();
             t.mock.timers.tick(audioSourceManager.config.reconnectMs.cd);
             ws.messages.length = 0;
             dispatcher(ws, 'common', 'Global.Yes', {});
@@ -381,7 +452,7 @@ describe('cdApp', () => {
 
         it('the button of the wait dialog shows the Entertainment list; the failure dialog opens on it later', (t) => {
             const ws = openCd(t);
-            eject(t);
+            lose();
             ws.messages.length = 0;
             dispatcher(ws, 'system', 'SelectEntertainmentMenu', {});
             assert.deepEqual(contextPaths(ws), ['system/Entertainment']);
@@ -395,11 +466,10 @@ describe('cdApp', () => {
             ]);
         });
 
-        it('a disc put in during the wait: the CD opens with its screen, no failure dialog', (t) => {
+        it('the same source again during the wait: success, the CD opens with its screen, no failure dialog', (t) => {
             const ws = openCd(t);
-            eject(t);
-            discDrive.setDisc('audioCd');
-            finishLoading(t);
+            lose();
+            audioSourceManager.activate(ws, 'cd');
             assert.equal(audioSourceManager.isReconnecting(), false);
             assert.deepEqual(contextPaths(ws).slice(-1), ['cd/NowPlaying']);
             assert.deepEqual(backStackPaths(), ['cd/NowPlaying']);
@@ -409,39 +479,40 @@ describe('cdApp', () => {
             assert.equal(audioSourceManager.slots().active, 'cd');
         });
 
-        it('another source chosen during the wait ends it and closes the dialog', (t) => {
+        it('another source chosen during the wait raises the failure: the radio shows its screen, no dialog on it', (t) => {
             const ws = openCd(t);
-            eject(t);
+            lose();
             ws.messages.length = 0;
             audioSourceManager.activate(ws, 'fmradio');
             assert.equal(audioSourceManager.isReconnecting(), false);
             assert.deepEqual(backStackPaths(), ['fmradio/NowPlaying']);
+            assert.deepEqual(
+                contextPaths(ws).filter((p) => p.includes('Reconnect')),
+                []
+            );
+        });
+
+        it('another source activated in the background during the wait: the failure dialog opens', (t) => {
+            const ws = openCd(t);
+            lose();
+            ws.messages.length = 0;
+            audioSourceManager.activate(ws, 'fmradio', { background: true });
+            assert.equal(audioSourceManager.isReconnecting(), false);
+            assert.deepEqual(contextPaths(ws).slice(-1), ['system/SourceReconnectFailed']);
+            assert.deepEqual(backStackPaths(), ['system/SourceReconnectFailed']);
         });
 
         it('with another screen on top the CD plays out in silence: no dialog, the radio takes over later in the background', (t) => {
             const ws = openCd(t);
             setBackStack(['cd', 'NowPlaying'], ['audiosettings', 'SoundTab']);
             ws.messages.length = 0;
-            eject(t);
+            lose();
             assert.deepEqual(contextPaths(ws), ['cd/Idle']);
             assert.deepEqual(backStackPaths(), ['audiosettings/SoundTab']);
             t.mock.timers.tick(audioSourceManager.config.reconnectMs.cd);
             assert.equal(audioSourceManager.slots().active, 'fmradio');
             assert.deepEqual(contextPaths(ws), ['cd/Idle']);
             assert.deepEqual(backStackPaths(), ['fmradio/NowPlaying', 'audiosettings/SoundTab']);
-        });
-
-        it('every GUI connection gets the same, whatever the first one changed in the back stack', (t) => {
-            const first = openCd(t);
-            const second = createMockWs();
-            t.after(() => second.close());
-            statusMenu.sendAll(second);
-            first.messages.length = 0;
-            second.messages.length = 0;
-            eject(t);
-            for (const ws of [first, second]) {
-                assert.deepEqual(contextPaths(ws), ['cd/Idle', 'system/SourceReconnect']);
-            }
         });
     });
 

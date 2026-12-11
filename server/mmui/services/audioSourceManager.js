@@ -14,16 +14,25 @@ const statusMenu = require('./statusMenu');
 // (UIA_SYSTEM_VBS_AM_GetLastMode / SetLastMode). They are kept in the user settings
 // (settings.currentSettings.lastAudioSources, EC 33), so the next start resumes the same source.
 //
-// The sources are the applications fmradio, amradio, cd, auxin, btaudio and the two USB sockets usba
-// and usbb (the firmware's names: "setLastModeStack usba, ..."; both are served by the usbaudio
-// application). Each application
-// registers itself with register(); until it does, its source cannot be opened (statusMenu.js
-// keeps its item Unavailable, and the Entertainment list click answers with the "source not
-// available" notification).
+// The sources are the applications fmradio, amradio, cd, auxin, btaudio, aharadio, stitcher and the two
+// USB sockets usba and usbb (the firmware's names: "setLastModeStack usba, ..."; both are served by the
+// usbaudio application). Each application registers itself with register(); until it does, its source
+// cannot be opened (statusMenu.js keeps its item Unavailable, and the Entertainment list click answers
+// with the "source not available" notification).
 
 const sendContextChange = protocol.sendContextChange;
 
-const SOURCES = ['fmradio', 'amradio', 'cd', 'auxin', 'btaudio', 'usba', 'usbb'];
+const SOURCES = [
+    'fmradio',
+    'amradio',
+    'cd',
+    'auxin',
+    'btaudio',
+    'aharadio',
+    'stitcher',
+    'usba',
+    'usbb'
+];
 
 // The id the GUI uses for the source (audioSourceId in the Entertainment list of systemApp.js).
 const GUI_SOURCE_IDS = {
@@ -32,19 +41,20 @@ const GUI_SOURCE_IDS = {
     cd: 'CD',
     auxin: 'AuxIn',
     btaudio: 'BTAudio',
+    aharadio: 'AhaRadio',
+    stitcher: 'Stitcher',
     usba: 'USB_A',
     usbb: 'USB_B'
 };
 
-// Applications that get a ctxtChg <app>/Idle at boot although they are no source (the firmware
-// sends it to every UIA application; the logs name these among the ones the emulator has).
-const IDLE_AT_BOOT = ['stitcher'];
-
 // How long the manager waits for a source that was lost with the System reason to come back
 // (waitForReconnect: UIA_SYSTEM_ReconnectTimer_start with 0x7530 = 30 s for the CD, AUX, DVD, TV and the
-// USB audio application, 60 s for the two USB sockets and the phone projections, the BT time for the
-// phone sources; the radios have no wait). Only the CD loses its source with the System reason
-// here (17 section 4.10, EC 79), so only its time is listed.
+// USB audio application, 60 s for the two USB sockets and the phone projections, the BT reconnect time
+// for the four BT audio apps (Aha, Bluetooth audio, Pandora, Stitcher: 60 s, or 90 s once the system was
+// told so by NotifyLastBTReconnectTime; GetLastBtReconnectTime 0x3a7a4); the radios have no wait). Only
+// the CD loses its source with the System reason here (17 section 4.10, EC 79), so only its time is
+// listed: Aha and Stitcher tell the manager "cannot play" with the User reason (29 section 6), which
+// has no wait.
 const config = { reconnectMs: { cd: 30000 } };
 
 // The screens that UIA_COMMON_IsEntertainmentScreenOnFocus accepts (lookupTable_EntertainmentScreens of
@@ -140,7 +150,10 @@ function isUsable(source) {
 // StatusUpdateAudioSource, then the context change. The firmware logs the tuner side first
 // (Send_Radio_Mode, then StatusUpdateAudio, then ctxtChg <app>/NowPlaying); the GUI messages are
 // not in the logs. The tuner of the radio applications is set by their own sendState.
-function activate(ws, source, { background = false } = {}) {
+// Options: `background` (IntentActivateBG: the screen and its back stack stay) and `keepStack` (the screens
+// of the source are no back stack entries and the Entertainment list stays below them: the phone
+// applications Aha and Stitcher, EC 84).
+function activate(ws, source, { background = false, keepStack = false } = {}) {
     if (!SOURCES.includes(source)) {
         return false;
     }
@@ -154,7 +167,16 @@ function activate(ws, source, { background = false } = {}) {
         logger.info('audio', '%s is not emulated: application not emulated yet', source);
         return false;
     }
-    endReconnect(background);
+    // Another source activated while the wait runs raises SourceReconnectFailure for the lost one
+    // (activate 0x3b0a0: the activated app is not the app that was current); the same source is
+    // SourceReconnectSuccess (30 section 3). The failure shows after the activation, on the screen then on top.
+    const failed = reconnecting && reconnecting.source !== source ? reconnecting : null;
+    if (failed) {
+        clearTimeout(failed.timer);
+        reconnecting = null;
+    } else {
+        endReconnect(background);
+    }
     const before = slots().active;
     remember(source);
     // The source that played before is told to stop (Deactivate) and, on the screen, parked (Idle, EC 12).
@@ -171,12 +193,17 @@ function activate(ws, source, { background = false } = {}) {
         // changes, the screen and its back stack stay (EC 54).
         applications[source].sendState(ws);
         sendStatus(ws, source);
-        return true;
+    } else {
+        if (!keepStack) {
+            navigationState.goBackStack = [];
+        }
+        applications[source].sendState(ws);
+        sendStatus(ws, source);
+        applications[source].open(ws);
     }
-    navigationState.goBackStack = [];
-    applications[source].sendState(ws);
-    sendStatus(ws, source);
-    applications[source].open(ws);
+    if (failed) {
+        raiseReconnectFailure(failed.source);
+    }
     return true;
 }
 
@@ -272,6 +299,34 @@ function sourceLost(source, { reason = 'User' } = {}) {
     }
 }
 
+// The firmware's StatusUpdateAudio with audio status 0, the User reason and no focus (the call of
+// aharadio_dbus_SayWeCannotPlay and stitcher_dbus_TellCommonWeCannotPLAY with takeFocus 0): the current
+// source cannot play, and the manager activates the source before it in the background
+// (activatePrevious, then popPrevious drops the failed source from the history). The screen of the
+// application that cannot play stays as it is: it shows its own error. Another source than the current
+// one changes nothing. Returns true when another source took over.
+function cannotPlay(source) {
+    if (slots().active !== source) {
+        return false;
+    }
+    const taken = connections()
+        .map((ws) => fallback(ws, source, { background: true }))
+        .some(Boolean);
+    forgetPrevious(source);
+    return taken;
+}
+
+// popPrevious: the source that was dropped is no longer the one before the active source; the last radio
+// takes its place (the firmware's activatePrevious falls back to the broadcast source, EC 84).
+function forgetPrevious(source) {
+    const { active, previous, broadcast } = slots();
+    if (previous !== source) {
+        return;
+    }
+    settings.currentSettings.lastAudioSources = [active, broadcast, broadcast];
+    settings.saveUserSettings();
+}
+
 function reconnectPayload(source) {
     return { payload: { audioSource: GUI_SOURCE_IDS[source] } };
 }
@@ -315,18 +370,11 @@ function endReconnect(background) {
     }
 }
 
-// OnReconnectTimerExpiry: the source before the lost one takes over in the background (the lost one
-// is deactivated) and the failure dialog opens when an entertainment screen shows the wait or the
-// list (SourceReconnectFailure: PUSH at Entertainment, replaces SourceReconnect; the event's sender is
-// not decoded, EC 79). Anywhere else the firmware shows only a status bar notification (not emulated).
-function expireReconnect() {
-    const { source, index } = reconnecting;
-    reconnecting = null;
-    const all = connections();
-    const taken = all.map((ws) => fallback(ws, source, { background: true })).some(Boolean);
-    if (taken && index >= 0) {
-        putNowPlayingAt(index);
-    }
+// SourceReconnectFailure (EC 79): the failure dialog opens when the system application's
+// SourceReconnect or Entertainment screen is on top (SourceReconnectFailed replaces the wait dialog or
+// opens on the list); on any other screen the firmware shows only a status bar notification
+// (SendSourceReconnectFailureSBN, not emulated).
+function raiseReconnectFailure(source) {
     const top = topContext();
     if (
         !top ||
@@ -339,9 +387,26 @@ function expireReconnect() {
     if (top.ctxtId === 'SourceReconnect') {
         navigationState.goBackStack.pop();
     }
-    all.forEach((ws) =>
+    connections().forEach((ws) =>
         sendContextChange(ws, 'system', 'SourceReconnectFailed', reconnectPayload(source))
     );
+}
+
+// OnReconnectTimerExpiry: activatePrevious(background) makes the source before the lost one take over
+// (its activate raises the failure event) and the lost one is deactivated. With no source to take
+// over nothing is activated and no failure event comes (the wait just ends).
+function expireReconnect() {
+    const { source, index } = reconnecting;
+    const all = connections();
+    const taken = all.map((ws) => fallback(ws, source, { background: true })).some(Boolean);
+    if (!taken) {
+        reconnecting = null;
+        logger.info('audio', 'Reconnect of %s ended: no source to take over', source);
+        return;
+    }
+    if (index >= 0) {
+        putNowPlayingAt(index);
+    }
 }
 
 // The button of the wait dialog (SelectEntertainmentMenu) and the OK of the failure dialog (Global.Yes
@@ -365,7 +430,7 @@ function leaveReconnectDialog(ws, dialog) {
 // Boot: the firmware sends every UIA application to its Idle context. The GUI ignores it; it is
 // sent for the applications the emulator has.
 function preloadIdle(ws) {
-    const apps = new Set([...IDLE_AT_BOOT, ...Object.keys(applications).map(uiaIdOf)]);
+    const apps = new Set(Object.keys(applications).map(uiaIdOf));
     apps.forEach((app) => protocol.sendIdle(ws, app));
 }
 
@@ -379,6 +444,7 @@ module.exports = {
     resume: resume,
     fallback: fallback,
     sourceLost: sourceLost,
+    cannotPlay: cannotPlay,
     leaveReconnectDialog: leaveReconnectDialog,
     isReconnecting: () => reconnecting !== null,
     preloadIdle: preloadIdle,
