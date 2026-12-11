@@ -533,22 +533,10 @@ function handleDisplayInfoResetYes(ws) {
     returnToPreviousContext(ws);
 }
 
+// The reset dialogs are on top of the stack while they ask; leaving one takes it off.
 function returnToPreviousContext(ws) {
     const stack = navigationState.goBackStack;
-    if (
-        stack.length > 0 &&
-        (stack[stack.length - 1].ctxtId === 'HUDReset' ||
-            stack[stack.length - 1].ctxtId === 'HUDDisplayInfoReset' ||
-            stack[stack.length - 1].ctxtId === 'DoorLockReset' ||
-            stack[stack.length - 1].ctxtId === 'TurnReset' ||
-            stack[stack.length - 1].ctxtId === 'DRSSReset' ||
-            stack[stack.length - 1].ctxtId === 'SBSReset' ||
-            stack[stack.length - 1].ctxtId === 'SBS_SCBSReset_J36IPM' ||
-            stack[stack.length - 1].ctxtId === 'FOWReset' ||
-            stack[stack.length - 1].ctxtId === 'LDWSReset' ||
-            stack[stack.length - 1].ctxtId === 'LASReset' ||
-            stack[stack.length - 1].ctxtId === 'SLIReset')
-    ) {
+    if (stack.length > 0 && Object.hasOwn(DIALOG_FLAGS, stack[stack.length - 1].ctxtId)) {
         stack.pop();
     }
     if (stack.length > 0) {
@@ -1275,24 +1263,36 @@ const dialogAnswers = {
     ]
 };
 
-// Going back closes the dialog on top of the stack, so its flags must be cleared.
+// The flags of the reset dialogs, by the context that shows them.
+const DIALOG_FLAGS = {
+    HUDReset: ['hudResetConfirmActive', 'hudResetProgressActive'],
+    HUDDisplayInfoReset: ['hudDisplayInfoResetConfirmActive'],
+    DoorLockReset: ['doorLockResetConfirmActive', 'doorLockResetProgressActive'],
+    TurnReset: ['turnResetConfirmActive', 'turnResetProgressActive'],
+    LightingReset: ['lightingResetConfirmActive', 'lightingResetProgressActive'],
+    DRSSReset: ['drssResetConfirmActive'],
+    SBSReset: ['sbsResetConfirmActive'],
+    SBS_SCBSReset_J36IPM: ['sbsJ36IpmResetConfirmActive', 'sbsJ36IpmResetProgressActive'],
+    FOWReset: ['fowResetConfirmActive'],
+    LDWSReset: ['ldwsResetConfirmActive'],
+    LASReset: ['lasResetConfirmActive', 'lasResetProgressActive'],
+    SLIReset: ['sliResetConfirmActive', 'sliResetProgressActive']
+};
+
+// The J36 IPM reset dialog is shown over its screen without an entry of its own on the stack, so
+// leaving that screen closes it.
+const OVER_SCREEN_FLAGS = {
+    SBS_SCBS_J36IPM: ['sbsJ36IpmResetConfirmActive', 'sbsJ36IpmResetProgressActive']
+};
+
+// Going back closes the dialog on top of the stack, so its flags must be cleared (a flag left set
+// would make the next Global.Yes of another dialog answer this one).
 function closeDialogsOf(top) {
-    if (top.uiaId !== 'vehsettings') {
-        return;
-    }
-    if (top.ctxtId === 'DRSSReset') dialogs.drssResetConfirmActive = false;
-    if (top.ctxtId === 'SBSReset') dialogs.sbsResetConfirmActive = false;
-    if (top.ctxtId === 'SBS_SCBSReset_J36IPM') dialogs.sbsJ36IpmResetConfirmActive = false;
-    if (top.ctxtId === 'FOWReset') dialogs.fowResetConfirmActive = false;
-    if (top.ctxtId === 'LDWSReset') dialogs.ldwsResetConfirmActive = false;
-    if (top.ctxtId === 'LASReset') {
-        dialogs.lasResetConfirmActive = false;
-        dialogs.lasResetProgressActive = false;
-    }
-    if (top.ctxtId === 'SLIReset') {
-        dialogs.sliResetConfirmActive = false;
-        dialogs.sliResetProgressActive = false;
-    }
+    const flags =
+        top.uiaId === 'vehsettings' && (DIALOG_FLAGS[top.ctxtId] || OVER_SCREEN_FLAGS[top.ctxtId]);
+    (flags || []).forEach((flag) => {
+        dialogs[flag] = false;
+    });
 }
 
 module.exports = {

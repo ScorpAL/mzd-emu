@@ -344,15 +344,26 @@ module.exports = {
         SelectSpeedAlarm: opens('SpeedAlarm'),
         SelectRVMBuzzerVolume: opens('RVMVolume')
     },
-    btpairing: notDecoded(
-        'SelectAllDevices',
-        'SelectAudioOnly',
-        'SelectBluetoothInfo',
-        'SelectDisconnect',
-        'SelectPhoneAndAudio',
-        'SelectPhoneOnly',
-        'SelectRetry'
-    ),
+    btpairing: {
+        // Deleting a paired phone (the dialog QesDeleteDevice, analysis 31b section 1.5; the factory reset
+        // also loses them): the emulator has one mock phone that stands for a phone in the car and no
+        // pairing store, so there is nothing to delete.
+        ...Object.fromEntries(
+            ['RemoveDevice', 'RemovePairedDevice', 'SelectDevice'].map((eventId) => [
+                eventId,
+                { notEmulated: 'deleting a paired device: the emulator keeps no pairing store' }
+            ])
+        ),
+        ...notDecoded(
+            'SelectAllDevices',
+            'SelectAudioOnly',
+            'SelectBluetoothInfo',
+            'SelectDisconnect',
+            'SelectPhoneAndAudio',
+            'SelectPhoneOnly',
+            'SelectRetry'
+        )
+    },
     sysupdate: notDecoded('SelectPackage', 'SelectRetry'),
     // The applications behind the Applications list that only have a placeholder screen
     vdt: notDecoded(

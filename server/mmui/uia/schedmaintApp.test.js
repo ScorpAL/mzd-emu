@@ -99,17 +99,20 @@ describe('schedmaintApp', () => {
             }
         });
 
-        describe('Yes restores the defaults of the screen it was asked on, and goes back to it', () => {
+        describe('Yes asks the vehicle to start the counter again, writes no setting, and goes back to the screen', () => {
+            // libjciuiaschedmaint.so: ResetSchedMaint / ResetSettingType only call dbus_Reset_Req
+            // (VWM_SchMntResetRq); the On/Off state and the intervals stay as the user set them.
+            const values = {
+                schedMaintSetting: 'On',
+                schedMaintTime: 30,
+                schedMaintDistance: 1,
+                tireRotationSetting: 'On',
+                tireRotationDistance: 2,
+                oilMaintSetting: 'On',
+                oilMaintDistance: 3
+            };
             beforeEach(() => {
-                Object.assign(current, {
-                    schedMaintSetting: 'Off',
-                    schedMaintTime: 30,
-                    schedMaintDistance: 1,
-                    tireRotationSetting: 'Off',
-                    tireRotationDistance: 2,
-                    oilMaintSetting: 'Off',
-                    oilMaintDistance: 3
-                });
+                Object.assign(current, values);
             });
 
             function resetYes(select) {
@@ -120,37 +123,32 @@ describe('schedmaintApp', () => {
                 return ws;
             }
 
-            it('Scheduled Maintenance', () => {
-                const ws = resetYes(events.SelectScheduledMaintenance);
-                const defaults = settings.DEFAULT_SETTINGS;
-                assert.equal(current.schedMaintSetting, defaults.schedMaintSetting);
-                assert.equal(current.schedMaintTime, defaults.schedMaintTime);
-                assert.equal(current.schedMaintDistance, defaults.schedMaintDistance);
-                // The other two maintenance items are left alone.
-                assert.equal(current.tireRotationDistance, 2);
-                assert.equal(current.oilMaintDistance, 3);
-                assert.equal(fixture.saves, 1);
-                assert.equal(schedmaintApp.dialogs.schedMaintResetConfirmActive, false);
-                assert.deepEqual(contexts(ws), ['ScheduledMaintenanceDetail']);
-                assert.deepEqual(backStack(), ['ScheduledMaintenanceDetail']);
-            });
-
-            it('Tire Rotation', () => {
-                resetYes(events.SelectTireRotation);
-                const defaults = settings.DEFAULT_SETTINGS;
-                assert.equal(current.tireRotationSetting, defaults.tireRotationSetting);
-                assert.equal(current.tireRotationDistance, defaults.tireRotationDistance);
-                assert.equal(current.oilMaintDistance, 3);
-                assert.equal(current.schedMaintDistance, 1);
-            });
-
-            it('Oil Change', () => {
-                resetYes(events.SelectOilChange);
-                const defaults = settings.DEFAULT_SETTINGS;
-                assert.equal(current.oilMaintSetting, defaults.oilMaintSetting);
-                assert.equal(current.oilMaintDistance, defaults.oilMaintDistance);
-                assert.equal(current.tireRotationDistance, 2);
-            });
+            for (const { name, select, detail } of [
+                {
+                    name: 'Scheduled Maintenance',
+                    select: events.SelectScheduledMaintenance,
+                    detail: 'ScheduledMaintenanceDetail'
+                },
+                {
+                    name: 'Tire Rotation',
+                    select: events.SelectTireRotation,
+                    detail: 'TireRotationDetail'
+                },
+                { name: 'Oil Change', select: events.SelectOilChange, detail: 'OilChangeDetail' }
+            ]) {
+                it(name, () => {
+                    const ws = resetYes(select);
+                    for (const [key, value] of Object.entries(values)) {
+                        assert.equal(current[key], value, key);
+                    }
+                    assert.equal(fixture.saves, 0);
+                    assert.equal(schedmaintApp.dialogs.schedMaintResetConfirmActive, false);
+                    assert.deepEqual(contexts(ws), [detail]);
+                    assert.deepEqual(backStack(), [detail]);
+                    // The screen is told the values again.
+                    assert.equal(payloadOf(ws, 'SchedMaintSetting').schedmaintsetting, 'On');
+                });
+            }
         });
 
         it('No changes nothing and goes back to the detail screen', () => {

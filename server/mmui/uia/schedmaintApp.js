@@ -189,19 +189,15 @@ function handleResetNo(ws) {
     returnToPreviousContext(ws);
 }
 
+// The Reset of a maintenance detail screen (UIA_SCHEDMAINT_ResetSchedMaint / ResetSettingType,
+// libjciuiaschedmaint.so) only calls UIA_SCHEDMAINT_dbus_Reset_Req, which sends VWM_SchMntResetRq(type)
+// to the vehicle status monitor: the counter of the car starts again. It writes no setting (the On/Off
+// state and the intervals stay as the user set them, analysis 33). The emulator has no counter: the
+// remaining values it reports are the intervals, which is what a counter that has just been reset shows.
+// So nothing changes here; the screen is shown again with the settings as they are.
 function handleResetYes(ws) {
-    const contextId = dialogs.schedMaintResetContext;
     dialogs.schedMaintResetConfirmActive = false;
     dialogs.schedMaintResetContext = null;
-
-    if (contextId === 'ScheduledMaintenanceDetail') {
-        settings.resetGroup('schedMaint');
-    } else if (contextId === 'TireRotationDetail') {
-        settings.resetGroup('tireRotation');
-    } else if (contextId === 'OilChangeDetail') {
-        settings.resetGroup('oilChange');
-    }
-    settings.saveUserSettings();
     returnToPreviousContext(ws);
 }
 
