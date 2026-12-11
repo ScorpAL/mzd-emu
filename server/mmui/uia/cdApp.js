@@ -14,7 +14,7 @@ const sendContextChange = protocol.sendContextChange;
 // fw-74.00.324A/analysis/19a-cd-native-mmui.md, the GUI contract in 19b and server/testing/guiContract.js.
 //
 // Not emulated, each with its reason in routing.js: the data disc (MP3 files in folders: the folder
-// list, the Data CD repeat and shuffle), the error dialogs, and the DVD unit. The owner's disc has no
+// list, the Data CD repeat and shuffle), the error dialogs, and the DVD unit. A typical audio disc has no
 // CD-Text, so no CurrentMetaData is sent: the GUI shows "Track n/N" only.
 
 const UIA_ID = 'cd';

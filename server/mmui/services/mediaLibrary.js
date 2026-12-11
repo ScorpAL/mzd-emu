@@ -12,7 +12,7 @@ const { loadFixture } = require('../../fixtures');
 // order of a USB stick, EC 62). A file is
 // { name, path, format, playable, art, durationSec, trackNumber, tags: { title, artist, album, genre } }. The folder tree is
 // derived from the paths of the fixture, in the order of the fixture (the order that the unit lists
-// them in is not known, EC 57). There is no limit on files, folders or depth (owner decision).
+// them in is not known, EC 57). There is no limit on files, folders or depth (emulator choice).
 
 // The audio formats of the RACE scanner (uiSupportedAudioFormats 95 = mp3, wma, wav, aac, m4a/mp4,
 // ogg/oga; analysis 23b section 3.3). A file of another format is on the stick but cannot be played.
@@ -39,7 +39,7 @@ function tagOf(value) {
 }
 
 // The tags as the head unit gets them: a missing tag is an empty string. For a data disc, an empty
-// title is replaced by the file name without its extension (owner's expectation; the unit's own
+// title is replaced by the file name without its extension (emulator choice; the unit's own
 // behaviour is not known, EC 58). A USB stick passes the empty title on (EC 63).
 function tagsOf(track, name, kind) {
     const tags = track.tags || {};

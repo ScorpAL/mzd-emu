@@ -1,6 +1,6 @@
 {
     "_fake": true,
-    "_note": "A FAKE audio CD, not a real album. The owner's disc has no CD-Text, so the tracks have no titles: the GUI shows 'Track n'. One track is short on purpose, to see the end of a track quickly.",
+    "_note": "A FAKE audio CD, not a real album. A typical audio disc has no CD-Text, so the tracks have no titles: the GUI shows 'Track n'. One track is short on purpose, to see the end of a track quickly.",
     "disc": {
         "type": "AudioCD",
         "tracks": [

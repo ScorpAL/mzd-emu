@@ -26,7 +26,7 @@ const NOTIFICATION_OF_REASON = {
 };
 
 // How long the SplashScreen stays before the phone's error arrives. The real time depends on the phone; the
-// owner saw 2 to 3 seconds for Stitcher on the car (EC 85).
+// 2 to 3 seconds were seen for Stitcher on a real car (EC 85).
 const config = { connectTimeoutMs: 2500 };
 
 const app = phoneApp.create({

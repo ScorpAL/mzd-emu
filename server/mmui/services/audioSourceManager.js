@@ -5,7 +5,7 @@ const settings = require('./settings');
 const statusMenu = require('./statusMenu');
 
 // Counterpart of the audio source manager of libjciuiasystem.so (UIA_SYSTEM_AudioSourceManager_*
-// in the owner's logs): it knows which entertainment source is playing, which one played before,
+// in logs captured from a real car): it knows which entertainment source is playing, which one played before,
 // and which radio band was heard last, and it switches sources.
 //
 // The three slots are the real triple VBS_AM_SetLastMode(activeSource, prevSource,

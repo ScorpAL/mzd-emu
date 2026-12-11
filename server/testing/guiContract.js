@@ -719,7 +719,7 @@ const CONTRACT = {
             ]
         },
         // GUI _messageTable of cdApp.js (line 515) and _contextTable (line 404). Not sent: AlbumArt (the
-        // GUI never shows it), CurrentMetaData (the owner's disc has no CD-Text), the voice and the
+        // GUI never shows it), CurrentMetaData (a typical audio disc has no CD-Text), the voice and the
         // metadata notifications, Go_Back_CD_Event.
         cd: {
             events: [

@@ -11,7 +11,7 @@ const mediaLibrary = require('./mediaLibrary');
 // user settings (`usbSockets`, EC 64). The emulator has no
 // sound.
 //
-// Nothing of the playback is in the owner's logs, so the player is an emulator choice (EC 62 to 70):
+// Nothing of the playback is in the logs captured from a real car, so the player is an emulator choice (EC 62 to 70):
 // the playing order is the order of the files in the fixture, the source starts to play when it is
 // selected and resumes where it was, the track clock ticks once a second, a track ends into the next
 // one, the end of the list stops on the first track, Previous restarts a track that has played more

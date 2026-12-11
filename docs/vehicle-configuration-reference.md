@@ -360,6 +360,6 @@ The disc unit is a separate box on the vehicle bus that reports its configuratio
 (`svcjcicd.so`, `SetConfigStatus`, VBS message `cdDvdConfigStatusResponse`); nothing in the CMU's own configuration, the
 region or the model decides it [H, analysis 19c section 1, 20b]. 0 `DVD_NOT_EQUIPPED` is a CD-only unit, 1 `DVD_EQUIPPED` a
 DVD-capable one (both make the CD item available), 2 `DEVICE_NOT_CONNECTED` leaves it hidden. The start value is 2: the
-firmware's availability byte starts at 0 until the unit answers. The owner's car reports 0 at every start [LOG]. Whether a disc
+firmware's availability byte starts at 0 until the unit answers. A real car reports 0 at every start [LOG]. Whether a disc
 is inserted is not part of the profile: it is the state of the drive (the Emulator controls panel). Raw value: `raw.cdDvdConfigStatus`;
 derived: `derived.cdDvdUnit` (`cdAvailable`, `dvdCapable`).

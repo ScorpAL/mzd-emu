@@ -9,7 +9,7 @@ const connectedApps = require('./connectedApps');
 // Availability of the Entertainment sources, as the GUI's Entertainment list shows it. The firmware
 // has one source for it: UIA_SYSTEM_OnStatusMenuUpdate(appName, appId, appStatus, disconnectReason)
 // becomes the message StatusMenu, and UIA_SYSTEM_OnStatusMenuUpdateBTAudio(appStatus, deviceName)
-// becomes StatusMenuBTAudio (owner's logs, see docs/NATIVE_MAP.md). The GUI reads only the appName
+// becomes StatusMenuBTAudio (logs from a real car, see docs/NATIVE_MAP.md). The GUI reads only the appName
 // and the appStatus (jci/gui/apps/system/js/systemApp.js, _StatusMenuMsgHandler); the disconnect
 // reason is not on the wire. Only the CD sends StatusMenuVisible from here (libjciuiacd.so,
 // UIA_CD_GetAvailabilityCb: Visible once the disc unit says it is configured); the items that this car
@@ -39,11 +39,11 @@ const USB_GUI_IDS = { A: 'USB_A', B: 'USB_B' };
 // appName -> is the item available. Evidence per row:
 //   fmradio, amradio: available once the tuner is ready (TAU status 2); the emulator's tuner is
 //     ready at start when it knows the region (services/tuner.js; emulator choice, EC 4).
-//   auxin: available while something is plugged in (the owner's logs: onAuxStatus = 0 when not).
+//   auxin: available while something is plugged in (logs from a real car: onAuxStatus = 0 when not).
 //   btaudio, aharadio, pandora, stitcher: the phone's apps, see "the four phone items" below.
 //   cd: available while the disc unit is ready, reports no error and is in one of the states that the
 //     firmware calls available (a disc in Standby, Playing and so on; a drive with no disc or a disc that
-//     loads is not: services/discDrive.js, libjciuiacd.so UIA_CD_PlayStatusCb). The owner's car shows it
+//     loads is not: services/discDrive.js, libjciuiacd.so UIA_CD_PlayStatusCb). A real car shows it
 //     Available at every start (logs: cd appStatus 1); the appStatus 0 lines are the boot and the shutdown.
 //   tv, dab, satradio: not fitted to this car (logs: appStatus 0).
 const availability = {
@@ -61,7 +61,7 @@ const availability = {
 // start value 0) and forwards a library's StatusMenu to the GUI only when it changes that value
 // (UIA_SYSTEM_OnStatusMenuUpdate 0x118d4). But when the GUI starts, UIA_SYSTEM_InitGui sends the whole
 // table with the status Available for these four whatever the stored value is
-// (UIA_SYSTEM_Application_initializeMenus 0x38fd0; the owner's logs show it at every boot, also without a
+// (UIA_SYSTEM_Application_initializeMenus 0x38fd0; logs from a real car show it at every boot, also without a
 // phone). So without a phone the four items are enabled at the start, the stored value stays 0, and the
 // click (IsAppAvailable is the stored value) ends in the No Device window; they turn grey only after a
 // phone was connected and goes away again. isAvailable() answers with the stored value.

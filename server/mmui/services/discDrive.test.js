@@ -68,7 +68,7 @@ describe('discDrive', () => {
             assert.ok(disc.tracks.length > 5);
         });
 
-        it('has no CD-Text, like the owner disc: a track is only a number and a length', () => {
+        it('has no CD-Text, like a typical audio disc: a track is only a number and a length', () => {
             assert.deepEqual(Object.keys(disc.tracks[0]).sort(), ['durationSec', 'number']);
         });
     });
@@ -126,7 +126,7 @@ describe('discDrive', () => {
     });
 
     describe('inserting a disc', () => {
-        it('goes through Loading, Reading and Standby, and the type arrives last (logs of the owner)', (t) => {
+        it('goes through Loading, Reading and Standby, and the type arrives last (logs captured from a real car)', (t) => {
             useMockTimers(t);
             const events = listen(t);
             assert.equal(discDrive.setDisc('audioCd'), true);

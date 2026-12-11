@@ -11,7 +11,7 @@ const mediaLibrary = require('./mediaLibrary');
 // the emulator controls panel (controlPanel.js). Analysis: fw-74.00.324A/analysis/19a to 19c, 20b, 20c.
 //
 // The disc: the panel says which disc the user wants (`setDisc`), the drive takes the time the
-// real unit took in the owner's logs (b4: Ejecting, 1.6 s, Ejected, 0.6 s, Loading, 1.7 s, Reading,
+// real unit took in logs captured from a real car (b4: Ejecting, 1.6 s, Ejected, 0.6 s, Loading, 1.7 s, Reading,
 // 3.5 s, Standby; the disc type arrives 0.03 s after Standby): rounded here (emulator choice, EC 47).
 // A wish made while the drive is moving waits for it to stop (EC 48). The wish is kept in the user
 // settings (`cdDisc`, EC 49); the start state is that disc in Standby, with no source switch.
