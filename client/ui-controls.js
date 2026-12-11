@@ -190,6 +190,38 @@
         });
     }
 
+    // What the Aha application on the phone answers when the head unit connects (analysis 29). The server holds the
+    // state (the message "ahaService"); a choice only asks the server to change it.
+    function buildAhaService() {
+        var box = el('div', 'margin-top:14px;');
+        box.appendChild(el('div', '', 'Aha on the phone'));
+        var select = el('select', 'width:100%;margin-top:4px;font-size:13px;');
+        select.disabled = true;
+        select.addEventListener('change', function () {
+            if (socket && socket.readyState === 1) {
+                socket.send(JSON.stringify({ type: 'setAhaService', value: select.value }));
+            }
+        });
+        box.appendChild(select);
+        ui.aha = { select: select };
+        return box;
+    }
+
+    function renderAhaService(state) {
+        var select = ui.aha.select;
+        if (select.options.length !== state.choices.length) {
+            select.textContent = '';
+            state.choices.forEach(function (choice) {
+                var option = document.createElement('option');
+                option.value = choice.id;
+                option.textContent = choice.label;
+                select.appendChild(option);
+            });
+        }
+        select.value = state.state;
+        select.disabled = false;
+    }
+
     // A 0 to max slider of the phone's status bar icons; the server holds the value.
     function buildLevelSlider(key, messageType, label, max) {
         var row = el('div', 'margin-top:8px;font-size:13px;');
@@ -255,6 +287,7 @@
         panel.appendChild(buildLevelSlider('phoneSignal', 'setPhoneSignal', 'Phone signal', 5));
         panel.appendChild(buildLevelSlider('phoneBattery', 'setPhoneBattery', 'Phone battery', 4));
         panel.appendChild(buildInputSwitch('phoneCharging', 'setPhoneCharging', 'Phone charging'));
+        panel.appendChild(buildAhaService());
         panel.appendChild(buildInputSwitch('auxPlugged', 'setAuxPlugged', 'AUX plugged in'));
         panel.appendChild(buildDiscDrive());
         panel.appendChild(buildUsbSockets());
@@ -339,6 +372,8 @@
                 renderDiscDrive(message.state);
             } else if (message.type === 'usbSockets') {
                 renderUsbSockets(message.state);
+            } else if (message.type === 'ahaService') {
+                renderAhaService(message.state);
             } else if (message.type === 'mediaInputs') {
                 Object.keys(ui.inputs).forEach(function (key) {
                     ui.inputs[key].checked = message.state[key];

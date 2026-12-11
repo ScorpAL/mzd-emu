@@ -13,6 +13,8 @@ const appsdkServices = require('./appsdk/services');
 const fmradioApp = require('./mmui/uia/fmradioApp');
 const amradioApp = require('./mmui/uia/amradioApp');
 const cdApp = require('./mmui/uia/cdApp');
+const aharadioApp = require('./mmui/uia/aharadioApp');
+const stitcherApp = require('./mmui/uia/stitcherApp');
 const auxinApp = require('./mmui/uia/auxinApp');
 const usbaudioApp = require('./mmui/uia/usbaudioApp');
 
@@ -160,6 +162,8 @@ async function createMmuiServers(options = {}) {
     cdApp.register();
     auxinApp.register();
     usbaudioApp.register();
+    aharadioApp.register();
+    stitcherApp.register();
     const emulatorControls = options.emulatorControls ?? runtime.emulatorControls;
 
     const guiifm = new WebSocketServer({ port: ports.guiifm });

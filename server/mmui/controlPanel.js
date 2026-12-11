@@ -4,6 +4,7 @@ const temperatureService = require('./services/temperatureService');
 const mediaInputs = require('./services/mediaInputs');
 const discDrive = require('./services/discDrive');
 const usbPorts = require('./services/usbPorts');
+const ahaService = require('./services/ahaService');
 
 // WebSocket endpoint for the emulator's own controls (the panel next to the GUI in the browser).
 // It is deliberately separate from the guiifm socket: the GUI from jci/ must only see what the
@@ -74,7 +75,12 @@ function createControlServer(port) {
                 sendUsb();
             }
         });
+        // What the Aha application on the phone answers (the one state the panel keeps for the phone apps).
+        const sendAha = (state) => ws.send(JSON.stringify({ type: 'ahaService', state: state }));
+        sendAha(ahaService.getState());
+        const unsubscribeAha = ahaService.onChange(sendAha);
         ws.on('close', () => {
+            unsubscribeAha();
             unsubscribe();
             unsubscribeInputs();
             unsubscribeDrive();
@@ -100,6 +106,9 @@ function createControlServer(port) {
                 mediaInputs.setPhoneBattery(data.value);
             } else if (data && data.type === 'setAuxPlugged') {
                 mediaInputs.setAuxPlugged(data.value);
+            } else if (data && data.type === 'setAhaService') {
+                // A state the service does not know changes nothing.
+                ahaService.setState(data.value);
             } else if (data && data.type === 'setDisc') {
                 // A value the drive does not know, or a vehicle without the unit, changes nothing.
                 discDrive.setDisc(data.value);

@@ -9,6 +9,11 @@ const { withProfile } = require('../../testing/vehicle');
 const { createMockWs, contexts, contextPaths } = require('../../testing/mockWs');
 const { useCleanState, setBackStack, backStackPaths } = require('../../testing/state');
 const { useMockTimers } = require('../../testing/timers');
+const { assertSendMatches } = require('../../testing/guiContract');
+const audioSourceManager = require('../services/audioSourceManager');
+const mediaInputs = require('../services/mediaInputs');
+const statusMenu = require('../services/statusMenu');
+const { payloadOf } = require('../../testing/mockWs');
 
 // Sends GUI events through the dispatcher, as [uiaId, eventId] pairs.
 function send(ws, ...events) {
@@ -26,7 +31,10 @@ function setPhone(bluetooth, link) {
 describe('stitcherApp', () => {
     useCleanState();
     // A phone is connected (the emulator reports its mock phone) unless a test says otherwise.
-    beforeEach(() => setPhone('On', 'On'));
+    beforeEach(() => {
+        setPhone('On', 'On');
+        stitcherApp.register();
+    });
 
     describe('with a phone', () => {
         it('SelectStitcher opens the Loading context of the stitcher application', () => {
@@ -62,7 +70,11 @@ describe('stitcherApp', () => {
 
             timers.tick(1);
             assert.deepEqual(contexts(stayed), ['Loading', 'ErrorCondition']);
-            assert.deepEqual(contexts(left), ['Loading', 'HomeScreen']);
+            // The attempt goes on in the background (the firmware's table has no row that ends it): without
+            // the focus the library sends a status bar notification and parks itself in Idle.
+            assert.deepEqual(contexts(left), ['Loading', 'HomeScreen', 'Idle']);
+            const notification = left.messages.find((m) => m.msgId === 'TimedSbn_ErrorCondition');
+            assert.deepEqual(notification.params.payload, { errorID: 'StitcherNotFound' });
         });
 
         it('the Entertainment Menu button of Loading goes back to the Entertainment list', () => {
@@ -81,6 +93,63 @@ describe('stitcherApp', () => {
             send(ws, OK);
             assert.deepEqual(contexts(ws), ['Entertainment']);
             assert.equal(stitcherApp.dialogs.errorActive, false);
+        });
+    });
+
+    // The same design as Aha (aharadioApp.js, phoneApp.js; analysis 29): an audio source with its own marker in
+    // the Entertainment list, an error that lets the source before take over, and the phone's audio going away.
+    describe('as an audio source', () => {
+        it('SelectStitcher makes Stitcher the active source with the marker Stitcher', () => {
+            const ws = createMockWs();
+            send(ws, OPEN);
+            stitcherApp.cancelConnect(ws);
+            assert.deepEqual(payloadOf(ws, 'StatusUpdateAudioSource'), {
+                statusAudio: { audioSource: 'Stitcher', audioActive: 'Play' }
+            });
+            assert.equal(audioSourceManager.slots().active, 'stitcher');
+        });
+
+        it('the failed connection gives the audio to the source before it', () => {
+            stitcherApp.config.connectTimeoutMs = 0;
+            statusMenu.implemented.amradio = true;
+            audioSourceManager.register('amradio', { sendState: () => {}, open: () => {} });
+            settings.currentSettings.lastAudioSources = ['amradio', 'fmradio', 'amradio'];
+            const ws = createMockWs();
+            statusMenu.sendAll(ws);
+            send(ws, OPEN);
+            assert.equal(audioSourceManager.slots().active, 'amradio');
+            assert.deepEqual(contexts(ws).slice(-2), ['Loading', 'ErrorCondition']);
+            ws.close();
+        });
+
+        it('the phone audio going away: ErrorCondition without an errorID with the focus, Idle without it', (t) => {
+            const focused = createMockWs();
+            statusMenu.sendAll(focused);
+            const away = createMockWs();
+            statusMenu.sendAll(away);
+            t.after(() => {
+                focused.close();
+                away.close();
+            });
+            send(focused, OPEN);
+            send(away, OPEN, ['stitcher', 'SelectSource']);
+            focused.messages.length = 0;
+            away.messages.length = 0;
+            mediaInputs.setPhoneConnected(false);
+            statusMenu.refresh();
+            assert.deepEqual(contextPaths(focused), ['stitcher/ErrorCondition']);
+            assert.equal(
+                focused.messages.find((m) => m.ctxtId === 'ErrorCondition').params,
+                undefined
+            );
+            assert.deepEqual(contextPaths(away), ['stitcher/Idle']);
+        });
+
+        it('everything it sends is one of the GUI contexts and messages', () => {
+            stitcherApp.config.connectTimeoutMs = 0;
+            const dialog = createMockWs();
+            send(dialog, OPEN, OK);
+            assertSendMatches(dialog.messages);
         });
     });
 

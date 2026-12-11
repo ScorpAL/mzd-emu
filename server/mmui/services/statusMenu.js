@@ -193,12 +193,17 @@ function sendConnectedApps(ws) {
     broadcastConnectedApps();
 }
 
+// Who wants to know that the library of one of the four phone items changed its answer (the firmware
+// tells every application the audio connection of the phone with the event StatusUpdateAudioConnection).
+const connectedAppListeners = new Set();
+
 function broadcastConnectedApps() {
     for (const appName of syncStored()) {
         const appStatus = storedAvailable(appName) ? 'Available' : 'Unavailable';
         clients.forEach((_sent, ws) => {
             sendMsg(ws, 'StatusMenu', { statusMenu: { appName, appStatus } });
         });
+        connectedAppListeners.forEach((listener) => listener(appName, storedAvailable(appName)));
     }
 }
 
@@ -229,6 +234,8 @@ module.exports = {
     refresh: refresh,
     // The GUI connections that got the table: every one is a screen that shows the application messages.
     onNewConnection: (listener) => connectionListeners.add(listener),
+    // listener(appName, available) after the stored status of Aha, Bluetooth audio, Pandora or Stitcher changed.
+    onConnectedAppChange: (listener) => connectedAppListeners.add(listener),
     connections: () => [...clients.keys()],
     // Forgets every connection (tests).
     reset: () => {

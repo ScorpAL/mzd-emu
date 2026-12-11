@@ -12,6 +12,10 @@ let globalcontextSeq = 0;
 const currAppId = 1;
 // True while captureContext runs: the screen change is made without a GUI, so it is not logged.
 let capturing = false;
+// The screen each GUI connection shows now: { uiaId, ctxtId }. The firmware knows which application has the
+// focus (UIAM_GetFocusedApp); the applications that must tell a screen from a background state (the phone
+// applications: an error is a dialog on their own screen, and a status bar notification elsewhere) ask here.
+const screens = new WeakMap();
 
 const sendContextChange = function (ws, uiaId, ctxtId, params, contextSeq, skipGoBackPush) {
     if (typeof contextSeq == 'undefined') {
@@ -37,6 +41,7 @@ const sendContextChange = function (ws, uiaId, ctxtId, params, contextSeq, skipG
     ws.send(withSeqByte(transitionFalse, seqByte));
     if (!capturing) {
         logger.info('screen', '%s/%s', uiaId, ctxtId);
+        screens.set(ws, { uiaId, ctxtId });
     }
 
     if (
@@ -84,6 +89,11 @@ const captureContext = function (show) {
     return stack.splice(before)[0];
 };
 
+// The screen that a GUI connection shows now, or undefined before the first context change.
+const currentScreen = function (ws) {
+    return screens.get(ws);
+};
+
 // Back one screen (the native stackAction Pop, what Global.GoBack does): the screen below the top of
 // the back stack is shown again without being pushed a second time. Nothing happens on the last one.
 const popContext = function (ws) {
@@ -125,6 +135,7 @@ module.exports = {
     sendContextChange: sendContextChange,
     sendIdle: sendIdle,
     captureContext: captureContext,
+    currentScreen: currentScreen,
     popContext: popContext,
     transitionTrue: transitionTrue,
     transitionFalse: transitionFalse

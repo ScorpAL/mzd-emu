@@ -247,6 +247,25 @@ describe('statusMenu', () => {
             assert.equal(statuses(first).length, 1, 'nothing changed, nothing sent');
         });
 
+        it('tells the listeners which phone item changed, once per change', () => {
+            const changes = [];
+            statusMenu.onConnectedAppChange((appName, available) =>
+                changes.push([appName, available])
+            );
+            const ws = createMockWs();
+            statusMenu.sendAll(ws);
+            changes.length = 0;
+            mediaInputs.setPhoneConnected(false);
+            assert.deepEqual(changes, [
+                ['aharadio', false],
+                ['btaudio', false],
+                ['stitcher', false]
+            ]);
+            changes.length = 0;
+            statusMenu.refresh();
+            assert.deepEqual(changes, [], 'nothing changed, nobody is told');
+        });
+
         it('the phone changes the BT audio device and the phone items, and only them', () => {
             const ws = createMockWs();
             statusMenu.sendAll(ws);

@@ -1013,6 +1013,92 @@ const CONTRACT = {
                 Sbn_DeviceStatus: message('auxin/js/auxinApp.js', 106, ['status'])
             },
             contexts: ['AuxInActive']
+        },
+        // The phone applications, partly emulated (analysis 29). The rows are the ones the server sends: the
+        // status bar notifications of an error that comes while the application has no focus. The lists, the
+        // player and the shout dialogs of Aha, and the shows of Stitcher, are not sent.
+        aharadio: {
+            events: [
+                'EndFastForward',
+                'EndRewind',
+                'GetListChunk',
+                'PlayNext',
+                'PlayPrevious',
+                'SelectCall',
+                'SelectDiscard',
+                'SelectEpisodes',
+                'SelectItem',
+                'SelectLBSTab',
+                'SelectLocationBasedService',
+                'SelectMainList',
+                'SelectMap',
+                'SelectPresetStation',
+                'SelectPresetsTab',
+                'SelectSave',
+                'SelectSettings',
+                'SelectSetup',
+                'SelectShout',
+                'SelectSource',
+                'SelectThumbsDown',
+                'SelectThumbsUp',
+                'StartShout',
+                'TriggerDisplayReconnecting'
+            ],
+            messages: {
+                TimedSbn_ErrorMaintenance: message('aharadio/js/aharadioApp.js', 877, []),
+                TimedSbn_ErrorMobileDevice: message('aharadio/js/aharadioApp.js', 878, []),
+                TimedSbn_ErrorNoNetworkConnection: message('aharadio/js/aharadioApp.js', 879, []),
+                TimedSbn_ErrorNetworkConnectionLost: message('aharadio/js/aharadioApp.js', 880, [])
+            },
+            contexts: [
+                'SplashScreen',
+                'NowPlaying',
+                'LBSDetail',
+                'AhaMainMenu',
+                'Episodes',
+                'ErrorCondition',
+                'NoDevice',
+                'ShoutCountDown',
+                'ShoutRecording',
+                'ShoutLimit',
+                'ReconnectingBtDevice'
+            ]
+        },
+        stitcher: {
+            events: [
+                'FavoriteThis',
+                'RequestMore',
+                'SaveFavorites',
+                'SelectSettings',
+                'SelectSource',
+                'SelectStation',
+                'SelectStationList',
+                'Skip',
+                'ThumbsDown',
+                'ThumbsUp',
+                'TriggerDisplayReconnecting'
+            ],
+            messages: {
+                TimedSbn_ErrorCondition: message('stitcher/js/stitcherApp.js', 435, ['errorID'], {
+                    enums: {
+                        errorID: [
+                            'NoConnection',
+                            'ConnectionLost',
+                            'MobileDeviceError',
+                            'StitcherNotFound',
+                            'NotLoggedIn'
+                        ]
+                    }
+                })
+            },
+            contexts: [
+                'Loading',
+                'NowPlayingOnDemand',
+                'StationList',
+                'ManageCustomFavorites',
+                'ErrorCondition',
+                'ReconnectingBtDevice'
+            ]
         }
     }
 };

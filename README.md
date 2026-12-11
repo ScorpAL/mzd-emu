@@ -172,8 +172,11 @@ The Aha, Pandora, Stitcher and Bluetooth items follow the firmware: Aha is liste
 except China/Taiwan (and Canada with J03G), Pandora only for North America (and Canada unless J03G), Stitcher
 unless Canada with J03G (the vehicle profile's destination and model). Each is enabled while the phone's Bluetooth
 audio is connected (the phone switch of the controls panel). Without a phone a click opens the "No Device
-Connected" window; an item that the vehicle does not allow shows the firmware's alert. The Aha, Pandora and
-Bluetooth applications are not emulated, so an available item leads nowhere (Stitcher shows its error screen).
+Connected" window; an item that the vehicle does not allow shows the firmware's alert. Pandora and
+Bluetooth audio are not emulated, so an available item leads nowhere. Aha and Stitcher are partly emulated as the
+firmware does it (analysis 29): the start screen, then an error dialog with the firmware's text (no station lists or
+streams); "Aha on the phone" in the controls panel chooses what the phone answers (default: the Aha app is not
+installed). OK or "Audio Sources" returns to the list; losing the phone audio shows the error or a notification.
 
 The AM item of the Entertainment list opens the AM application. The European AM dial has two segments,
 long wave (153 to 279 kHz) and medium wave (531 to 1602 kHz), both in steps of 9 kHz; seek, scan and the tune
@@ -197,12 +200,12 @@ first, then the files; the Now Playing screen shows the title, artist, album and
 fixture (the real unit reads the tags, so there are no audio files and no tag parser; a file with no title shows its
 file name). Repeat and shuffle take the folder values. The DVD and the error dialogs are not emulated.
 
-When the disc of the playing CD is ejected, the screen follows the firmware: the CD leaves its screens and, if an
-entertainment screen is shown, the dialog "Verifying CD to Resume Playback" opens (its button goes to the
-Entertainment list). Nothing takes over at once: the car waits 30 seconds for the CD to come back. A disc put in
-meanwhile opens the CD again. When the time is over, the source before the CD (the radio) takes over in the
-background and the dialog "CD was removed. Unable to resume playback." opens (OK shows the Entertainment list).
-With another screen on top (Settings, Home) there is no dialog, and the radio takes over after the 30 seconds.
+When the disc of the playing CD is ejected, the screen follows the firmware: at the start of the eject the CD
+leaves its screens and the source before it (the radio) takes over at once, with its screen when the CD screen
+was shown, otherwise in the background (with Settings on top the screen stays). No dialog opens. The dialogs
+"Verifying CD to Resume Playback" (30 second wait for the CD to come back) and "CD was removed. Unable to resume
+playback." belong to a CD that stops because the drive is not ready or the CD service stops; the emulator has no
+control for those causes, so the code stays only for tests.
 
 ## USB audio
 

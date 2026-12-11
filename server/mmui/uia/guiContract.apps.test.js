@@ -58,6 +58,8 @@ describe('GUI contract of the system and vehsettings applications', () => {
         auxin: [],
         cd: [],
         usbaudio: [],
+        aharadio: [],
+        stitcher: [],
         vehsettings: [
             'SetAlarmTiming',
             'SetAutoDoorLockAT',
