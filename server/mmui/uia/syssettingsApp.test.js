@@ -211,7 +211,16 @@ describe('syssettingsApp', () => {
             const nowSeconds = Math.round(Date.now() / 1000);
             app.handleSetTime({ payload: { u32TimestampSec: nowSeconds + 3600 } });
             assert.ok(Math.abs(clockOffset.get() - 3600) < 2);
-            assert.equal('clockOffsetSeconds' in current, false);
+            assert.equal(current.clockOffsetSeconds, clockOffset.get(), 'it is emulator state');
+            assert.equal(fixture.saves, 4, 'and saved');
+        });
+
+        it('GPS sync On drops a time set by hand, Off keeps it', () => {
+            current.clockOffsetSeconds = 600;
+            app.handleSetGpsSync({ payload: { enableGpsSync: 'Off' } });
+            assert.equal(clockOffset.get(), 600);
+            app.handleSetGpsSync({ payload: { enableGpsSync: 'On' } });
+            assert.equal(clockOffset.get(), 0);
         });
     });
 
@@ -250,7 +259,7 @@ describe('syssettingsApp', () => {
                     cdDisc: 'audioCd',
                     usbSockets: { A: true, B: true }
                 });
-                clockOffset.set(120);
+                current.clockOffsetSeconds = 120;
                 settings.currentLanguageId = 'LANGS_DE_GERMAN';
                 const state = structuredClone(
                     Object.fromEntries(

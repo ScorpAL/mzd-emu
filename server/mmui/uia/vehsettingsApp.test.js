@@ -241,6 +241,8 @@ describe('vehsettingsApp', () => {
         it('the door lock state reports every cached value', () => {
             assert.deepEqual(sentBy(app.sendDoorLockState), [
                 'GetAutoDoorLockAT6',
+                'GetAutoDoorLockAT',
+                'GetAutoDoorLockMT',
                 'GetKeylessLockBeepVol',
                 'GetAutoRelockTimer',
                 'GetUnlockMode',

@@ -73,6 +73,7 @@ describe('settings', () => {
                 'amAutoMemory',
                 'amFreq',
                 'cdDisc',
+                'clockOffsetSeconds',
                 'fmFreq',
                 'lastAudioSources',
                 'radioBand',
@@ -231,9 +232,34 @@ describe('settings', () => {
                 languageId: 'LANGS_DE_GERMAN',
                 timeFormat: 'hrs12'
             });
-            const state = dir.read(dir.stateFile);
-            assert.equal(state.fmFreq, 99.5);
-            assert.deepEqual(Object.keys(state).sort(), settings_stateKeys());
+            // The state file holds only what differs from its defaults too.
+            assert.deepEqual(dir.read(dir.stateFile), { fmFreq: 99.5 });
+        });
+
+        it('writes a file only when its content changes, and none while there is nothing to keep', () => {
+            const store = dir.open();
+            store.saveUserSettings();
+            assert.equal(fs.existsSync(dir.userFile), false);
+            assert.equal(fs.existsSync(dir.stateFile), false);
+
+            store.currentSettings.timeFormat = 'hrs12';
+            store.saveUserSettings();
+            assert.equal(fs.existsSync(dir.userFile), true);
+            assert.equal(fs.existsSync(dir.stateFile), false, 'no state to keep, no state file');
+
+            const before = fs.statSync(dir.userFile).mtimeMs;
+            fs.utimesSync(dir.userFile, new Date(0), new Date(0));
+            store.saveUserSettings();
+            assert.equal(
+                fs.statSync(dir.userFile).mtimeMs,
+                0,
+                'an identical content is not rewritten'
+            );
+            assert.notEqual(before, 0);
+
+            store.currentSettings.timeFormat = store.DEFAULT_SETTINGS.timeFormat;
+            store.saveUserSettings();
+            assert.deepEqual(dir.read(dir.userFile), {}, 'the key is gone once it is the default');
         });
 
         it('logs an error instead of throwing when a file cannot be written', (t) => {
@@ -399,10 +425,4 @@ function withoutLanguage(store) {
     const defaults = structuredClone(store.DEFAULT_SETTINGS);
     delete defaults.languageId;
     return defaults;
-}
-
-function settings_stateKeys() {
-    return TABLE.filter((row) => row.scope === 'state')
-        .map((row) => row.key)
-        .sort();
 }
