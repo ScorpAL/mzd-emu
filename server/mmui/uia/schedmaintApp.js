@@ -12,22 +12,6 @@ const dialogs = {
     schedMaintOffContext: null
 };
 
-const SCHEDULE_RESET_DEFAULTS = {
-    setting: 'On',
-    time: 360,
-    distance: 20000
-};
-
-const TIRE_RESET_DEFAULTS = {
-    setting: 'On',
-    distance: 10000
-};
-
-const OIL_RESET_DEFAULTS = {
-    setting: 'On',
-    distance: 10000
-};
-
 function sendMsg(ws, msgId, payload) {
     const msg = JSON.stringify({
         msgType: 'msg',
@@ -211,15 +195,11 @@ function handleResetYes(ws) {
     dialogs.schedMaintResetContext = null;
 
     if (contextId === 'ScheduledMaintenanceDetail') {
-        settings.currentSettings.schedMaintSetting = SCHEDULE_RESET_DEFAULTS.setting;
-        settings.currentSettings.schedMaintTime = SCHEDULE_RESET_DEFAULTS.time;
-        settings.currentSettings.schedMaintDistance = SCHEDULE_RESET_DEFAULTS.distance;
+        settings.resetGroup('schedMaint');
     } else if (contextId === 'TireRotationDetail') {
-        settings.currentSettings.tireRotationSetting = TIRE_RESET_DEFAULTS.setting;
-        settings.currentSettings.tireRotationDistance = TIRE_RESET_DEFAULTS.distance;
+        settings.resetGroup('tireRotation');
     } else if (contextId === 'OilChangeDetail') {
-        settings.currentSettings.oilMaintSetting = OIL_RESET_DEFAULTS.setting;
-        settings.currentSettings.oilMaintDistance = OIL_RESET_DEFAULTS.distance;
+        settings.resetGroup('oilChange');
     }
     settings.saveUserSettings();
     returnToPreviousContext(ws);

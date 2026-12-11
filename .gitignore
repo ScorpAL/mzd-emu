@@ -4,3 +4,6 @@
 # personal vehicle profiles; only the shipped default is tracked
 /server/config/profiles/*.json
 !/server/config/profiles/default.json
+
+# runtime state of the emulator (user settings, remembered state); see README
+/server/data/*.json

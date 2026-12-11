@@ -334,6 +334,10 @@ module.exports = {
                 'firmware: ChangeCallVolume in CommunicationSettings; the emulator has no calls'
         },
         SetDateFormat: { ignored: 'no row in libjciuiasyssettings.so' },
+        ResetComSettingsConf: {
+            notEmulated:
+                'firmware: Communication Settings > Reset (R3); the emulator has no communication settings (EC 90)'
+        },
         ...notDecoded('SelectAppleCarPlay', 'SelectPresetMessageFromList')
     },
     vehsettings: {

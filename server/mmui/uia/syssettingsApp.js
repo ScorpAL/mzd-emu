@@ -184,9 +184,7 @@ function handleDisplayResetNo(ws) {
 function handleDisplayResetYes(ws) {
     dialogs.displayResetConfirmActive = false;
     dialogs.displayResetProgressActive = true;
-    settings.currentSettings.displayDayNightMode = 'Auto';
-    settings.currentSettings.displayBrightness = 0;
-    settings.currentSettings.displayContrast = 0;
+    settings.resetGroup('display');
     settings.saveUserSettings();
     sendDisplayState(ws);
     sendContextChange(
@@ -373,34 +371,47 @@ function handleFactoryResetNo(ws) {
 // "FactoryResetProgress" actually belongs to. So this hardcodes "syssettings" rather
 // than trusting a passed-in uiaId.
 //
-// STUB: real hardware would now actually wipe all persisted settings back to their
-// factory defaults (see this file's "FactoryResetProgress" context / "Restoring all
-// settings" spinner, driven by repeated "SendFactoryResetProgress" msgs reporting an
-// item counter, e.g. "3/12"), likely finishing with a head-unit reboot. We do NOT
-// perform an actual reset here yet - this only shows the progress spinner for a bit and
-// then returns to the System tab, so the screens can be seen without risking wiping any
-// real settings.json values while just poking around. See RESEARCH_NOTES.md for the
-// follow-up note on actually implementing the reset (delete/reset
-// server/data/user-settings.json) if that's ever wanted.
+// The firmware (SetAllToFactoryDefaults, analysis 31b section 1.3) resets the settings of the car's
+// modules, sets the flag /data/perform_factory_reset and reboots the unit, which wipes /data; its
+// progress screen counts n/m while that runs and, after FactoryResetSuccess, stays where it is. The
+// emulator counts the four phases of BLM_Settings_FactoryResetTAU, then returns every user setting
+// to its default, writes the files and stays on the progress screen (EC 89): it has no unit to
+// reboot, so reloading the page is the restart, and it shows the factory values. The emulator state
+// (the disc, the sockets, the radio, the last source, the clock) is not touched (EC 88). The GUI
+// disables the row without ignition or CAN and the Yes button while the car is speed restricted
+// (_SetFactoryResetStatus, _disableSpeedRestricted); the emulator has no speed.
+const FACTORY_RESET_PHASES = 4;
+const FACTORY_RESET_PHASE_MS = 500;
+
+function sendFactoryResetProgress(ws, done) {
+    ws.send(
+        JSON.stringify({
+            msgType: 'msg',
+            uiaId: 'syssettings',
+            msgId: 'SendFactoryResetProgress',
+            params: {
+                payload: { u32ItemsComplete: done, u32ItemsTotal: FACTORY_RESET_PHASES }
+            }
+        })
+    );
+}
+
 function handleFactoryResetYes(ws) {
     dialogs.factoryResetConfirmActive = false;
     dialogs.factoryResetProgressActive = true;
     sendContextChange(ws, 'syssettings', 'FactoryResetProgress', undefined, undefined, true);
-    setTimeout(function () {
-        dialogs.factoryResetProgressActive = false;
-        if (navigationState.goBackStack.length > 1) {
-            navigationState.goBackStack.pop();
-            const context = navigationState.goBackStack[navigationState.goBackStack.length - 1];
-            sendContextChange(
-                ws,
-                context.uiaId,
-                context.ctxtId,
-                context.params,
-                context.contextSeq,
-                true
-            );
+    const step = (done) => {
+        sendFactoryResetProgress(ws, done);
+        if (done < FACTORY_RESET_PHASES) {
+            setTimeout(() => step(done + 1), FACTORY_RESET_PHASE_MS);
+            return;
         }
-    }, 2000);
+        settings.resetAll();
+        settings.saveUserSettings();
+        dialogs.factoryResetProgressActive = false;
+        logger.info('syssettings', 'factory reset done: reload the page to restart the unit');
+    };
+    step(0);
 }
 
 // Events of this application (see docs/NATIVE_MAP.md), dispatched by eventId.

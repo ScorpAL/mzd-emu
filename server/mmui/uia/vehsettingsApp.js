@@ -283,19 +283,9 @@ function sendBsmSystemState(ws) {
     logger.debug('vehsettings', 'Sent BSM volume state');
 }
 
-function getSafetyResetDefaults() {
-    const j36IpmScbs = isJ36IpmScbsProfile();
-    return {
-        drssMode: 'DRSS_Off',
-        drssDistance: 'DRSS_Distance_Short',
-        sbsMode: 'SBS_Off',
-        sbsDistance: j36IpmScbs ? 'SCBSDistance_Middle' : 'SBS_Distance_Short',
-        sbsBuzzerVolume: j36IpmScbs ? 'SBS_Vol_Big' : 'SBS_Vol_No_Alarm',
-        scbsMode: j36IpmScbs ? 'SCBS_On' : 'SCBS_Off',
-        fowMode: 'FOW_Off',
-        fowDistance: 'FOW_Distance_Short',
-        fowBuzzerVolume: 'FOW_Vol_No_Alarm'
-    };
+// The variant of the SBS reset: the J36 IPM profile has its own values (EC 87).
+function sbsResetOptions() {
+    return isJ36IpmScbsProfile() ? { variant: 'j36ipm' } : {};
 }
 
 function handleGoSBS(ws) {
@@ -346,9 +336,7 @@ function handleDrssResetNo(ws) {
 
 function handleDrssResetYes(ws) {
     dialogs.drssResetConfirmActive = false;
-    const defaults = getSafetyResetDefaults();
-    settings.currentSettings.drssMode = defaults.drssMode;
-    settings.currentSettings.drssDistance = defaults.drssDistance;
+    settings.resetGroup('drss');
     settings.saveUserSettings();
     sendSafetyState(ws);
     returnToPreviousContext(ws);
@@ -383,11 +371,7 @@ function handleSbsJ36IpmResetYes(ws) {
     );
 
     setTimeout(function () {
-        const defaults = getSafetyResetDefaults();
-        settings.currentSettings.sbsMode = defaults.sbsMode;
-        settings.currentSettings.sbsDistance = defaults.sbsDistance;
-        settings.currentSettings.sbsBuzzerVolume = defaults.sbsBuzzerVolume;
-        settings.currentSettings.scbsMode = defaults.scbsMode;
+        settings.resetGroup('sbs', sbsResetOptions());
         settings.saveUserSettings();
         sendSafetyState(ws);
         dialogs.sbsJ36IpmResetProgressActive = false;
@@ -409,11 +393,7 @@ function handleSbsResetNo(ws) {
 
 function handleSbsResetYes(ws) {
     dialogs.sbsResetConfirmActive = false;
-    const defaults = getSafetyResetDefaults();
-    settings.currentSettings.sbsMode = defaults.sbsMode;
-    settings.currentSettings.sbsDistance = defaults.sbsDistance;
-    settings.currentSettings.sbsBuzzerVolume = defaults.sbsBuzzerVolume;
-    settings.currentSettings.scbsMode = defaults.scbsMode;
+    settings.resetGroup('sbs', sbsResetOptions());
     settings.saveUserSettings();
     sendSafetyState(ws);
     returnToPreviousContext(ws);
@@ -431,10 +411,7 @@ function handleFowResetNo(ws) {
 
 function handleFowResetYes(ws) {
     dialogs.fowResetConfirmActive = false;
-    const defaults = getSafetyResetDefaults();
-    settings.currentSettings.fowMode = defaults.fowMode;
-    settings.currentSettings.fowDistance = defaults.fowDistance;
-    settings.currentSettings.fowBuzzerVolume = defaults.fowBuzzerVolume;
+    settings.resetGroup('fow');
     settings.saveUserSettings();
     sendSafetyState(ws);
     returnToPreviousContext(ws);
@@ -452,10 +429,8 @@ function handleLdwsResetNo(ws) {
 
 function handleLdwsResetYes(ws) {
     dialogs.ldwsResetConfirmActive = false;
-    settings.currentSettings.ldwsTiming = 'LDWS_Timing_Online';
-    settings.currentSettings.ldwsWarning = 'LDWS_Warning_Rare';
-    settings.currentSettings.ldwsSound = 'LDWS_Sound_Buzzer';
-    settings.currentSettings.ldwsSoundVolume = 'LDWS_Vol_High';
+    // The firmware answers the LDWS and the LAS reset with the same call (ResetLDWS).
+    settings.resetGroup('ldws');
     settings.saveUserSettings();
     sendSafetyState(ws);
     returnToPreviousContext(ws);
@@ -477,12 +452,7 @@ function handleLasResetYes(ws) {
     sendContextChange(ws, 'vehsettings', 'LASResetProgress', undefined, undefined, true);
 
     setTimeout(function () {
-        settings.currentSettings.lasIntervention = 'LAS_Intervention_On';
-        settings.currentSettings.ldwsTiming = 'LDWS_Timing_Online';
-        settings.currentSettings.ldwsWarning = 'LDWS_Warning_Ofen';
-        settings.currentSettings.lasAlert = 'LAS_Alert_On';
-        settings.currentSettings.ldwsSound = 'LDWS_Sound_Vibration';
-        settings.currentSettings.ldwsSoundVolume = 'LDWS_Vol_Low';
+        settings.resetGroup('ldws');
         settings.saveUserSettings();
         sendSafetyState(ws);
         dialogs.lasResetProgressActive = false;
@@ -514,29 +484,12 @@ function handleSliResetYes(ws) {
     sendContextChange(ws, 'vehsettings', 'SLIResetProgress', undefined, undefined, true);
 
     setTimeout(function () {
-        settings.currentSettings.speedLimitCaution = 'SLC_Off';
-        settings.currentSettings.cautionSpeed = 'SLCS_0';
-        settings.currentSettings.speedLimitHud = 'SLS_HUD_On';
-        settings.currentSettings.speedLimitCenter = 'SLS_Center_On';
+        settings.resetGroup('sli');
         settings.saveUserSettings();
         sendSafetyState(ws);
         dialogs.sliResetProgressActive = false;
         returnToPreviousContext(ws);
     }, 800);
-}
-
-function getHudResetDefaults() {
-    return {
-        hudHeight: 0,
-        hudBrightnessControl: 1,
-        hudBrightness: 0,
-        hudCalibration: 0,
-        hudRotation: 0,
-        hudNavigation: 2,
-        hudDisplay: 1,
-        hudStreetInformation: 'Street_Always',
-        hudNavigationScreen: 'Navigation_Maneuver'
-    };
 }
 
 function handleGoHudReset(ws) {
@@ -554,10 +507,7 @@ function handleHudResetYes(ws) {
     dialogs.hudResetProgressActive = true;
     sendContextChange(ws, 'vehsettings', 'HUDProgress', undefined, undefined, true);
 
-    const defaults = getHudResetDefaults();
-    Object.keys(defaults).forEach(function (name) {
-        settings.currentSettings[name] = defaults[name];
-    });
+    settings.resetGroup('hud');
     settings.saveUserSettings();
     sendHudState(ws);
 
@@ -577,9 +527,7 @@ function handleDisplayInfoResetNo(ws) {
 
 function handleDisplayInfoResetYes(ws) {
     dialogs.hudDisplayInfoResetConfirmActive = false;
-    settings.currentSettings.hudNavigation = 2;
-    settings.currentSettings.hudStreetInformation = 'Street_Always';
-    settings.currentSettings.hudNavigationScreen = 'Navigation_Maneuver';
+    settings.resetGroup('hudDisplayInfo');
     settings.saveUserSettings();
     sendHudState(ws);
     returnToPreviousContext(ws);
@@ -961,12 +909,7 @@ function handleDoorLockResetYes(ws) {
     dialogs.doorLockResetProgressActive = true;
     sendContextChange(ws, 'vehsettings', 'DoorLockResetProgress', undefined, undefined, true);
 
-    settings.currentSettings.doorLockAT6Mode = 'AT6_Off';
-    settings.currentSettings.keylessLockBeepVol = 'KBV_Middle';
-    settings.currentSettings.doorRelockTimer = 'Door_Relock_60_Sec';
-    settings.currentSettings.unlockMode = 'Unlock_DriverSeat';
-    settings.currentSettings.walkAwayLock = 'WalkAwayLock_Off';
-    settings.currentSettings.handsFreeLiftgate = 'HandsFreeLiftgate_Off';
+    settings.resetGroup('doorLock');
     settings.saveUserSettings();
     sendDoorLockState(ws);
 
@@ -1028,8 +971,7 @@ function handleTurnResetYes(ws) {
     dialogs.turnResetProgressActive = true;
     sendContextChange(ws, 'vehsettings', 'TurnProgress', undefined, undefined, true);
 
-    settings.currentSettings.threeFlashTurnSignal = 'Three_Flash_Off';
-    settings.currentSettings.turnSignalIndicatorVolume = 'Turn_Volume_Small';
+    settings.resetGroup('turn');
     settings.saveUserSettings();
     sendTurnSettingsState(ws);
 
@@ -1138,17 +1080,7 @@ function handleLightingResetYes(ws) {
     dialogs.lightingResetProgressActive = true;
     sendContextChange(ws, 'vehsettings', 'LightingResetProgress', undefined, undefined, true);
 
-    settings.currentSettings.lightingInteriorBrightness = 'ILB_Medium';
-    settings.currentSettings.lightingInteriorTimeoutDoorOpen = 'ILTDO_10_Min';
-    settings.currentSettings.lightingInteriorTimeoutDoorClosed = 'ILTDC_7_5_Sec';
-    settings.currentSettings.lightingHighBeamControl = 'HBC_Off';
-    settings.currentSettings.lightingAfs = 'AFS_Off';
-    settings.currentSettings.lightingHeadlightOnWarning = 'HOW_Off';
-    settings.currentSettings.lightingHeadlightOffTimer = 'HOT_OFF';
-    settings.currentSettings.lightingComingHome = 'CHL_OFF';
-    settings.currentSettings.lightingLeavingHome = 'LHL_Off';
-    settings.currentSettings.lightingDaytimeRunningLights = 'DRL_Off';
-    settings.currentSettings.lightingAutoHeadlightSensitivity = 'AHS_Standard';
+    settings.resetGroup('lighting');
     settings.saveUserSettings();
     sendLightingState(ws);
 

@@ -3,7 +3,7 @@
 /node_modules/
 
 # User-editable runtime state.
-/server/data/user-settings.json
+/server/data/*.json
 
 # Keep the dependency lock file package-manager generated.
 /package-lock.json
