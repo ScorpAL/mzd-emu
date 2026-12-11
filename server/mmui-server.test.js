@@ -316,6 +316,25 @@ describe('mmui-server', { timeout: 10000 }, () => {
             assert.equal(mediaInputs.getState().auxPlugged, true, 'a non-boolean is ignored');
         });
 
+        it('the control socket reports the CD drive and sets the disc wanted', async (t) => {
+            const isDrive = (m) => m.type === 'discDrive';
+            const panel = await connect(t, mmui.ports.control);
+            const first = await panel.next(isDrive);
+            assert.equal(first.state.fitted, true);
+            assert.deepEqual(first.state.choices, ['none', 'audioCd']);
+            assert.equal(first.state.target, 'none');
+
+            panel.send({ type: 'setDisc', value: 'audioCd' });
+            await panel.next((m) => isDrive(m) && m.state.target === 'audioCd');
+            panel.send({ type: 'setDisc', value: 'dvd' });
+            panel.send({ type: 'setDisc', value: 42 });
+            panel.send({ type: 'setTemperature', value: 62 });
+            await panel.next(isTemperature(62));
+            const wishes = panel.received.filter(isDrive).map((m) => m.state.target);
+            assert.ok(wishes.every((target) => ['none', 'audioCd'].includes(target)));
+            assert.equal(wishes[wishes.length - 1], 'audioCd', 'a wrong value is ignored');
+        });
+
         it('the control socket ignores messages it does not know', async (t) => {
             const panel = await connect(t, mmui.ports.control);
             await panel.next(isTemperature());

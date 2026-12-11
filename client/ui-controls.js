@@ -73,6 +73,74 @@
         return row;
     }
 
+    // The CD drive: what disc is in it. The user's choice is the disc wanted; the line under it says what the
+    // unit does about it (the cycles take seconds, like the real unit). The server holds the state (the
+    // message "discDrive"); a click only asks the server to change it.
+    var DRIVE_STATUS = {
+        NoStatus: 'starting',
+        EjectingDisc: 'ejecting the disc',
+        DiscEjected: 'no disc',
+        LoadingDisc: 'loading the disc',
+        ReadingDisc: 'reading the disc',
+        Standby: 'ready',
+        Playing: 'playing',
+        Paused: 'paused',
+        Rewind: 'playing',
+        FastForward: 'playing',
+        TrackChanged: 'playing',
+        FolderChanged: 'playing',
+        Scanning: 'playing'
+    };
+    var DISC_LABEL = { none: 'No disc', audioCd: 'Audio CD' };
+
+    function buildDiscDrive() {
+        var box = el('div', 'margin-top:14px;');
+        box.appendChild(el('div', '', 'CD drive'));
+        ui.drive = {
+            box: box,
+            radios: {},
+            line: el('div', 'margin-top:4px;font-size:12px;color:#666;', '')
+        };
+        ['none', 'audioCd'].forEach(function (choice) {
+            var row = el('label', 'display:block;margin-top:6px;font-size:13px;cursor:default;');
+            var radio = el('input', 'margin:0 6px 0 0;vertical-align:middle;');
+            radio.type = 'radio';
+            radio.name = 'disc';
+            radio.value = choice;
+            radio.disabled = true;
+            radio.addEventListener('change', function () {
+                if (radio.checked && socket && socket.readyState === 1) {
+                    socket.send(JSON.stringify({ type: 'setDisc', value: choice }));
+                }
+            });
+            row.appendChild(radio);
+            row.appendChild(document.createTextNode(DISC_LABEL[choice]));
+            box.appendChild(row);
+            ui.drive.radios[choice] = radio;
+        });
+        box.appendChild(ui.drive.line);
+        return box;
+    }
+
+    function renderDiscDrive(state) {
+        Object.keys(ui.drive.radios).forEach(function (choice) {
+            var radio = ui.drive.radios[choice];
+            radio.checked = state.target === choice;
+            radio.disabled = !state.fitted;
+        });
+        if (!state.fitted) {
+            ui.drive.line.textContent = 'No CD drive in this vehicle profile';
+        } else if (state.target !== state.disc) {
+            ui.drive.line.textContent =
+                'Drive: ' +
+                (DRIVE_STATUS[state.operationStatus] || '') +
+                '; changing to ' +
+                DISC_LABEL[state.target].toLowerCase();
+        } else {
+            ui.drive.line.textContent = 'Drive: ' + (DRIVE_STATUS[state.operationStatus] || '');
+        }
+    }
+
     // A 0 to max slider of the phone's status bar icons; the server holds the value.
     function buildLevelSlider(key, messageType, label, max) {
         var row = el('div', 'margin-top:8px;font-size:13px;');
@@ -139,6 +207,7 @@
         panel.appendChild(buildLevelSlider('phoneBattery', 'setPhoneBattery', 'Phone battery', 4));
         panel.appendChild(buildInputSwitch('phoneCharging', 'setPhoneCharging', 'Phone charging'));
         panel.appendChild(buildInputSwitch('auxPlugged', 'setAuxPlugged', 'AUX plugged in'));
+        panel.appendChild(buildDiscDrive());
         panel.appendChild(buildOutsideSwitch());
         ui.link = el('div', 'margin-top:14px;font-size:12px;color:#999;', 'Connecting…');
         panel.appendChild(ui.link);
@@ -216,6 +285,8 @@
             if (message.type === 'temperature') {
                 state = message.state;
                 render();
+            } else if (message.type === 'discDrive') {
+                renderDiscDrive(message.state);
             } else if (message.type === 'mediaInputs') {
                 Object.keys(ui.inputs).forEach(function (key) {
                     ui.inputs[key].checked = message.state[key];

@@ -2,10 +2,30 @@ const WebSocketServer = require('ws').Server;
 const logger = require('../logger');
 const temperatureService = require('./services/temperatureService');
 const mediaInputs = require('./services/mediaInputs');
+const discDrive = require('./services/discDrive');
 
 // WebSocket endpoint for the emulator's own controls (the panel next to the GUI in the browser).
 // It is deliberately separate from the guiifm socket: the GUI from jci/ must only see what the
 // head unit would send, while these controls only exist in the emulator.
+// What the panel shows of the CD drive: the disc the user wants and the state of the unit. The
+// track and the time are not sent (the GUI shows them).
+function discDriveMessage() {
+    const state = discDrive.getState();
+    return {
+        type: 'discDrive',
+        state: {
+            fitted: state.fitted,
+            choices: ['none', 'audioCd'],
+            disc: state.disc,
+            target: state.target,
+            ready: state.ready,
+            operationStatus: state.operationStatus,
+            operationError: state.operationError,
+            discType: state.discType
+        }
+    };
+}
+
 function createControlServer(port) {
     const server = new WebSocketServer({ port: port });
 
@@ -18,9 +38,18 @@ function createControlServer(port) {
             ws.send(JSON.stringify({ type: 'mediaInputs', state: state }));
         sendInputs(mediaInputs.getState());
         const unsubscribeInputs = mediaInputs.onChange(sendInputs);
+        // The CD drive: the disc wanted and what the unit does about it.
+        const sendDrive = () => ws.send(JSON.stringify(discDriveMessage()));
+        sendDrive();
+        const unsubscribeDrive = discDrive.onChange((event) => {
+            if (event.type === 'status' || event.type === 'wish') {
+                sendDrive();
+            }
+        });
         ws.on('close', () => {
             unsubscribe();
             unsubscribeInputs();
+            unsubscribeDrive();
         });
         ws.on('error', (error) => logger.error('control', 'WebSocket error: %s', error.message));
         ws.on('message', (raw) => {
@@ -42,6 +71,10 @@ function createControlServer(port) {
                 mediaInputs.setPhoneBattery(data.value);
             } else if (data && data.type === 'setAuxPlugged') {
                 mediaInputs.setAuxPlugged(data.value);
+            } else if (data && data.type === 'setDisc') {
+                // A value the drive does not know, or a vehicle without the unit, changes nothing.
+                discDrive.setDisc(data.value);
+                sendDrive();
             }
         });
     });
