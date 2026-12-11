@@ -5,16 +5,48 @@
 // Each reply lists the keys the GUI reads and where (paths relative to jci/gui/apps).
 //
 // A request that has no method here gets the error reply of appsdkServer.js. That is what the
-// GUI of the applications that are not emulated gets: cd (GetFolderContents_Req), sxms (weather,
+// GUI of the applications that are not emulated gets: sxms (weather,
 // SiriusXM) and msg.GetMessageList (the email and SMS applications), and fav.GetFavoriteContactDetail,
 // whose callback ends its loading spinner on an error.
+
+const discDrive = require('../mmui/services/discDrive');
 
 // The handle of a "connection" of the msg service. The GUI only needs a value that is not 0
 // (system/js/systemApp.js:2286-2296, syssettings/js/syssettingsApp.js:4469); the number is the
 // emulator's choice (EC 34).
 const MSG_CONNECTION = 1;
 
+// The item type of a track in the list of the CD (cd/js/cdApp.js:1572, case 84: a music file; 70 is a folder).
+const CD_TRACK_ITEM = 84;
+
 module.exports = {
+    // The disc unit (cd/js/cdApp.js: _getTrackListCallbackFn at 1515 and _addItemsToList at 1555). The
+    // list of an audio disc is flat: `Track n` for each track (the GUI shows its own "Track n" text for
+    // an audio CD, the name only has to be not empty). Items are counted from 0; the request asks for a
+    // chunk (index, itemsCount). No disc is an error reply: the GUI logs it and shows an empty list.
+    cd: {
+        GetFolderContents_Req: (params) => {
+            const total = discDrive.getState().trackCount;
+            if (!discDrive.hasDisc() || total === 0) {
+                throw new Error('no disc');
+            }
+            const start = Math.max(0, Number(params && params.index) || 0);
+            const count = Math.max(0, Number(params && params.itemsCount) || 0);
+            const items = [];
+            for (let index = start; index < Math.min(total, start + count); index += 1) {
+                items.push({
+                    item_Index: index,
+                    item_Type: CD_TRACK_ITEM,
+                    item_Name: `Track ${index + 1}`
+                });
+            }
+            return {
+                itemList: { item_List: items },
+                listSize: items.length,
+                totalItemsInFolder: total
+            };
+        }
+    },
     // The message service (notifications, preset replies of SMS and email)
     msg: {
         // systemApp.js:2286-2296 and syssettingsApp.js:4467-4472: status 100 is success, connection is the handle

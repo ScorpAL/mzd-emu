@@ -14,6 +14,7 @@ const ecoenergyApp = require('./uia/ecoenergyApp');
 const stitcherApp = require('./uia/stitcherApp');
 const fmradioApp = require('./uia/fmradioApp');
 const amradioApp = require('./uia/amradioApp');
+const cdApp = require('./uia/cdApp');
 const auxinApp = require('./uia/auxinApp');
 const routing = require('./routing');
 const audioSourceManager = require('./services/audioSourceManager');
@@ -35,6 +36,7 @@ const applications = [
     vehsettingsApp,
     fmradioApp,
     amradioApp,
+    cdApp,
     auxinApp
 ];
 
