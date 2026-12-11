@@ -14,6 +14,9 @@ const { useCleanState } = require('../testing/state');
 const list = (changes = {}) =>
     radioPlugin.FmStationList({ genre: 'ALL', region: 'Other', index: 0, limit: 20, ...changes });
 
+// The reply of dbapi_radio_ReturnError for -10000 (21-fm-dbapi-errors.md).
+const INVALID = { eCode: -10000, eStr: 'An invalid parameter is passed to the function!' };
+
 describe('the radio DBAPI plugin', () => {
     useCleanState();
     // The tuner starts from the registry defaults, whatever user-settings.json holds.
@@ -68,15 +71,15 @@ describe('the radio DBAPI plugin', () => {
             const none = list({ genre: 'Weather' });
             assertDbapiReply('radio', 'FmStationList', none);
             assert.deepEqual(none, {
-                eCode: 1,
-                eStr: 'There are no FM stations stored in the DB.'
+                eCode: -9998,
+                eStr: 'The operation cannot be performed!'
             });
             const past = list({ index: 24 });
             assertDbapiReply('radio', 'FmStationList', past);
-            assert.equal(
-                past.eStr,
-                'Parameter index is bigger than the total count of stations in the DB.'
-            );
+            assert.deepEqual(past, INVALID);
+            // The plugin tests index >= count, so the index right after the last station fails too.
+            assert.deepEqual(list({ index: 23 }).eCode, 0);
+            assert.deepEqual(list({ index: 24 }), INVALID);
         });
 
         it('refuses a request without its mandatory parameters, as the plugin does', () => {
@@ -115,7 +118,7 @@ describe('the radio DBAPI plugin', () => {
             for (const [params, eStr] of cases) {
                 const reply = radioPlugin.FmStationList(params);
                 assertDbapiReply('radio', 'FmStationList', reply);
-                assert.deepEqual(reply, { eCode: 1, eStr });
+                assert.deepEqual(reply, INVALID, eStr);
             }
         });
     });
@@ -149,10 +152,7 @@ describe('the radio DBAPI plugin', () => {
         it('needs the region', () => {
             const reply = radioPlugin.FmNowPlayingMetadata({});
             assertDbapiReply('radio', 'FmNowPlayingMetadata', reply);
-            assert.deepEqual(reply, {
-                eCode: 1,
-                eStr: 'No mandatory parameter region in method call.'
-            });
+            assert.deepEqual(reply, INVALID);
         });
     });
 
@@ -218,10 +218,7 @@ describe('the radio DBAPI plugin', () => {
             const reply = radioPlugin.AmNowPlayingMetadata({ region: 'Other' });
             assertDbapiReply('radio', 'AmNowPlayingMetadata', reply);
             assert.equal(reply.eCode, 0);
-            assert.deepEqual(radioPlugin.AmNowPlayingMetadata({}), {
-                eCode: 1,
-                eStr: 'No mandatory parameter region in method call.'
-            });
+            assert.deepEqual(radioPlugin.AmNowPlayingMetadata({}), INVALID);
         });
     });
 });

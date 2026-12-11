@@ -5,13 +5,20 @@ const tuner = require('../mmui/services/tuner');
 // the ones the GUI reads (server/testing/guiContract.js, CONTRACT.dbapi); eCode and eStr are in every
 // reply of the real plugin, the GUI reads eCode only.
 //
-// The texts of the errors are the ones of the plugin's strings. Its error codes are not known, so
-// every error is eCode 1 (emulator choice, EC 8); a success is eCode 0 with an empty eStr (EC 8).
+// Errors are the codes of dbapi_radio_ReturnError (libdbapiradio.so; decoded in
+// fw-74.00.324A/analysis/21-fm-dbapi-errors.md): the code goes to eCode and its own text to eStr,
+// and the reply has nothing else. A success is eCode 0 with an empty eStr.
 
 const OK = { eCode: 0, eStr: '' };
 
-function failure(eStr) {
-    return { eCode: 1, eStr };
+// The code table of dbapi_radio_ReturnError (the ones the emulated methods return).
+const ERRORS = {
+    INVALID_PARAMETER: { eCode: -10000, eStr: 'An invalid parameter is passed to the function!' },
+    CANNOT_BE_PERFORMED: { eCode: -9998, eStr: 'The operation cannot be performed!' }
+};
+
+function failure(error) {
+    return { ...error };
 }
 
 // The plugin refuses a request without its mandatory parameters ("No mandatory parameter region in
@@ -45,14 +52,16 @@ function fmStationList(params) {
         ['limit', 'count']
     ]);
     if (problem) {
-        return failure(problem);
+        return failure(ERRORS.INVALID_PARAMETER);
     }
     const all = tuner.stations().filter((s) => params.genre === 'ALL' || s.genre === params.genre);
     if (all.length === 0) {
-        return failure('There are no FM stations stored in the DB.');
+        // "There are no FM stations stored in the DB." is the log line of the plugin.
+        return failure(ERRORS.CANNOT_BE_PERFORMED);
     }
     if (params.index >= all.length) {
-        return failure('Parameter index is bigger than the total count of stations in the DB.');
+        // The plugin tests index >= count (its log line says "bigger").
+        return failure(ERRORS.INVALID_PARAMETER);
     }
     const page = all.slice(params.index, params.index + params.limit);
     return {
@@ -73,7 +82,7 @@ function fmStationList(params) {
 function fmNowPlayingMetadata(params) {
     const problem = problemWith(params, [['region', 'string']]);
     if (problem) {
-        return failure(problem);
+        return failure(ERRORS.INVALID_PARAMETER);
     }
     const station = tuner.currentStation();
     return {
@@ -89,12 +98,6 @@ function fmNowPlayingMetadata(params) {
     };
 }
 
-// The error codes of the plugin (dbapi_radio_ReturnError in libdbapiradio.so): the code goes to
-// eCode and its text to eStr. The AM replies use them (the FM replies above keep EC 8).
-const ERRORS = {
-    CANNOT_BE_PERFORMED: { eCode: -9998, eStr: 'The operation cannot be performed!' }
-};
-
 // AmAutoMemoryList {}: the stations of the AM Auto Memory (jci/radio database, table AutoM), by
 // frequency, all at once. With no stations (the list was never updated) the plugin answers with the
 // error -9998 ("There are no stations in the %s." is only its log line). The European AM stations
@@ -102,7 +105,7 @@ const ERRORS = {
 function amAutoMemoryList() {
     const list = tuner.getState().autoMemory.list;
     if (list.length === 0) {
-        return { ...ERRORS.CANNOT_BE_PERFORMED };
+        return failure(ERRORS.CANNOT_BE_PERFORMED);
     }
     return {
         ...OK,
@@ -120,7 +123,7 @@ function amAutoMemoryList() {
 function amNowPlayingMetadata(params) {
     const problem = problemWith(params, [['region', 'string']]);
     if (problem) {
-        return failure(problem);
+        return failure(ERRORS.INVALID_PARAMETER);
     }
     return {
         ...OK,
