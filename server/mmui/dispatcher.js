@@ -16,6 +16,7 @@ const fmradioApp = require('./uia/fmradioApp');
 const amradioApp = require('./uia/amradioApp');
 const cdApp = require('./uia/cdApp');
 const auxinApp = require('./uia/auxinApp');
+const usbaudioApp = require('./uia/usbaudioApp');
 const routing = require('./routing');
 const audioSourceManager = require('./services/audioSourceManager');
 
@@ -37,24 +38,41 @@ const applications = [
     fmradioApp,
     amradioApp,
     cdApp,
-    auxinApp
+    auxinApp,
+    usbaudioApp
 ];
 
 // One decision table per application: { uiaId: { eventId: handler } }. Two applications may
 // own the same event id (the FM and AM radio both have SelectSeekNext); the same id twice in one
 // application is a mistake. The Global.* events belong to the common library
 // (libjciuiacommon.so routes them to the applications), so they all go into the `common` table
-// whichever module implements them.
+// whichever module implements them. The player buttons (Global.Pause, Global.Next ...) are shared by
+// the sources: the firmware routes them to the focused source, and the emulator calls the handler of
+// every source that lists the event in `sharedEvents`; each handler acts only while its source plays.
+// Any other event owned twice is a mistake.
 function buildEventTables(modules) {
     const tables = {};
+    const shared = new Set();
     modules.forEach((module) => {
         Object.keys(module.events).forEach((eventId) => {
             const uiaId = eventId.startsWith('Global.') ? 'common' : module.uiaId;
             const table = (tables[uiaId] = tables[uiaId] || {});
-            if (Object.prototype.hasOwnProperty.call(table, eventId)) {
+            const isShared = (module.sharedEvents || []).includes(eventId);
+            if (!Object.prototype.hasOwnProperty.call(table, eventId)) {
+                table[eventId] = module.events[eventId];
+                if (isShared) {
+                    shared.add(`${uiaId}/${eventId}`);
+                }
+            } else if (isShared && shared.has(`${uiaId}/${eventId}`)) {
+                const earlier = table[eventId];
+                const handler = module.events[eventId];
+                table[eventId] = (...args) => {
+                    earlier(...args);
+                    handler(...args);
+                };
+            } else {
                 throw new Error(`Event handled twice by ${uiaId}: ${eventId}`);
             }
-            table[eventId] = module.events[eventId];
         });
     });
     return tables;

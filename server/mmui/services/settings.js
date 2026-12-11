@@ -147,7 +147,8 @@ function saveUserSettings() {
         amFreq: settings.currentSettings.amFreq,
         radioBand: settings.currentSettings.radioBand,
         amAutoMemory: settings.currentSettings.amAutoMemory,
-        cdDisc: settings.currentSettings.cdDisc
+        cdDisc: settings.currentSettings.cdDisc,
+        usbSockets: settings.currentSettings.usbSockets
     };
     try {
         const previousSettings = loadUserSettings();
@@ -415,7 +416,13 @@ const DEFAULT_SETTINGS = {
 
     // The disc the user wants in the CD drive: 'none' or 'audioCd' (services/discDrive.js, EC 49). The
     // real unit keeps the disc over a restart of the car; the key is the emulator's own.
-    cdDisc: 'none'
+    cdDisc: 'none',
+
+    // Whether the fixed stick of each USB socket is plugged in (services/usbPorts.js, EC 64). The real
+    // stick stays in the socket over a restart of the car; the key is the emulator's own. Replaced as a
+    // whole, never changed in place. An older file held the name of the stick (or null): any truthy
+    // value reads as plugged.
+    usbSockets: { A: false, B: false }
 };
 
 // Tracks which language the GUI currently believes is active (as a "LANGS_XX_..." ID,

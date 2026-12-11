@@ -190,6 +190,31 @@ first, then the files; the Now Playing screen shows the title, artist, album and
 fixture (the real unit reads the tags, so there are no audio files and no tag parser; a file with no title shows its
 file name). Repeat and shuffle take the folder values. The DVD and the error dialogs are not emulated.
 
+## USB audio
+
+The car has two USB sockets that carry audio (USB A and USB B in the Entertainment list). Each holds one fixed
+fake stick: USB A the big "STICK A" (62 playable files in folders, one FLAC that cannot be played, enough songs for
+several pages of a list, two playlists, two albums with the same name by different artists) and USB B the small
+"STICK B" (4 files, one playlist). "USB sockets" in the Emulator controls only plugs a stick in or pulls it out (the
+choice is kept in `server/data/user-settings.json`). The sticks are volumes of kind `usb` in
+[`server/fixtures/media-library.json`](server/fixtures/media-library.json). A socket's Entertainment item is greyed while the
+socket is empty and shows the device's name while a stick is in it. Clicking it plays the stick from its first file
+(or where it was left) and opens the Now Playing screen with the title, artist, album, genre, cover, the running time,
+play and pause, next and previous, the scrubber, repeat (none, all, one) and shuffle. A track ends into the next
+one and the end of the list stops the player. Pulling the stick that plays shows the "disconnected" notification and
+the source before it takes over. The real unit reads the tags in the RACE scanner, so there are no audio files and
+no tag parser.
+
+The lists work as on the car once the stick is indexed (the rows of the root menu are grey for a moment): Playlist,
+Artist, Album, Song, Genre and Folder, with the "All ..." rows, the letter strip, pages of 20 to 30 rows and the left
+button going one level up. The GUI asks the lists itself from the APPSDK service `usbms`
+([`server/mmui/services/usbBrowse.js`](server/mmui/services/usbBrowse.js) builds them from the fixture: names sort
+with `Intl.Collator`, an empty name or one starting with "Unknown" sorts last, the songs of an album go by their
+`trackNumber`, a folder lists its folders first and then its files, a file that cannot be played is greyed). Playing
+a song from a list makes that list the playing list (the song list button of Now Playing returns to it on the row
+of the track). The voice requests (Play...), More Like This, winding a track, the error screens and the Apple devices
+are not emulated.
+
 ## `server/` structure
 
 - `mmui-server.js` is the native MMUI/UIA transport entry point.

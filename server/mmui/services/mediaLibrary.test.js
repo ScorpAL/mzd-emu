@@ -61,6 +61,92 @@ describe('mediaLibrary (fixtures/media-library.json)', () => {
         assert.equal(file.tags.artist, 'Fäke Ärtist');
     });
 
+    describe('the USB sticks', () => {
+        it('are volumes of kind usb with a fake device name and the type UMASS', () => {
+            assert.deepEqual(mediaLibrary.volumeNames('usb'), ['usbStickA', 'usbStickB']);
+            assert.deepEqual(mediaLibrary.volumeNames('dataCd'), ['dataCd']);
+            for (const name of mediaLibrary.volumeNames('usb')) {
+                const volume = mediaLibrary.getVolume(name);
+                assert.match(volume.deviceName, /^STICK [AB]$/);
+                assert.equal(volume.deviceType, 'UMASS');
+            }
+        });
+
+        it('keep the order of the fixture as the playing list, without the files that cannot be played', () => {
+            const all = mediaLibrary.getVolume('usbStickA').files.map((f) => f.name);
+            assert.equal(all[0], '01 Fake Opening.mp3');
+            assert.ok(all.includes('Fake Lossless.flac'));
+            const playing = mediaLibrary.playlistOf('usbStickA').map((f) => f.name);
+            assert.equal(playing.includes('Fake Lossless.flac'), false);
+            assert.equal(playing.length, all.length - 1);
+            assert.deepEqual(
+                mediaLibrary
+                    .playlistOf('usbStickA')
+                    .slice(0, 12)
+                    .map((f) => f.format),
+                ['mp3', 'mp3', 'mp3', 'mp3', 'mp3', 'wma', 'mp3', 'wav', 'ogg', 'aac', 'mp3', 'mp3']
+            );
+        });
+
+        it('keep the track number of a song outside its tags, and 0 when it has none', () => {
+            const files = mediaLibrary.getVolume('usbStickA').files;
+            assert.equal(files.find((f) => f.name === '02 Fake Ballad.mp3').trackNumber, 2);
+            assert.equal(files.find((f) => f.name === 'no tags.mp3').trackNumber, 0);
+            assert.deepEqual(Object.keys(files[0].tags).sort(), [
+                'album',
+                'artist',
+                'genre',
+                'title'
+            ]);
+        });
+
+        it('hold the playlists of a stick as files of the stick, in order', () => {
+            const [favorites, long] = mediaLibrary.getVolume('usbStickA').playlists;
+            assert.equal(favorites.name, 'Fake Favorites.m3u');
+            assert.equal(favorites.files[0].name, '01 Fake Opening.mp3');
+            assert.equal(long.files.length, 25);
+            assert.deepEqual(mediaLibrary.getVolume('usbStickB').playlists.length, 1);
+            assert.deepEqual(mediaLibrary.getVolume('dataCd').playlists, []);
+        });
+
+        it('give the big stick more songs than a page of a list holds and the small one few', () => {
+            assert.ok(mediaLibrary.playlistOf('usbStickA').length > 45);
+            assert.equal(mediaLibrary.playlistOf('usbStickB').length, 4);
+        });
+
+        it('pass an empty title on as it is (a data disc shows the file name)', () => {
+            const stick = mediaLibrary
+                .getVolume('usbStickA')
+                .files.find((f) => f.name === 'no tags.mp3');
+            assert.deepEqual(stick.tags, { title: '', artist: '', album: '', genre: '' });
+            assert.equal(
+                mediaLibrary.getVolume('dataCd').files.find((f) => f.name === 'no tags.mp3').tags
+                    .title,
+                'no tags'
+            );
+        });
+
+        it('know which formats the scanner plays', () => {
+            assert.deepEqual(mediaLibrary.PLAYABLE_FORMATS, [
+                'mp3',
+                'wma',
+                'wav',
+                'aac',
+                'm4a',
+                'mp4',
+                'ogg',
+                'oga'
+            ]);
+            const flac = mediaLibrary.getVolume('usbStickA').files.find((f) => f.format === 'flac');
+            assert.equal(flac.playable, false);
+        });
+
+        it('give a file without a cover no art', () => {
+            const aac = mediaLibrary.getVolume('usbStickA').files.find((f) => f.format === 'aac');
+            assert.equal(aac.art, null);
+        });
+    });
+
     it('refuses a volume that the fixture does not have', () => {
         assert.throws(() => mediaLibrary.getVolume('nope'), /no volume/);
     });

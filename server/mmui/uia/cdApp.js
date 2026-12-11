@@ -364,6 +364,8 @@ const events = {
 module.exports = {
     uiaId: UIA_ID,
     events: events,
+    // The player buttons that every source answers while it plays (dispatcher.js).
+    sharedEvents: ['Global.Pause', 'Global.Resume', 'Global.Next', 'Global.Previous'],
     register: register,
     sendState: sendState,
     open: open,

@@ -117,7 +117,9 @@ describe('routing table', () => {
         const sources = {
             SelectRadioFM: 'fmradio',
             SelectRadioAM: 'amradio',
-            SelectAuxIn: 'auxin'
+            SelectAuxIn: 'auxin',
+            SelectUSBA: 'usba',
+            SelectUSBB: 'usbb'
         };
         for (const [eventId, source] of Object.entries(sources)) {
             assert.ok(CONTRACT.apps.system.events.includes(eventId), eventId);
@@ -127,7 +129,7 @@ describe('routing table', () => {
     });
 
     it('every activate row hands its source to the audio source manager', (t) => {
-        assert.ok(rowsOf('activate').length >= 3);
+        assert.ok(rowsOf('activate').length >= 5);
         for (const { sender, eventId, row } of rowsOf('activate')) {
             const activate = t.mock.method(audioSourceManager, 'activate', () => true);
             const ws = createMockWs();

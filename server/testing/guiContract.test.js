@@ -78,6 +78,16 @@ describe('GUI contract helper', () => {
         assert.match(problems[0], /operationMode is 0, not one of NORMAL_MODE/);
     });
 
+    it('accepts a key that the row lists as optional, with or without it, and still refuses others', () => {
+        const ws = createMockWs();
+        const base = { status: 'Connected', usb: 'A', name: 'n', deviceId: 1, type: 'UMASS' };
+        sendMsg(ws, 'usbaudio', 'TimedSbn_ConnectionStatus', base);
+        sendMsg(ws, 'usbaudio', 'TimedSbn_ConnectionStatus', { ...base, reason: 'User' });
+        assertSendMatches(ws.messages);
+        sendMsg(ws, 'usbaudio', 'TimedSbn_ConnectionStatus', { ...base, other: 1 });
+        assert.match(problemsOf(ws.messages).join('\n'), /payload\.other is not read/);
+    });
+
     it('lets a context change to Idle pass: the GUI ignores it', () => {
         const ws = createMockWs();
         ws.send(JSON.stringify({ msgType: 'ctxtChg', uiaId: 'fmradio', ctxtId: 'Idle' }));

@@ -14,12 +14,14 @@ const statusMenu = require('./statusMenu');
 // (UIA_SYSTEM_VBS_AM_GetLastMode / SetLastMode). They are kept in the user settings
 // (settings.currentSettings.lastAudioSources, EC 33), so the next start resumes the same source.
 //
-// The sources are the applications fmradio, amradio, cd, auxin and btaudio. Each application
+// The sources are the applications fmradio, amradio, cd, auxin, btaudio and the two USB sockets usba
+// and usbb (the firmware's names: "setLastModeStack usba, ..."; both are served by the usbaudio
+// application). Each application
 // registers itself with register(); until it does, its source cannot be opened (statusMenu.js
 // keeps its item Unavailable, and the Entertainment list click answers with the "source not
 // available" notification).
 
-const SOURCES = ['fmradio', 'amradio', 'cd', 'auxin', 'btaudio'];
+const SOURCES = ['fmradio', 'amradio', 'cd', 'auxin', 'btaudio', 'usba', 'usbb'];
 
 // The id the GUI uses for the source (audioSourceId in the Entertainment list of systemApp.js).
 const GUI_SOURCE_IDS = {
@@ -27,14 +29,16 @@ const GUI_SOURCE_IDS = {
     amradio: 'AMRadio',
     cd: 'CD',
     auxin: 'AuxIn',
-    btaudio: 'BTAudio'
+    btaudio: 'BTAudio',
+    usba: 'USB_A',
+    usbb: 'USB_B'
 };
 
 // Applications that get a ctxtChg <app>/Idle at boot although they are no source (the firmware
 // sends it to every UIA application; the logs name these among the ones the emulator has).
 const IDLE_AT_BOOT = ['stitcher'];
 
-// source -> { sendState(ws), open(ws), deactivate(ws)? }: what the application sends when it becomes the active
+// source -> { sendState(ws), open(ws), deactivate(ws)?, uiaId? }: what the application sends when it becomes the active
 // source (its messages, which load it in the GUI) and how it shows itself (its NowPlaying context).
 const applications = {};
 
@@ -43,6 +47,12 @@ function register(source, application) {
         throw new Error(`Not an audio source: ${source}`);
     }
     applications[source] = application;
+}
+
+// The UIA application of a source: its own name unless the application says another (the two USB
+// sources are one application, usbaudio).
+function uiaIdOf(source) {
+    return (applications[source] && applications[source].uiaId) || source;
 }
 
 function hasApplication(source) {
@@ -118,8 +128,8 @@ function activate(ws, source, { background = false } = {}) {
         if (applications[before].deactivate) {
             applications[before].deactivate(ws);
         }
-        if (!background) {
-            protocol.sendIdle(ws, before);
+        if (!background && uiaIdOf(before) !== uiaIdOf(source)) {
+            protocol.sendIdle(ws, uiaIdOf(before));
         }
     }
     if (background) {
@@ -160,7 +170,8 @@ function fallback(ws, lost, options) {
 // Boot: the firmware sends every UIA application to its Idle context. The GUI ignores it; it is
 // sent for the applications the emulator has.
 function preloadIdle(ws) {
-    [...IDLE_AT_BOOT, ...Object.keys(applications)].forEach((app) => protocol.sendIdle(ws, app));
+    const apps = new Set([...IDLE_AT_BOOT, ...Object.keys(applications).map(uiaIdOf)]);
+    apps.forEach((app) => protocol.sendIdle(ws, app));
 }
 
 module.exports = {

@@ -22,6 +22,12 @@ const NO_APP = 'application not emulated';
 const FAVORITES = 'presets are favorites (libjciuiafavorites.so); the favorites are a later phase';
 const NATIVE_DIALOG = 'dialog opened by the native side only; the emulator never opens it';
 
+const USB_VOICE =
+    'a voice (VUI) request: the GUI sends it only after the native side set the user intent (UserIntent Play) or asked for a disambiguation, and the emulator has no voice control';
+const USB_WIND = 'winding a USB track (hold of next and previous) is not emulated yet';
+const USB_MLT =
+    'More Like This needs the Gracenote data (MltPossible is not sent, so the button stays disabled)';
+
 const system = {
     // Entertainment list (GUI systemApp.js:682-699): the firmware activates the source application
     // (libjciuiasystem.so: IsAppAvailable, then ActivateRadioFM/AM, else an alert).
@@ -29,8 +35,8 @@ const system = {
     SelectRadioAM: { activate: 'amradio' },
     SelectAuxIn: { activate: 'auxin' },
     SelectStitcher: { handledBy: 'stitcher' },
-    SelectUSBA: { notEmulated: NO_APP },
-    SelectUSBB: { notEmulated: NO_APP },
+    SelectUSBA: { activate: 'usba' },
+    SelectUSBB: { activate: 'usbb' },
     SelectCarPlay: { notEmulated: NO_APP },
     SelectCarPlayWifi: { notEmulated: NO_APP },
     SelectAndroidAuto: { notEmulated: NO_APP },
@@ -97,12 +103,17 @@ module.exports = {
     system,
     // Common library (the Global.* events that no application answers)
     common: {
-        // Common.js:2452,2458: the left button of a template with the legacy "goLeft" or the
-        // "menuUp" style; the firmware row is not decoded and nothing on screen depends on it.
+        // Common.js:2452: the left button of a template with the legacy "goLeft" style; the firmware row
+        // is not decoded and nothing on screen depends on it. The "menuUp" style (Global.MenuUp) is the
+        // left button of the USB audio lists, which usbaudioApp.js answers.
         'Global.GoLeft': { ignored: 'left button style goLeft: no row decoded' },
-        'Global.MenuUp': { ignored: 'left button style menuUp: no row decoded' },
         // Long press on the station, the star of the radio screens (fmradioApp.js:2193, 2740)
-        'Global.AddToFavorites': { notEmulated: FAVORITES }
+        'Global.AddToFavorites': { notEmulated: FAVORITES },
+        // The hold of the next and previous buttons of the USB audio screen (usbaudioApp.js:3394-3426)
+        'Global.NextHoldStart': { notEmulated: USB_WIND },
+        'Global.NextHoldStop': { notEmulated: USB_WIND },
+        'Global.PreviousHoldStart': { notEmulated: USB_WIND },
+        'Global.PreviousHoldStop': { notEmulated: USB_WIND }
     },
     // FM radio (libjciuiafmradio.so): what the table of fmradioApp.js does not answer. The GUI sends
     // these from screens of other regions or from buttons whose firmware row is a later phase.
@@ -124,6 +135,74 @@ module.exports = {
         SelectClose: {
             notEmulated: 'the traffic announcement dialog is opened by the native side only'
         }
+    },
+    // USB audio (libjciuiausbaudio.so): what the table of usbaudioApp.js does not answer. The first stage
+    // has the source, the connection and the Now Playing screen; the lists are the second stage.
+    usbaudio: {
+        // The lists answer the touch events (usbaudioApp.js); these are what only the voice control sends
+        ...Object.fromEntries(
+            [
+                'BrowseAlbumDisambiguate',
+                'ChooseAlbumArtist',
+                'DisambiguationArtistAlbumComplete',
+                'PlayAlbumDisambiguate',
+                'PlayAlbums',
+                'PlayAnyAlbum',
+                'PlayAnyArtist',
+                'PlayArtists',
+                'PlayFolder',
+                'PlayFolders',
+                'PlayGenre',
+                'PlayGenres',
+                'PlayPlaylist',
+                'PlayPlaylists',
+                'PlaySongs'
+            ].map((eventId) => [eventId, { notEmulated: USB_VOICE }])
+        ),
+        // Apple devices only (the emulator has UMASS sticks)
+        ...Object.fromEntries(
+            [
+                'BrowseAppleMusicRadios',
+                'BrowseAudiobook',
+                'BrowseAudiobooks',
+                'BrowsePodcast',
+                'BrowsePodcasts',
+                'PlayAppleMusicRadioIndex',
+                'PlayAppleMusicRadios',
+                'PlayAudiobooks',
+                'PlayChapterIndex',
+                'PlayEpisodeIndex',
+                'PlayPodcast',
+                'PlayPodcasts',
+                'SetAudiobookType'
+            ].map((eventId) => [
+                eventId,
+                { notEmulated: 'Apple devices (iPod, iAP) are not emulated; the sticks are UMASS' }
+            ])
+        ),
+        GenerateMoreLikeThis: { notEmulated: USB_MLT },
+        // The press and release of the player buttons: the firmware has them for the button feedback
+        // (the GUI sends the event itself right after, on release)
+        ...Object.fromEntries(
+            [
+                'PlayPausePress',
+                'PlayPauseRelease',
+                'RandomPlayPress',
+                'RandomPlayRelease',
+                'RepeatPress',
+                'RepeatRelease',
+                'ScanNextTrackPress',
+                'ScanNextTrackRelease',
+                'ScanPreviousTrackPress',
+                'ScanPreviousTrackRelease'
+            ].map((eventId) => [
+                eventId,
+                {
+                    ignored:
+                        'press or release of a player button: a report of the GUI, the click is the event that acts'
+                }
+            ])
+        )
     },
     // AM radio (libjciuiaamradio.so): what the table of amradioApp.js does not answer. The GUI sends
     // these from screens of other regions or from buttons whose firmware row is a later phase.
