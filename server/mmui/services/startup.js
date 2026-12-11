@@ -1,4 +1,5 @@
 const settings = require('./settings');
+const clockOffset = require('./clockOffset');
 const vehicleState = require('./vehicleState');
 const logger = require('../../logger');
 
@@ -42,8 +43,7 @@ function sendCurrentTimeEpoch(ws) {
         msgId: 'SendCurrentTimeEpoch',
         params: {
             payload: {
-                u32TimestampSec:
-                    Math.round(Date.now() / 1000) + settings.currentSettings.clockOffsetSeconds
+                u32TimestampSec: Math.round(Date.now() / 1000) + clockOffset.get()
             }
         }
     });

@@ -4,9 +4,18 @@ const assert = require('node:assert/strict');
 const syssettingsApp = require('./syssettingsApp');
 const settings = require('../services/settings');
 const { withProfile } = require('../../testing/vehicle');
-const { createMockWs, contexts, msgIds, messageOf, payloadOf } = require('../../testing/mockWs');
+const {
+    createMockWs,
+    contexts,
+    contextPaths,
+    msgIds,
+    messageOf,
+    payloadOf
+} = require('../../testing/mockWs');
 const { useCleanState, setBackStack, backStack } = require('../../testing/state');
 const { useMockTimers } = require('../../testing/timers');
+const unitRestart = require('../services/unitRestart');
+const clockOffset = require('../services/clockOffset');
 
 const app = syssettingsApp;
 const { dialogs } = app;
@@ -191,7 +200,7 @@ describe('syssettingsApp', () => {
             assert.equal(status(), 'Unavailable');
         });
 
-        it('GPS sync, time zone, daylight saving time and the clock offset are saved', () => {
+        it('GPS sync, time zone and daylight saving time are saved, and the set time moves the clock offset', () => {
             app.handleSetGpsSync({ payload: { enableGpsSync: true } });
             assert.equal(current.gpsSync, true);
             app.handleSetTimeZone({ payload: { timeZone: 12 } });
@@ -201,7 +210,8 @@ describe('syssettingsApp', () => {
 
             const nowSeconds = Math.round(Date.now() / 1000);
             app.handleSetTime({ payload: { u32TimestampSec: nowSeconds + 3600 } });
-            assert.ok(Math.abs(current.clockOffsetSeconds - 3600) < 2);
+            assert.ok(Math.abs(clockOffset.get() - 3600) < 2);
+            assert.equal('clockOffsetSeconds' in current, false);
         });
     });
 
@@ -228,7 +238,7 @@ describe('syssettingsApp', () => {
                 assert.equal(fixture.saves, 0);
             });
 
-            it('Yes counts the phases, then returns the user settings to the defaults and stays', (t) => {
+            it('Yes shows the progress without a counter, blanks the screen, resets the settings and restarts the unit', (t) => {
                 const timers = useMockTimers(t);
                 setBackStack(['syssettings', 'SystemTab']);
                 Object.assign(current, {
@@ -238,38 +248,42 @@ describe('syssettingsApp', () => {
                     lightingAfs: 'AFS_On',
                     fmFreq: 99.5,
                     cdDisc: 'audioCd',
-                    usbSockets: { A: true, B: true },
-                    clockOffsetSeconds: 120
+                    usbSockets: { A: true, B: true }
                 });
+                clockOffset.set(120);
                 settings.currentLanguageId = 'LANGS_DE_GERMAN';
                 const state = structuredClone(
                     Object.fromEntries(
-                        ['fmFreq', 'cdDisc', 'usbSockets', 'clockOffsetSeconds'].map((key) => [
-                            key,
-                            current[key]
-                        ])
+                        ['fmFreq', 'cdDisc', 'usbSockets'].map((key) => [key, current[key]])
                     )
                 );
+                const restarts = [];
+                const stop = unitRestart.onRestart((reason) => restarts.push(reason));
+                t.after(stop);
                 const ws = createMockWs();
 
                 app.handleSelectFactoryReset(ws, 'syssettings');
                 app.handleFactoryResetYes(ws);
                 assert.equal(dialogs.factoryResetProgressActive, true);
                 assert.deepEqual(contexts(ws).at(-1), 'FactoryResetProgress');
-                assert.equal(current.timeFormat, 'hrs12', 'nothing is reset before the end');
+                assert.equal(current.timeFormat, 'hrs12', 'nothing is reset yet');
 
-                for (let phase = 0; phase < 4; phase += 1) {
-                    timers.tick(500);
-                }
-                const counters = ws.messages
-                    .filter((m) => m.msgId === 'SendFactoryResetProgress')
-                    .map(
-                        (m) =>
-                            `${m.params.payload.u32ItemsComplete}/${m.params.payload.u32ItemsTotal}`
-                    );
-                assert.deepEqual(counters, ['0/4', '1/4', '2/4', '3/4', '4/4']);
+                // Nothing in the firmware sends the n/m counter of SendFactoryResetProgress.
+                timers.tick(2000);
+                assert.deepEqual(contextPaths(ws).slice(-2), [
+                    'syssettings/FactoryResetProgress',
+                    'system/IdleStandby'
+                ]);
+                assert.deepEqual(backStack(), [], 'IdleStandby clears the back stack');
+                assert.equal(current.timeFormat, 'hrs12', 'the settings go at the restart');
+                assert.deepEqual(restarts, []);
+
+                timers.tick(2000);
+                assert.deepEqual(restarts, ['factory reset']);
                 assert.equal(dialogs.factoryResetProgressActive, false);
+                assert.equal(clockOffset.get(), 0, 'the set time is gone with the reset');
                 assert.equal(fixture.saves, 1);
+                assert.equal(msgIds(ws).includes('SendFactoryResetProgress'), false);
 
                 for (const key of ['timeFormat', 'distanceUnit', 'hudHeight', 'lightingAfs']) {
                     assert.deepEqual(current[key], settings.DEFAULT_SETTINGS[key], key);
@@ -278,8 +292,35 @@ describe('syssettingsApp', () => {
                 for (const key of Object.keys(state)) {
                     assert.deepEqual(current[key], state[key], `${key} is emulator state`);
                 }
-                // The progress screen stays: the unit would reboot here.
-                assert.equal(contexts(ws).at(-1), 'FactoryResetProgress');
+            });
+
+            it('a second Yes during the reset starts nothing new', (t) => {
+                const timers = useMockTimers(t);
+                const restarts = [];
+                const stop = unitRestart.onRestart((reason) => restarts.push(reason));
+                t.after(stop);
+                const ws = createMockWs();
+                app.handleFactoryResetYes(ws);
+                app.handleFactoryResetYes(ws);
+                timers.tick(2000);
+                timers.tick(2000);
+                assert.equal(restarts.length, 1);
+                assert.equal(fixture.saves, 1);
+            });
+
+            it('the reset goes on when the GUI is gone', (t) => {
+                const timers = useMockTimers(t);
+                const restarts = [];
+                const stop = unitRestart.onRestart((reason) => restarts.push(reason));
+                t.after(stop);
+                const ws = createMockWs();
+                app.handleFactoryResetYes(ws);
+                ws.readyState = 3;
+                const before = ws.messages.length;
+                timers.tick(2000);
+                timers.tick(2000);
+                assert.equal(ws.messages.length, before, 'nothing is sent to a closed socket');
+                assert.deepEqual(restarts, ['factory reset']);
             });
         });
     });

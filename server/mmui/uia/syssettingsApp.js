@@ -4,6 +4,8 @@ const navigationState = require('../state/navigationState');
 const settings = require('../services/settings');
 const vehicleState = require('../services/vehicleState');
 const temperatureService = require('../services/temperatureService');
+const unitRestart = require('../services/unitRestart');
+const clockOffset = require('../services/clockOffset');
 const logger = require('../../logger');
 
 // Dialog state of this application (what the shared Global.Yes / Global.No answer, see commonApp.js).
@@ -295,9 +297,7 @@ function handleSetDaylightSavingTime(params) {
 
 function handleSetTime(params) {
     if (params && params.payload && params.payload.u32TimestampSec != null) {
-        settings.currentSettings.clockOffsetSeconds =
-            params.payload.u32TimestampSec - Math.round(Date.now() / 1000);
-        settings.saveUserSettings();
+        clockOffset.set(params.payload.u32TimestampSec - Math.round(Date.now() / 1000));
     }
 }
 
@@ -371,47 +371,50 @@ function handleFactoryResetNo(ws) {
 // "FactoryResetProgress" actually belongs to. So this hardcodes "syssettings" rather
 // than trusting a passed-in uiaId.
 //
-// The firmware (SetAllToFactoryDefaults, analysis 31b section 1.3) resets the settings of the car's
-// modules, sets the flag /data/perform_factory_reset and reboots the unit, which wipes /data; its
-// progress screen counts n/m while that runs and, after FactoryResetSuccess, stays where it is. The
-// emulator counts the four phases of BLM_Settings_FactoryResetTAU, then returns every user setting
-// to its default, writes the files and stays on the progress screen (EC 89): it has no unit to
-// reboot, so reloading the page is the restart, and it shows the factory values. The emulator state
-// (the disc, the sockets, the radio, the last source, the clock) is not touched (EC 88). The GUI
-// disables the row without ignition or CAN and the Yes button while the car is speed restricted
-// (_SetFactoryResetStatus, _disableSpeedRestricted); the emulator has no speed.
-const FACTORY_RESET_PHASES = 4;
-const FACTORY_RESET_PHASE_MS = 500;
+// What the firmware does after Yes (SetAllToFactoryDefaults, analysis 31b sections 1.3 and 1.6):
+// svcjciblmsettings resets the car's modules, creates /data/perform_factory_reset and asks the system
+// service for the reboot, which sets emergency and audio off, notifies the shutdown, saves, and resets
+// the board. The GUI shows the progress screen ("Restoring all settings", an indeterminate meter)
+// meanwhile: the n/m counter of the message SendFactoryResetProgress is never sent by any native code
+// (analysis 31b, section 1.6), so the emulator sends none either. The shutdown notification takes the system
+// application to IdleStandby (a blank screen, higher priority than the progress screen), and the unit
+// boots again; init_cmu wipes /data, so the user settings are the factory ones after that boot, while
+// the emulator state is not touched (EC 88). The GUI disables the row without ignition or CAN and the
+// Yes button while the car is speed restricted (_SetFactoryResetStatus, _disableSpeedRestricted); the
+// emulator has no speed.
+// The two times are unknown (they depend on the car's modules and timers, EC 89): how long the
+// progress screen shows and how long the screen stays blank before the restart.
+const FACTORY_RESET_PROGRESS_MS = 2000;
+const FACTORY_RESET_BLANK_MS = 2000;
 
-function sendFactoryResetProgress(ws, done) {
-    ws.send(
-        JSON.stringify({
-            msgType: 'msg',
-            uiaId: 'syssettings',
-            msgId: 'SendFactoryResetProgress',
-            params: {
-                payload: { u32ItemsComplete: done, u32ItemsTotal: FACTORY_RESET_PHASES }
-            }
-        })
-    );
+// The GUI may have gone (the page was reloaded): the reset goes on without it.
+function send(ws, action) {
+    if (ws.readyState === undefined || ws.readyState === 1) {
+        action();
+    }
 }
 
 function handleFactoryResetYes(ws) {
     dialogs.factoryResetConfirmActive = false;
+    if (dialogs.factoryResetProgressActive) {
+        return;
+    }
     dialogs.factoryResetProgressActive = true;
     sendContextChange(ws, 'syssettings', 'FactoryResetProgress', undefined, undefined, true);
-    const step = (done) => {
-        sendFactoryResetProgress(ws, done);
-        if (done < FACTORY_RESET_PHASES) {
-            setTimeout(() => step(done + 1), FACTORY_RESET_PHASE_MS);
-            return;
-        }
-        settings.resetAll();
-        settings.saveUserSettings();
-        dialogs.factoryResetProgressActive = false;
-        logger.info('syssettings', 'factory reset done: reload the page to restart the unit');
-    };
-    step(0);
+    setTimeout(() => {
+        // NotifyShutdown: every ordinary system context goes to IdleStandby and clears the stack.
+        send(ws, () => {
+            navigationState.goBackStack = [];
+            sendContextChange(ws, 'system', 'IdleStandby', undefined, undefined, true);
+        });
+        setTimeout(() => {
+            settings.resetAll();
+            settings.saveUserSettings();
+            clockOffset.reset();
+            dialogs.factoryResetProgressActive = false;
+            unitRestart.restart('factory reset');
+        }, FACTORY_RESET_BLANK_MS);
+    }, FACTORY_RESET_PROGRESS_MS);
 }
 
 // Events of this application (see docs/NATIVE_MAP.md), dispatched by eventId.
@@ -465,6 +468,9 @@ function closeDialogsOf(top) {
     }
     if (top.uiaId === 'syssettings' && top.ctxtId === 'FactoryResetConfirm') {
         dialogs.factoryResetConfirmActive = false;
+    }
+    if (top.uiaId === 'syssettings' && top.ctxtId === 'DisplaySettingsReset') {
+        dialogs.displayResetConfirmActive = false;
     }
 }
 

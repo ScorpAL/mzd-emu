@@ -2,7 +2,7 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 
 const startup = require('./startup');
-const settings = require('./settings');
+const clockOffset = require('./clockOffset');
 const { withProfile } = require('../../testing/vehicle');
 const { createMockWs, msgIds, payloadOf } = require('../../testing/mockWs');
 const { useCleanState } = require('../../testing/state');
@@ -39,9 +39,10 @@ describe('startup', () => {
     });
 
     describe('the clock', () => {
-        it('sends the current epoch moved by clockOffsetSeconds', (t) => {
+        it('sends the current epoch moved by the clock offset', (t) => {
             t.mock.method(Date, 'now', () => 1_700_000_000_000);
-            settings.currentSettings.clockOffsetSeconds = 3600;
+            t.after(() => clockOffset.reset());
+            clockOffset.set(3600);
             const ws = createMockWs();
             startup.sendCurrentTimeEpoch(ws);
             assert.deepEqual(msgIds(ws), ['SendCurrentTimeEpoch']);
