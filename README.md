@@ -129,14 +129,34 @@ profile: it comes from the `jci/` tree.
 Everything the driver can actually change from the GUI (language, units,
 door lock behavior, HUD brightness, driving-assist toggles, maintenance
 distances, audio levels, etc.) is user settings, not vehicle configuration.
+They follow the firmware's model:
 
-- These are saved automatically to
-  [`server/data/user-settings.json`](server/data/user-settings.json)
-  whenever you change something in the UI.
-- They persist across restarts — closing and restarting the servers, or
-  your browser, keeps whatever you last set.
-- Delete the file (or edit values in it directly) to reset settings back to
-  the emulator's defaults; it will be recreated on the next change.
+- **Factory defaults** are read-only data in
+  [`server/mmui/services/settingsTable.js`](server/mmui/services/settingsTable.js):
+  one row per setting with its allowed values, default and the source of the
+  default (a firmware file or function, an emulator choice "EC n", or
+  "unknown" where nothing is known).
+- **User settings** (what you set in the car UI) are saved automatically to
+  `server/data/user-settings.json` after a change and survive a restart. Only
+  the values that differ from the defaults are written. The file is not in git.
+- **Emulator state** (the disc in the drive, the USB sockets, the last audio
+  source, the radio station and AM memory, the clock adjustment) is not a
+  user setting: it is kept in `server/data/emulator-state.json`, which no
+  reset touches. It is not in git either.
+- **Resets** work as in the car. Settings > System > "Restore All Factory
+  Settings" returns every user setting to its default (it does not touch the
+  emulator state); there is no unit to reboot, so the progress screen stays and
+  reloading the page is the restart. The Reset rows of Display, HUD, Door
+  Lock, Turn Signal, Lighting, DRSS, SBS, FOW, LDWS/LAS, Speed Limit and the
+  maintenance screens return only their own settings.
+- To reset by hand, delete `user-settings.json` (and `emulator-state.json` for
+  the state) and restart the server. A file that cannot be read (broken JSON,
+  not an object) gives one warning and the defaults, and the next save
+  overwrites it; an unknown key or a wrong value is ignored.
+- `MZD_USER_SETTINGS` names another user file, `MZD_EMU_STATE` another state
+  file (by default the user file with `.state.json`). Only the server
+  (`npm start`, `npm run mmui`) uses `server/data`; the tests, and a test file
+  run directly with `node`, write to a temporary directory.
 
 ## Reading the terminal log
 
@@ -163,7 +183,7 @@ Home > Entertainment opens the source that played last (FM the first time); the 
 Entertainment list opens it too. FM has the now-playing screen with seek, scan and the tune dial, the
 station list with genres, and the settings (AF, REG, traffic alert). The tuner is fake: it plays the made-up
 stations of [`server/fixtures/fm-stations.json`](server/fixtures/fm-stations.json), on the frequency grid of
-the European firmware, and remembers the frequency in `server/data/user-settings.json`. Presets (favorites),
+the European firmware, and remembers the frequency in `server/data/emulator-state.json`. Presets (favorites),
 HD radio and the other regions are not emulated.
 
 ## AM radio
@@ -183,17 +203,17 @@ long wave (153 to 279 kHz) and medium wave (531 to 1602 kHz), both in steps of 9
 dial move from one to the other. The band has no RDS, so a station has no name. The list of the band is the Auto
 Memory list: it is empty until "Update station list" is pressed, and then holds the made-up stations of
 [`server/fixtures/am-stations.json`](server/fixtures/am-stations.json); the list is saved in
-`server/data/user-settings.json`. The traffic alert button is the same setting as in FM.
+`server/data/emulator-state.json`. The traffic alert button is the same setting as in FM.
 
 ## CD player
 
 The vehicle profile says whether the car has the disc unit (`signals.cdDvdUnit.dvdConfigStatus`, see
 [`docs/vehicle-configuration.md`](docs/vehicle-configuration.md)). With the unit, the CD item is in the
 Entertainment list; it is greyed until a disc is in the drive and then plays the fake audio CD of
-[`server/fixtures/cd-disc.json`](server/fixtures/cd-disc.json) (8 tracks, no CD-Text, like the owner's disc).
+[`server/fixtures/cd-disc.json`](server/fixtures/cd-disc.json) (8 tracks, no CD-Text, like a typical audio disc).
 The disc is inserted and ejected with "CD drive" in the Emulator controls; the drive goes through the same
 cycle as the car's (ejecting, loading, reading, ready: several seconds) and the choice is kept in
-`server/data/user-settings.json`. A fresh disc switches the source to the CD by itself. Play, pause, next,
+`server/data/emulator-state.json`. A fresh disc switches the source to the CD by itself. Play, pause, next,
 previous, rewind, fast forward, scan, repeat, shuffle and the track list work. "MP3 CD" is a data disc with folders
 and files from [`server/fixtures/media-library.json`](server/fixtures/media-library.json): the list shows the folders
 first, then the files; the Now Playing screen shows the title, artist, album and folder from tag fields kept in the
@@ -213,7 +233,7 @@ The car has two USB sockets that carry audio (USB A and USB B in the Entertainme
 fake stick: USB A the big "STICK A" (62 playable files in folders, one FLAC that cannot be played, enough songs for
 several pages of a list, two playlists, two albums with the same name by different artists) and USB B the small
 "STICK B" (4 files, one playlist). "USB sockets" in the Emulator controls only plugs a stick in or pulls it out (the
-choice is kept in `server/data/user-settings.json`). The sticks are volumes of kind `usb` in
+choice is kept in `server/data/emulator-state.json`). The sticks are volumes of kind `usb` in
 [`server/fixtures/media-library.json`](server/fixtures/media-library.json). A socket's Entertainment item is greyed while the
 socket is empty and shows the device's name while a stick is in it. Clicking it plays the stick from its first file
 (or where it was left) and opens the Now Playing screen with the title, artist, album, genre, cover, the running time,

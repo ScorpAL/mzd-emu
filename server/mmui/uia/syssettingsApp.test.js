@@ -99,13 +99,22 @@ describe('syssettingsApp', () => {
 
         it('Reset asks first, and Yes restores the defaults', () => {
             setBackStack(['syssettings', 'DisplayTab']);
-            current.displayBrightness = 9;
+            Object.assign(current, {
+                displayDayNightMode: 'Night',
+                displayBrightness: 4,
+                displayContrast: -3,
+                timeFormat: 'hrs12'
+            });
             const ws = createMockWs();
             app.handleDisplayReset(ws);
             assert.equal(dialogs.displayResetConfirmActive, true);
 
             app.handleDisplayResetYes(ws);
-            assert.equal(current.displayBrightness, 0);
+            const defaults = settings.DEFAULT_SETTINGS;
+            assert.equal(current.displayDayNightMode, defaults.displayDayNightMode);
+            assert.equal(current.displayBrightness, defaults.displayBrightness);
+            assert.equal(current.displayContrast, defaults.displayContrast);
+            assert.equal(current.timeFormat, 'hrs12', 'the display reset keeps the other settings');
             assert.deepEqual(backStack(), ['DisplayTab']);
         });
 
@@ -203,25 +212,75 @@ describe('syssettingsApp', () => {
             assert.deepEqual(contexts(ws), ['AgreementsDisclaimers']);
         });
 
-        it('factory reset: No and Yes both return to the System tab, without wiping settings', (t) => {
-            const timers = useMockTimers(t);
-            setBackStack(['syssettings', 'SystemTab']);
-            current.timeFormat = 'hrs24';
-            const ws = createMockWs();
+        describe('factory reset', () => {
+            it('No closes the confirmation and changes nothing', () => {
+                setBackStack(['syssettings', 'SystemTab']);
+                current.timeFormat = 'hrs12';
+                const ws = createMockWs();
 
-            app.handleSelectFactoryReset(ws, 'syssettings');
-            assert.equal(dialogs.factoryResetConfirmActive, true);
-            app.handleFactoryResetNo(ws);
-            assert.equal(dialogs.factoryResetConfirmActive, false);
-            assert.deepEqual(backStack(), ['SystemTab']);
+                app.handleSelectFactoryReset(ws, 'syssettings');
+                assert.deepEqual(contexts(ws), ['FactoryResetConfirm']);
+                assert.equal(dialogs.factoryResetConfirmActive, true);
+                app.handleFactoryResetNo(ws);
+                assert.equal(dialogs.factoryResetConfirmActive, false);
+                assert.deepEqual(backStack(), ['SystemTab']);
+                assert.equal(current.timeFormat, 'hrs12');
+                assert.equal(fixture.saves, 0);
+            });
 
-            app.handleSelectFactoryReset(ws, 'syssettings');
-            app.handleFactoryResetYes(ws);
-            assert.equal(dialogs.factoryResetProgressActive, true);
-            timers.tick(2000);
-            assert.equal(dialogs.factoryResetProgressActive, false);
-            assert.deepEqual(backStack(), ['SystemTab']);
-            assert.equal(current.timeFormat, 'hrs24');
+            it('Yes counts the phases, then returns the user settings to the defaults and stays', (t) => {
+                const timers = useMockTimers(t);
+                setBackStack(['syssettings', 'SystemTab']);
+                Object.assign(current, {
+                    timeFormat: 'hrs12',
+                    distanceUnit: 'Miles',
+                    hudHeight: 7,
+                    lightingAfs: 'AFS_On',
+                    fmFreq: 99.5,
+                    cdDisc: 'audioCd',
+                    usbSockets: { A: true, B: true },
+                    clockOffsetSeconds: 120
+                });
+                settings.currentLanguageId = 'LANGS_DE_GERMAN';
+                const state = structuredClone(
+                    Object.fromEntries(
+                        ['fmFreq', 'cdDisc', 'usbSockets', 'clockOffsetSeconds'].map((key) => [
+                            key,
+                            current[key]
+                        ])
+                    )
+                );
+                const ws = createMockWs();
+
+                app.handleSelectFactoryReset(ws, 'syssettings');
+                app.handleFactoryResetYes(ws);
+                assert.equal(dialogs.factoryResetProgressActive, true);
+                assert.deepEqual(contexts(ws).at(-1), 'FactoryResetProgress');
+                assert.equal(current.timeFormat, 'hrs12', 'nothing is reset before the end');
+
+                for (let phase = 0; phase < 4; phase += 1) {
+                    timers.tick(500);
+                }
+                const counters = ws.messages
+                    .filter((m) => m.msgId === 'SendFactoryResetProgress')
+                    .map(
+                        (m) =>
+                            `${m.params.payload.u32ItemsComplete}/${m.params.payload.u32ItemsTotal}`
+                    );
+                assert.deepEqual(counters, ['0/4', '1/4', '2/4', '3/4', '4/4']);
+                assert.equal(dialogs.factoryResetProgressActive, false);
+                assert.equal(fixture.saves, 1);
+
+                for (const key of ['timeFormat', 'distanceUnit', 'hudHeight', 'lightingAfs']) {
+                    assert.deepEqual(current[key], settings.DEFAULT_SETTINGS[key], key);
+                }
+                assert.equal(settings.currentLanguageId, 'LANGS_UK_ENGLISH');
+                for (const key of Object.keys(state)) {
+                    assert.deepEqual(current[key], state[key], `${key} is emulator state`);
+                }
+                // The progress screen stays: the unit would reboot here.
+                assert.equal(contexts(ws).at(-1), 'FactoryResetProgress');
+            });
         });
     });
 });

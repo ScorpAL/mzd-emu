@@ -132,7 +132,7 @@ GUI then receives "UNKNOWN". The firmware does not say which of the listed marke
 
 **What happens if I leave a field out?** It takes the firmware's start value (the "If left out" column) and the
 start-up log lists it. Switching profiles never resets the settings the driver changed in the GUI; those stay in
-`server/data/user-settings.json`.
+`server/data/user-settings.json` (not in git, see the README).
 
 ## Glossary
 

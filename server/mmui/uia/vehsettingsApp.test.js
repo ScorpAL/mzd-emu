@@ -8,6 +8,7 @@ const { withProfile } = require('../../testing/vehicle');
 const { createMockWs, contexts, messageOf, payloadOf } = require('../../testing/mockWs');
 const { useCleanState, setBackStack, backStack } = require('../../testing/state');
 const { useMockTimers } = require('../../testing/timers');
+const { TABLE } = require('../services/settingsTable');
 
 const app = vehsettingsApp;
 const { dialogs } = app;
@@ -18,6 +19,11 @@ function sentBy(send) {
     const ws = createMockWs();
     send(ws);
     return ws.messages.map((m) => m.msgId);
+}
+
+// The keys of a reset group, from the table.
+function groupKeys(group) {
+    return TABLE.filter((row) => row.groups.includes(group)).map((row) => row.key);
 }
 
 describe('vehsettingsApp', () => {
@@ -214,12 +220,19 @@ describe('vehsettingsApp', () => {
 
         it('the display information reset restores the navigation and street defaults', () => {
             setBackStack(['vehsettings', 'HUDTab']);
-            current.hudStreetInformation = 'Street_Never';
+            current.hudStreetInformation = 'Street_Off';
             const ws = createMockWs();
             app.handleDisplayInfoReset(ws);
             assert.equal(dialogs.hudDisplayInfoResetConfirmActive, true);
             app.handleDisplayInfoResetYes(ws);
-            assert.equal(current.hudStreetInformation, 'Street_Always');
+            assert.equal(
+                current.hudStreetInformation,
+                settings.DEFAULT_SETTINGS.hudStreetInformation
+            );
+            assert.equal(
+                current.hudNavigationScreen,
+                settings.DEFAULT_SETTINGS.hudNavigationScreen
+            );
             assert.equal(dialogs.hudDisplayInfoResetConfirmActive, false);
         });
     });
@@ -354,7 +367,10 @@ describe('vehsettingsApp', () => {
         it('the LAS reset restores the LAS/LDWS defaults after the progress delay', (t) => {
             const timers = useMockTimers(t);
             setBackStack(['vehsettings', 'SafetyTab'], ['vehsettings', 'LAS']);
-            current.lasIntervention = 'LAS_Intervention_Off';
+            Object.assign(current, {
+                lasIntervention: 'LAS_Intervention_On',
+                ldwsSound: 'LDWS_Sound_Rumber'
+            });
 
             const ws = createMockWs();
             app.handleGoLasReset(ws);
@@ -362,7 +378,8 @@ describe('vehsettingsApp', () => {
             assert.equal(dialogs.lasResetProgressActive, true);
 
             timers.tick(800);
-            assert.equal(current.lasIntervention, 'LAS_Intervention_On');
+            assert.equal(current.lasIntervention, settings.DEFAULT_SETTINGS.lasIntervention);
+            assert.equal(current.ldwsSound, settings.DEFAULT_SETTINGS.ldwsSound);
             assert.equal(dialogs.lasResetProgressActive, false);
             assert.equal(backStack().at(-1), 'SafetyTab');
         });
@@ -451,6 +468,78 @@ describe('vehsettingsApp', () => {
                 app[handlerName](ws);
                 assert.equal(contexts(ws)[0], expected, handlerName);
             }
+        });
+    });
+
+    describe('the resets return exactly the keys of their group to the defaults', () => {
+        const { DEFAULT_SETTINGS } = settings;
+
+        // [handler, the group it resets, keys of its group]
+        const RESETS = [
+            ['handleDoorLockResetYes', 'doorLock'],
+            ['handleTurnResetYes', 'turn'],
+            ['handleLightingResetYes', 'lighting'],
+            ['handleHudResetYes', 'hud'],
+            ['handleDisplayInfoResetYes', 'hudDisplayInfo'],
+            ['handleDrssResetYes', 'drss'],
+            ['handleSbsResetYes', 'sbs'],
+            ['handleFowResetYes', 'fow'],
+            ['handleLdwsResetYes', 'ldws']
+        ];
+
+        // Every user setting but the language gets a value that is not its default.
+        function disturb() {
+            for (const [key, value] of Object.entries(DEFAULT_SETTINGS)) {
+                if (typeof value === 'string') {
+                    current[key] = `${value}_changed`;
+                } else if (typeof value === 'number') {
+                    current[key] = value + 1;
+                }
+            }
+        }
+
+        for (const [handler, group] of RESETS) {
+            it(`${handler} resets the ${group} group`, () => {
+                // The test car has the J36 IPM variant, whose SBS reset has values of its own.
+                withProfile({ equipment: { add: ['SCBS'], remove: ['SCBS_J36IPM'] } });
+                setBackStack(['vehsettings', 'SafetyTab']);
+                disturb();
+                const before = structuredClone(current);
+                app[handler](createMockWs());
+                const keys = groupKeys(group);
+                assert.ok(keys.length > 0, group);
+                for (const key of Object.keys(DEFAULT_SETTINGS)) {
+                    assert.deepEqual(
+                        current[key],
+                        keys.includes(key) ? DEFAULT_SETTINGS[key] : before[key],
+                        `${group}: ${key}`
+                    );
+                }
+            });
+        }
+
+        it('the Speed Limit and the LAS resets do the same after their progress delay', (t) => {
+            const timers = useMockTimers(t);
+            setBackStack(['vehsettings', 'SafetyTab']);
+            disturb();
+            app.handleSliResetYes(createMockWs());
+            timers.tick(800);
+            for (const key of groupKeys('sli')) {
+                assert.deepEqual(current[key], DEFAULT_SETTINGS[key], key);
+            }
+            app.handleLasResetYes(createMockWs());
+            timers.tick(800);
+            for (const key of groupKeys('ldws')) {
+                assert.deepEqual(current[key], DEFAULT_SETTINGS[key], key);
+            }
+        });
+
+        it('the SBS reset of the J36 IPM profile uses the variant values of the table', () => {
+            assert.equal(vehicleState.current().derived.installed.items.SCBS_J36IPM, true);
+            disturb();
+            app.handleSbsResetYes(createMockWs());
+            assert.equal(current.scbsMode, 'SCBS_On');
+            assert.equal(current.sbsDistance, 'SCBSDistance_Middle');
         });
     });
 });

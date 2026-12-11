@@ -16,7 +16,7 @@ const stitcherApp = require('../mmui/uia/stitcherApp');
 const { DIALOG_OWNERS } = require('../mmui/uia/commonApp');
 
 // Every test process that uses this module starts with the test vehicle (server/testing/vehicle.js),
-// never with the selected profile of the owner.
+// never with the profile selected by the user.
 loadTestVehicle();
 
 // The MMUI keeps its state in module singletons (settings, the back stack, dialog flags, timing
@@ -40,8 +40,7 @@ function mutableObjects() {
 function takeSnapshot() {
     return {
         objects: mutableObjects().map((object) => [object, structuredClone(object)]),
-        goBackStack: structuredClone(navigationState.goBackStack),
-        currentLanguageId: settings.currentLanguageId
+        goBackStack: structuredClone(navigationState.goBackStack)
     };
 }
 
@@ -54,7 +53,6 @@ function restoreSnapshot(snapshot) {
     }
     loadTestVehicle();
     navigationState.goBackStack.splice(0, Infinity, ...snapshot.goBackStack);
-    settings.currentLanguageId = snapshot.currentLanguageId;
     temperatureService.reset();
     mediaInputs.reset();
     statusMenu.reset();
@@ -69,8 +67,9 @@ function restoreSnapshot(snapshot) {
 // state the scope started with, whatever the previous test changed, failed or not.
 //
 // Unless `stubSave: false`, settings.saveUserSettings is replaced by a counter, so handler tests
-// neither write the (temporary, see settings.js) settings file nor depend on it; `fixture.saves`
-// is the number of saves in the current test.
+// neither write the (temporary, see settings.js) settings files nor depend on them; `fixture.saves`
+// is the number of saves in the current test. The settings a test starts with are what the process
+// started with: the table defaults, as no test process reads the files of server/data.
 function useCleanState({ stubSave = true } = {}) {
     const fixture = { saves: 0 };
     let snapshot;

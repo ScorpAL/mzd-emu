@@ -122,9 +122,10 @@ describe('schedmaintApp', () => {
 
             it('Scheduled Maintenance', () => {
                 const ws = resetYes(events.SelectScheduledMaintenance);
-                assert.equal(current.schedMaintSetting, 'On');
-                assert.equal(current.schedMaintTime, 360);
-                assert.equal(current.schedMaintDistance, 20000);
+                const defaults = settings.DEFAULT_SETTINGS;
+                assert.equal(current.schedMaintSetting, defaults.schedMaintSetting);
+                assert.equal(current.schedMaintTime, defaults.schedMaintTime);
+                assert.equal(current.schedMaintDistance, defaults.schedMaintDistance);
                 // The other two maintenance items are left alone.
                 assert.equal(current.tireRotationDistance, 2);
                 assert.equal(current.oilMaintDistance, 3);
@@ -136,16 +137,18 @@ describe('schedmaintApp', () => {
 
             it('Tire Rotation', () => {
                 resetYes(events.SelectTireRotation);
-                assert.equal(current.tireRotationSetting, 'On');
-                assert.equal(current.tireRotationDistance, 10000);
+                const defaults = settings.DEFAULT_SETTINGS;
+                assert.equal(current.tireRotationSetting, defaults.tireRotationSetting);
+                assert.equal(current.tireRotationDistance, defaults.tireRotationDistance);
                 assert.equal(current.oilMaintDistance, 3);
                 assert.equal(current.schedMaintDistance, 1);
             });
 
             it('Oil Change', () => {
                 resetYes(events.SelectOilChange);
-                assert.equal(current.oilMaintSetting, 'On');
-                assert.equal(current.oilMaintDistance, 10000);
+                const defaults = settings.DEFAULT_SETTINGS;
+                assert.equal(current.oilMaintSetting, defaults.oilMaintSetting);
+                assert.equal(current.oilMaintDistance, defaults.oilMaintDistance);
                 assert.equal(current.tireRotationDistance, 2);
             });
         });
