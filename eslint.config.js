@@ -21,14 +21,24 @@ module.exports = [
     },
     {
         // Runs in the browser next to the firmware GUI (see client/ui-polyfills.html).
-        files: ['client/*.js'],
+        files: ['client/**/*.js'],
         languageOptions: {
             sourceType: 'script',
             globals: {
                 ...globals.browser,
+                // Guarded CommonJS export of the pure helpers, so node tests can load them.
+                module: 'readonly',
                 VideoDecoder: 'readonly',
                 EncodedVideoChunk: 'readonly'
             }
+        }
+    },
+    {
+        // Node tests of the client code.
+        files: ['client/**/*.test.js'],
+        languageOptions: {
+            sourceType: 'commonjs',
+            globals: globals.node
         }
     },
     prettier

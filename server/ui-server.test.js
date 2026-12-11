@@ -52,7 +52,6 @@ describe('ui-server', { timeout: 10000 }, () => {
 
         it('reaches nothing outside the mounts', () => {
             for (const url of [
-                '/',
                 '/package.json',
                 '/.git/config',
                 '/server/data/user-settings.json',
@@ -87,15 +86,17 @@ describe('ui-server', { timeout: 10000 }, () => {
             assert.ok(html.indexOf('ui-wayland.js') < html.indexOf('</HEAD>'));
         });
 
-        it('adds the emulator controls script only when runtime.json enables it', (t) => {
+        it('injects only the polyfills, whatever runtime.json says about the controls', (t) => {
             const saved = runtime.emulatorControls;
             t.after(() => {
                 runtime.emulatorControls = saved;
             });
-            runtime.emulatorControls = false;
-            assert.ok(!uiServer.injectPolyfills(PAGE).includes('ui-controls.js'));
-            runtime.emulatorControls = true;
-            assert.ok(uiServer.injectPolyfills(PAGE).includes('ui-controls.js'));
+            for (const value of [false, true]) {
+                runtime.emulatorControls = value;
+                const html = uiServer.injectPolyfills(PAGE);
+                assert.ok(html.includes('/emulator/ui-wayland.js'));
+                assert.ok(!html.includes('/emulator/panel/'));
+            }
         });
 
         it('leaves a page without </head> unchanged, with a warning', (t) => {
@@ -106,11 +107,47 @@ describe('ui-server', { timeout: 10000 }, () => {
         });
     });
 
-    describe('runtime settings', () => {
-        it('the emulator controls are on by default', () => {
-            assert.equal(runtime.emulatorControls, true);
+    describe('host.html', () => {
+        const html = fs.readFileSync(uiServer.CONFIG.hostFile, 'utf8');
+        const references = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map((m) => m[1]);
+
+        it('references only files the server can resolve', () => {
+            const local = references.filter((r) => /^\/(emulator|jci)\//.test(r));
+            assert.ok(local.length >= 7);
+            for (const ref of local) {
+                assert.ok(fs.existsSync(uiServer.resolveRequestPath(ref)), ref);
+            }
         });
 
+        it('has the panel container and the GUI frame pointing at the GUI path', () => {
+            assert.match(html, /<aside\s+id="panel"/);
+            const frame = html.match(/<iframe[^>]*>/)[0];
+            assert.match(frame, /id="gui"/);
+            assert.equal(frame.match(/src="([^"]+)"/)[1], uiServer.CONFIG.guiPath);
+        });
+
+        it('includes the panel assets in the agreed order', () => {
+            const order = [
+                '/emulator/panel/panel.css',
+                '/emulator/panel/helpers.js',
+                '/emulator/panel/socket.js',
+                '/emulator/panel/panel.js'
+            ].map((ref) => references.indexOf(ref));
+            assert.ok(!order.includes(-1));
+            assert.deepEqual(
+                order,
+                [...order].sort((a, b) => a - b)
+            );
+            assert.ok(references.indexOf('/emulator/host.js') < order[1]);
+        });
+
+        it('does not load the GUI polyfills in the host page', () => {
+            assert.ok(!html.includes('ui-wayland'));
+            assert.ok(!html.includes('/emulator/ui-polyfills'));
+        });
+    });
+
+    describe('runtime settings', () => {
         it('the browser gets only the control port', () => {
             assert.deepEqual(JSON.parse(uiServer.clientRuntime()), {
                 controlPort: runtime.controlPort
@@ -136,6 +173,29 @@ describe('ui-server', { timeout: 10000 }, () => {
             assert.equal(gui.status, 200);
             assert.ok(gui.body.includes('/emulator/ui-wayland.js'));
             assert.equal(Number(gui.headers['content-length']), Buffer.byteLength(gui.body));
+        });
+
+        it('serves the host page at / and /emulator/host.html, without the polyfills', async () => {
+            const root = await get('/');
+            const host = await get('/emulator/host.html');
+            assert.equal(root.status, 200);
+            assert.match(root.headers['content-type'], /^text\/html/);
+            assert.equal(host.status, 200);
+            assert.equal(root.body, host.body);
+            assert.equal(root.body, fs.readFileSync(uiServer.CONFIG.hostFile, 'utf8'));
+            assert.ok(!root.body.includes('ui-wayland.js'));
+            assert.equal((await get('/?x=1')).body, root.body);
+        });
+
+        it('keeps the panel out of the GUI document', async () => {
+            const gui = await get('/jci/gui/index.html');
+            assert.ok(!gui.body.includes('/emulator/panel/'));
+        });
+
+        it('serves the host shell assets', async () => {
+            for (const file of ['host.css', 'host.js']) {
+                assert.equal((await get('/emulator/' + file)).status, 200, file);
+            }
         });
 
         it('serves the fake cover images, also with the timestamp the GUI appends', async () => {
@@ -210,6 +270,16 @@ describe('ui-server', { timeout: 10000 }, () => {
                 assert.ok(logs.find({ level: 'error', message: 'disk failure' }));
             });
 
+            it('answers 500 when the host page cannot be opened', async (t) => {
+                captureLogs(t, 'error');
+                t.mock.method(fs, 'createReadStream', () => {
+                    const stream = new Readable({ read() {} });
+                    process.nextTick(() => stream.destroy(new Error('cannot open')));
+                    return stream;
+                });
+                assert.equal((await get('/')).status, 500);
+            });
+
             it('answers 500 when a file cannot be opened', async (t) => {
                 captureLogs(t, 'error');
                 t.mock.method(fs, 'createReadStream', () => {
@@ -250,9 +320,15 @@ describe('ui-server', { timeout: 10000 }, () => {
             await new Promise((resolve) => server.once('listening', resolve));
 
             const { port } = server.address();
-            const url = `http://localhost:${port}/jci/gui/index.html`;
+            const url = `http://localhost:${port}/`;
             assert.deepEqual(opened, [url]);
             assert.ok(logs.find({ level: 'info', message: `http://localhost:${port}/` }));
+            assert.ok(
+                logs.find({
+                    level: 'info',
+                    message: `GUI only (debugging): http://localhost:${port}/jci/gui/index.html`
+                })
+            );
             assert.ok(logs.find({ level: 'banner', message: url }));
             assert.equal((await request(port, '/emulator/runtime.json')).status, 200);
         });

@@ -1,0 +1,85 @@
+<header class="p-header">
+    <h1 class="p-title">Emulator controls</h1>
+    <p class="p-subtitle">Not part of the head unit</p>
+</header>
+
+<fieldset class="p-section" disabled>
+    <legend>Display temperature</legend>
+    <output id="p-temp-value" class="p-temp-value" for="p-temp-slider">-- °C</output>
+    <label class="p-visually-hidden" for="p-temp-slider">Display temperature in °C</label>
+    <input id="p-temp-slider" class="p-range" type="range" step="1" disabled />
+    <div id="p-temp-marks" class="p-marks" aria-hidden="true"></div>
+    <p id="p-temp-status" class="p-temp-status" aria-live="polite"></p>
+    <p id="p-temp-note" class="p-note"></p>
+</fieldset>
+
+<fieldset class="p-section" disabled>
+    <legend>Phone</legend>
+    <label class="p-check" for="p-phone-connected">
+        <input id="p-phone-connected" type="checkbox" disabled />
+        Phone connected
+    </label>
+    <div class="p-level">
+        <label for="p-phone-signal">Phone signal</label>
+        <output id="p-phone-signal-out" for="p-phone-signal">-</output>
+        <input id="p-phone-signal" class="p-range" type="range" min="0" max="5" step="1" disabled />
+    </div>
+    <div class="p-level">
+        <label for="p-phone-battery">Phone battery</label>
+        <output id="p-phone-battery-out" for="p-phone-battery">-</output>
+        <input
+            id="p-phone-battery"
+            class="p-range"
+            type="range"
+            min="0"
+            max="4"
+            step="1"
+            disabled
+        />
+    </div>
+    <label class="p-check" for="p-phone-charging">
+        <input id="p-phone-charging" type="checkbox" disabled />
+        Phone charging
+    </label>
+</fieldset>
+
+<fieldset class="p-section" disabled>
+    <legend>AUX</legend>
+    <label class="p-check" for="p-aux-plugged">
+        <input id="p-aux-plugged" type="checkbox" disabled />
+        AUX plugged in
+    </label>
+</fieldset>
+
+<fieldset class="p-section" disabled>
+    <legend>CD drive</legend>
+    <label class="p-check" for="p-disc-none">
+        <input id="p-disc-none" type="radio" name="p-disc" value="none" disabled />
+        No disc
+    </label>
+    <label class="p-check" for="p-disc-audioCd">
+        <input id="p-disc-audioCd" type="radio" name="p-disc" value="audioCd" disabled />
+        Audio CD
+    </label>
+    <label class="p-check" for="p-disc-dataCd">
+        <input id="p-disc-dataCd" type="radio" name="p-disc" value="dataCd" disabled />
+        MP3 CD
+    </label>
+    <p id="p-disc-status" class="p-note" aria-live="polite"></p>
+</fieldset>
+
+<fieldset class="p-section" disabled>
+    <legend>USB sockets</legend>
+    <label class="p-check" for="p-usb-a">
+        <input id="p-usb-a" type="checkbox" disabled />
+        USB A
+    </label>
+    <p id="p-usb-a-line" class="p-note" aria-live="polite"></p>
+    <label class="p-check" for="p-usb-b">
+        <input id="p-usb-b" type="checkbox" disabled />
+        USB B
+    </label>
+    <p id="p-usb-b-line" class="p-note" aria-live="polite"></p>
+</fieldset>
+
+<p id="p-link" class="p-link" role="status">Connecting...</p>

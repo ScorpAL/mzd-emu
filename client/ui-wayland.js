@@ -65,7 +65,7 @@
         canvas.width = WIDTH;
         canvas.height = HEIGHT;
         canvas.dataset.surface = name;
-        // Fixed 800x480 overlay in the corner, like the head unit's display; it must never
+        // Fixed 800x480 overlay at the top-left of the GUI document, like the head unit's display; it must never
         // swallow clicks meant for the GUI underneath.
         canvas.style.cssText =
             'position:fixed;left:0;top:0;width:' +
