@@ -14,17 +14,18 @@ const statusMenu = require('./statusMenu');
 // (UIA_SYSTEM_VBS_AM_GetLastMode / SetLastMode). They are kept in the user settings
 // (settings.currentSettings.lastAudioSources, EC 33), so the next start resumes the same source.
 //
-// The sources are the applications fmradio, amradio, auxin and btaudio. Each application
+// The sources are the applications fmradio, amradio, cd, auxin and btaudio. Each application
 // registers itself with register(); until it does, its source cannot be opened (statusMenu.js
 // keeps its item Unavailable, and the Entertainment list click answers with the "source not
 // available" notification).
 
-const SOURCES = ['fmradio', 'amradio', 'auxin', 'btaudio'];
+const SOURCES = ['fmradio', 'amradio', 'cd', 'auxin', 'btaudio'];
 
 // The id the GUI uses for the source (audioSourceId in the Entertainment list of systemApp.js).
 const GUI_SOURCE_IDS = {
     fmradio: 'FMRadio',
     amradio: 'AMRadio',
+    cd: 'CD',
     auxin: 'AuxIn',
     btaudio: 'BTAudio'
 };
@@ -33,7 +34,7 @@ const GUI_SOURCE_IDS = {
 // sends it to every UIA application; the logs name these among the ones the emulator has).
 const IDLE_AT_BOOT = ['stitcher'];
 
-// source -> { sendState(ws), open(ws) }: what the application sends when it becomes the active
+// source -> { sendState(ws), open(ws), deactivate(ws)? }: what the application sends when it becomes the active
 // source (its messages, which load it in the GUI) and how it shows itself (its NowPlaying context).
 const applications = {};
 
@@ -96,7 +97,7 @@ function isUsable(source) {
 // StatusUpdateAudioSource, then the context change. The firmware logs the tuner side first
 // (Send_Radio_Mode, then StatusUpdateAudio, then ctxtChg <app>/NowPlaying); the GUI messages are
 // not in the logs. The tuner of the radio applications is set by their own sendState.
-function activate(ws, source) {
+function activate(ws, source, { background = false } = {}) {
     if (!SOURCES.includes(source)) {
         return false;
     }
@@ -112,9 +113,21 @@ function activate(ws, source) {
     }
     const before = slots().active;
     remember(source);
-    // The source that played before is parked (Deactivate -> Idle, EC 12).
+    // The source that played before is told to stop (Deactivate) and, on the screen, parked (Idle, EC 12).
     if (before !== source && hasApplication(before)) {
-        protocol.sendIdle(ws, before);
+        if (applications[before].deactivate) {
+            applications[before].deactivate(ws);
+        }
+        if (!background) {
+            protocol.sendIdle(ws, before);
+        }
+    }
+    if (background) {
+        // IntentActivateBG (libjciuiacd.so: a disc inserted while another screen is shown): the audio
+        // changes, the screen and its back stack stay (EC 54).
+        applications[source].sendState(ws);
+        sendStatus(ws, source);
+        return true;
     }
     navigationState.goBackStack = [];
     applications[source].sendState(ws);
@@ -133,6 +146,17 @@ function resume(ws) {
     return source !== undefined && activate(ws, source);
 }
 
+// The source went away while it played (the disc was ejected): the firmware pops the audio stack
+// to the source before it (UIA_SYSTEM_AudioSourceManager_notifyAppAvailableStatusChanged, a User
+// reason, 19a section 3.4; the exact rule is not decoded, EC 55). Returns false when there is none.
+function fallback(ws, lost, options) {
+    const { previous, broadcast } = slots();
+    const source = [previous, broadcast].find(
+        (candidate) => candidate !== lost && isUsable(candidate)
+    );
+    return source !== undefined && activate(ws, source, options);
+}
+
 // Boot: the firmware sends every UIA application to its Idle context. The GUI ignores it; it is
 // sent for the applications the emulator has.
 function preloadIdle(ws) {
@@ -146,6 +170,7 @@ module.exports = {
     sendStatus: sendStatus,
     activate: activate,
     resume: resume,
+    fallback: fallback,
     preloadIdle: preloadIdle,
     // Forgets the registered applications (tests).
     reset: () => Object.keys(applications).forEach((source) => delete applications[source])

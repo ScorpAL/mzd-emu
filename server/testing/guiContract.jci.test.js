@@ -44,7 +44,20 @@ function readsPath(source, body, row, path) {
                   ? path.slice(prefix.length + 1)
                   : null;
         const copied = prefix === '' ? 'msg.params.payload' : `payload.${prefix}`;
-        if (rest !== null && body.includes(copied) && source.includes(`${variable}.${rest}`)) {
+        // A part of an aliased object that the GUI hands to a helper: the parent's variable is read
+        // at that part (`_cached.length`) and the helper reads the keys from its own variable.
+        const parent = Object.entries(row.alias || {}).find(
+            ([head]) => head !== '' && prefix.startsWith(head + '.')
+        );
+        const viaParent =
+            parent !== undefined &&
+            body.includes(`payload.${parent[0]}`) &&
+            source.includes(`${parent[1]}.${prefix.slice(parent[0].length + 1)}`);
+        if (
+            rest !== null &&
+            (body.includes(copied) || viaParent) &&
+            source.includes(`${variable}.${rest}`)
+        ) {
             return true;
         }
     }

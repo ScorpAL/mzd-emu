@@ -706,6 +706,98 @@ const CONTRACT = {
                 'TrafficAlert'
             ]
         },
+        // GUI _messageTable of cdApp.js (line 515) and _contextTable (line 404). Not sent: AlbumArt (the
+        // GUI never shows it), CurrentMetaData (the owner's disc has no CD-Text), the voice and the
+        // metadata notifications, Go_Back_CD_Event.
+        cd: {
+            events: [
+                'GoSettings',
+                'HandleStartScan',
+                'HandleStopScan',
+                'SelectAudioFileName',
+                'SelectCurrentFolder',
+                'SelectFolderName',
+                'SelectRepeatData',
+                'SelectRepeatMusic',
+                'SelectRootFolder',
+                'SelectShuffleData',
+                'SelectShuffleMusic',
+                'SelectSource',
+                'SelectTrackList',
+                'SelectTrackNumber'
+            ],
+            messages: {
+                DiscType: message('cd/js/cdApp.js', 516, ['type'], {
+                    enums: { type: ['AudioCD'] }
+                }),
+                ClearMetadata: message('cd/js/cdApp.js', 520, []),
+                RepeatSetting: message('cd/js/cdApp.js', 521, ['repeatSetting'], {
+                    enums: { repeatSetting: ['RepeatOff', 'RepeatTrack'] }
+                }),
+                ShuffleSetting: message('cd/js/cdApp.js', 522, ['shuffleSetting'], {
+                    enums: { shuffleSetting: ['ShuffleOff', 'ShuffleDisk'] }
+                }),
+                OperationStatus: message('cd/js/cdApp.js', 523, ['status.operationStatus'], {
+                    alias: { status: '_cachedOperationStatus' },
+                    enumsFromNative: true,
+                    enums: {
+                        'status.operationStatus': [
+                            'NoStatus',
+                            'EjectingDisc',
+                            'DiscEjected',
+                            'LoadingDisc',
+                            'ReadingDisc',
+                            'Playing',
+                            'Paused',
+                            'Rewind',
+                            'FastForward',
+                            'TrackChanged',
+                            'Scanning',
+                            'Standby'
+                        ]
+                    }
+                }),
+                TotalTrackNumber: message('cd/js/cdApp.js', 525, ['number']),
+                UserSelection: message('cd/js/cdApp.js', 526, [
+                    'content.Selection_Name',
+                    'content.DiscIsCDDA',
+                    'content.FolderIsRoot'
+                ]),
+                TimedSbn_Notification: message('cd/js/cdApp.js', 527, ['notification'], {
+                    enums: {
+                        notification: ['DiscInserted', 'DiscLoading', 'EjectingDisc', 'EjectedDisc']
+                    }
+                }),
+                CurrentTrackPlayStatus: message(
+                    'cd/js/cdApp.js',
+                    528,
+                    [
+                        'status.currentTrackNumber',
+                        'status.length.hours',
+                        'status.length.minutes',
+                        'status.length.seconds',
+                        'status.elapsed.hours',
+                        'status.elapsed.minutes',
+                        'status.elapsed.seconds'
+                    ],
+                    {
+                        // The GUI hands status.length and status.elapsed to _formatTime(time)
+                        alias: {
+                            status: '_cachedCurrentTrackPlayStatus',
+                            'status.length': 'time',
+                            'status.elapsed': 'time'
+                        }
+                    }
+                )
+            },
+            contexts: [
+                'NowPlaying',
+                'TrackList',
+                'ContentList',
+                'DiscErrorNotification',
+                'MechanicalErrorNotification'
+            ]
+        },
         // GUI _messageTable of auxinApp.js (line 105) and _contextTable (line 77).
         auxin: {
             events: ['SelectSource', 'SelectSettings'],

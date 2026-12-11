@@ -2,14 +2,16 @@ const logger = require('../../logger');
 const phoneLink = require('./phoneLink');
 const mediaInputs = require('./mediaInputs');
 const tuner = require('./tuner');
+const discDrive = require('./discDrive');
 
 // Availability of the Entertainment sources, as the GUI's Entertainment list shows it. The firmware
 // has one source for it: UIA_SYSTEM_OnStatusMenuUpdate(appName, appId, appStatus, disconnectReason)
 // becomes the message StatusMenu, and UIA_SYSTEM_OnStatusMenuUpdateBTAudio(appStatus, deviceName)
 // becomes StatusMenuBTAudio (owner's logs, see docs/NATIVE_MAP.md). The GUI reads only the appName
 // and the appStatus (jci/gui/apps/system/js/systemApp.js, _StatusMenuMsgHandler); the disconnect
-// reason is not on the wire. No source sends StatusMenuVisible: the items that this car does not
-// have stay hidden by the GUI default.
+// reason is not on the wire. Only the CD sends StatusMenuVisible from here (libjciuiacd.so,
+// UIA_CD_GetAvailabilityCb: Visible once the disc unit says it is configured); the items that this car
+// does not have stay hidden by the GUI default.
 //
 // The other items of the Applications and Communication lists are still sent by systemApp.js.
 
@@ -18,7 +20,8 @@ const tuner = require('./tuner');
 const implemented = {
     fmradio: false,
     amradio: false,
-    auxin: false
+    auxin: false,
+    cd: false
 };
 
 // appName -> is the item available. Evidence per row:
@@ -29,13 +32,17 @@ const implemented = {
 //     (systemApp.js, _StatusMenuBTAudioMsgHandler: that message does not change availability).
 //     Without a phone the click opens the system window "No Device Connected"
 //     (systemApp.js, SelectBTAudio), so the item is always available (emulator choice, EC 31).
-//   cd, tv, dab, satradio: not fitted to this car (logs: appStatus 0).
+//   cd: available while the disc unit is ready, reports no error and is in one of the states that the
+//     firmware calls available (a disc in Standby, Playing and so on; a drive with no disc or a disc that
+//     loads is not: services/discDrive.js, libjciuiacd.so UIA_CD_PlayStatusCb). The owner's car shows it
+//     Available at every start (logs: cd appStatus 1); the appStatus 0 lines are the boot and the shutdown.
+//   tv, dab, satradio: not fitted to this car (logs: appStatus 0).
 const availability = {
     fmradio: () => implemented.fmradio && tuner.isReady(),
     amradio: () => implemented.amradio && tuner.isReady(),
     auxin: () => implemented.auxin && mediaInputs.getState().auxPlugged,
     btaudio: () => true,
-    cd: () => false,
+    cd: () => implemented.cd && discDrive.isAvailable(),
     tv: () => false,
     dab: () => false,
     satradio: () => false
@@ -63,7 +70,17 @@ function sendMsg(ws, msgId, payload) {
 }
 
 // Sends what differs from `sent` (everything when it is empty) and remembers it.
+// The CD item is shown once the disc unit is configured (StatusMenuVisible Visible) and the CD
+// application exists. The firmware sends nothing for a unit that is not connected (EC 53).
+function cdVisible() {
+    return implemented.cd && discDrive.isFitted();
+}
+
 function sendChanges(ws, sent) {
+    if (cdVisible() && !sent.cdVisible) {
+        sent.cdVisible = true;
+        sendMsg(ws, 'StatusMenuVisible', { appName: 'cd', state: 'Visible' });
+    }
     for (const appName of Object.keys(availability)) {
         const appStatus = isAvailable(appName) ? 'Available' : 'Unavailable';
         if (sent[appName] !== appStatus) {
@@ -95,12 +112,19 @@ function refresh() {
 }
 
 mediaInputs.onChange(refresh);
+discDrive.onChange((event) => {
+    if (event.type === 'status') {
+        refresh();
+    }
+});
 
 module.exports = {
     implemented: implemented,
     isAvailable: isAvailable,
     sendAll: sendAll,
     refresh: refresh,
+    // The GUI connections that got the table: every one is a screen that shows the application messages.
+    connections: () => [...clients.keys()],
     // Forgets every connection (tests).
     reset: () => clients.clear()
 };

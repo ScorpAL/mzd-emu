@@ -12,6 +12,7 @@ const dbapiPlugins = require('./dbapi/plugins');
 const appsdkServices = require('./appsdk/services');
 const fmradioApp = require('./mmui/uia/fmradioApp');
 const amradioApp = require('./mmui/uia/amradioApp');
+const cdApp = require('./mmui/uia/cdApp');
 const auxinApp = require('./mmui/uia/auxinApp');
 
 const runtime = require('./config/runtime.json');
@@ -155,6 +156,7 @@ async function createMmuiServers(options = {}) {
     // The entertainment sources the emulator has (each registers with the audio source manager).
     fmradioApp.register();
     amradioApp.register();
+    cdApp.register();
     auxinApp.register();
     const emulatorControls = options.emulatorControls ?? runtime.emulatorControls;
 

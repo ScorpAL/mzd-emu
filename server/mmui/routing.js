@@ -39,7 +39,7 @@ const system = {
     SelectXmAudio: { notEmulated: NO_APP },
     SelectAhaRadio: { notEmulated: NO_APP },
     SelectPandora: { notEmulated: NO_APP },
-    SelectCD: { notEmulated: NO_APP },
+    SelectCD: { activate: 'cd' },
     SelectDVD: { notEmulated: NO_APP },
     SelectTV: { notEmulated: NO_APP },
     SelectTrafficAlert: { notEmulated: NO_APP },
@@ -103,6 +103,16 @@ module.exports = {
         'Global.MenuUp': { ignored: 'left button style menuUp: no row decoded' },
         // Long press on the station, the star of the radio screens (fmradioApp.js:2193, 2740)
         'Global.AddToFavorites': { notEmulated: FAVORITES }
+    },
+    // CD (libjciuiacd.so): the data disc (MP3 files in folders) is the next phase; the error dialogs
+    // need the fault switch of the panel.
+    cd: {
+        SelectRootFolder: { notEmulated: 'data disc (MP3) is not emulated' },
+        SelectCurrentFolder: { notEmulated: 'data disc (MP3) is not emulated' },
+        SelectRepeatData: { notEmulated: 'data disc (MP3) is not emulated' },
+        SelectShuffleData: { notEmulated: 'data disc (MP3) is not emulated' },
+        SelectFolderName: { notEmulated: 'data disc (MP3) is not emulated' },
+        SelectAudioFileName: { notEmulated: 'data disc (MP3) is not emulated' }
     },
     // FM radio (libjciuiafmradio.so): what the table of fmradioApp.js does not answer. The GUI sends
     // these from screens of other regions or from buttons whose firmware row is a later phase.

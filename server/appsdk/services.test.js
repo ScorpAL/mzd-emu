@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const services = require('./services');
 const { createAppsdkHandler } = require('./appsdkServer');
 const { createMockWs } = require('../testing/mockWs');
+const { useCleanState } = require('../testing/state');
 
 const handle = createAppsdkHandler(services);
 
@@ -19,6 +20,7 @@ describe('the APPSDK services', () => {
         assert.deepEqual(
             Object.fromEntries(Object.entries(services).map(([name, s]) => [name, Object.keys(s)])),
             {
+                cd: ['GetFolderContents_Req'],
                 msg: ['Connect', 'Disconnect', 'GetNewMessagesList', 'GetPresetMessageList'],
                 fav: ['GetFavoriteList'],
                 navifav: ['GetFavoriteList', 'GetFavoritesCount'],
@@ -61,13 +63,47 @@ describe('the APPSDK services', () => {
         });
     }
 
+    describe('cd.GetFolderContents_Req', () => {
+        const discDrive = require('../mmui/services/discDrive');
+        const settings = require('../mmui/services/settings');
+        useCleanState();
+
+        it('is an error without a disc (the GUI logs it and shows an empty list)', () => {
+            settings.currentSettings.cdDisc = 'none';
+            discDrive.reset();
+            assert.equal(
+                ask('cd', 'GetFolderContents_Req', { index: 0, itemsCount: 30 }).msgType,
+                'methodErrorResponse'
+            );
+        });
+
+        it('lists the tracks of the disc in chunks, counted from 0, with names that are not empty', () => {
+            settings.currentSettings.cdDisc = 'audioCd';
+            discDrive.reset();
+            const all = ask('cd', 'GetFolderContents_Req', { index: 0, itemsCount: 30 }).params;
+            assert.equal(all.totalItemsInFolder, 8);
+            assert.equal(all.listSize, 8);
+            assert.deepEqual(all.itemList.item_List[0], {
+                item_Index: 0,
+                item_Type: 84,
+                item_Name: 'Track 1'
+            });
+            const chunk = ask('cd', 'GetFolderContents_Req', { index: 6, itemsCount: 30 }).params;
+            assert.deepEqual(
+                chunk.itemList.item_List.map((item) => item.item_Index),
+                [6, 7]
+            );
+            assert.equal(chunk.listSize, 2);
+            assert.equal(chunk.totalItemsInFolder, 8);
+        });
+    });
+
     it('the msg connection handle is not 0, which the GUI reads as "no connection"', () => {
         assert.ok(ask('msg', 'Connect', {}).params.connection);
     });
 
     it('the services of applications that are not emulated get the error frame', () => {
         for (const [serviceName, methodName] of [
-            ['cd', 'GetFolderContents_Req'],
             ['sxms', 'GetChannelList'],
             ['msg', 'GetMessageList'],
             ['fav', 'GetFavoriteContactDetail']
