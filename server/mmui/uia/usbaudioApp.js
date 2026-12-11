@@ -209,20 +209,12 @@ function register() {
 
 // ---- the signals of the player ----
 
-// The selected stick went with the source playing: the source is lost, the screen is parked and the
-// source before it takes over (the audio manager's fallback, EC 55).
+// The selected stick went with the source playing: usbm_dev_disconn tells the audio source manager
+// that the source stopped with the User reason and, when the USB screen is shown, with the focus
+// (StatusUpdateUSBAudioExt). The manager parks the application in Idle and the source before it takes
+// over (17 section 4.10).
 function onSourceLost(socket) {
-    connections().forEach((ws) => {
-        const top = topContext();
-        const onScreen = top !== undefined && top.uiaId === UIA_ID;
-        protocol.sendIdle(ws, UIA_ID);
-        if (
-            !audioSourceManager.fallback(ws, SOURCE_OF_SOCKET[socket], { background: !onScreen }) &&
-            onScreen
-        ) {
-            sendContextChange(ws, 'system', 'Entertainment');
-        }
-    });
+    audioSourceManager.sourceLost(SOURCE_OF_SOCKET[socket], { reason: 'User' });
 }
 
 // A stick came or went: TimedSbn_ConnectionStatus tells the GUI. A pulled stick is a User

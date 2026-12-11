@@ -208,6 +208,8 @@ describe('audioSourceManager', () => {
 
         it('a source without an application is not usable even when its item is available', () => {
             settings.currentSettings.lastAudioSources = ['btaudio', 'btaudio', 'btaudio'];
+            settings.currentSettings.bluetooth = 'On';
+            mediaInputs.setPhoneConnected(true);
             assert.equal(statusMenu.isAvailable('btaudio'), true);
             assert.equal(audioSourceManager.resume(createMockWs()), false);
         });
@@ -308,6 +310,69 @@ describe('audioSourceManager', () => {
             assert.deepEqual(payloadOf(other, 'TimedSBN_SourceNotAvailable'), {
                 audioSource: 'AMRadio'
             });
+        });
+    });
+    // A source that stopped (17 section 4.10): the unit's own rule is decoded from
+    // UIA_SYSTEM_AudioSourceManager_notifyAppStatusUpdated and activatePrevious.
+    describe('sourceLost', () => {
+        beforeEach(() => {
+            statusMenu.implemented.fmradio = true;
+            statusMenu.implemented.amradio = true;
+            statusMenu.implemented.auxin = true;
+            mediaInputs.setAuxPlugged(true);
+            for (const source of ['fmradio', 'amradio', 'auxin']) {
+                registerApp(source);
+            }
+            settings.currentSettings.lastAudioSources = ['auxin', 'amradio', 'fmradio'];
+        });
+
+        function connect(t, ...screens) {
+            const ws = createMockWs();
+            statusMenu.sendAll(ws);
+            setBackStack(...screens);
+            ws.messages.length = 0;
+            return ws;
+        }
+
+        it('User, with its screen shown: parks it, the source before takes over and shows its screen', (t) => {
+            const ws = connect(t, ['system', 'HomeScreen'], ['auxin', 'AuxInActive']);
+            audioSourceManager.sourceLost('auxin', { reason: 'User' });
+            assert.deepEqual(contextPaths(ws).slice(0, 1), ['auxin/Idle']);
+            assert.equal(audioSourceManager.slots().active, 'amradio');
+            assert.deepEqual(contextPaths(ws).slice(-1), ['amradio/NowPlaying']);
+            assert.deepEqual(backStackPaths(), ['amradio/NowPlaying']);
+        });
+
+        it("User, with another screen shown: the source before takes over in the background and takes the lost screen's place", (t) => {
+            const ws = connect(t, ['auxin', 'AuxInActive'], ['audiosettings', 'SoundTab']);
+            audioSourceManager.sourceLost('auxin', { reason: 'User' });
+            assert.equal(audioSourceManager.slots().active, 'amradio');
+            assert.deepEqual(contextPaths(ws), ['auxin/Idle']);
+            assert.deepEqual(backStackPaths(), ['amradio/NowPlaying', 'audiosettings/SoundTab']);
+        });
+
+        it('User, nothing to take over and the screen shown: the Entertainment list', (t) => {
+            for (const source of ['fmradio', 'amradio']) {
+                statusMenu.implemented[source] = false;
+            }
+            const ws = connect(t, ['auxin', 'AuxInActive']);
+            audioSourceManager.sourceLost('auxin', { reason: 'User' });
+            assert.deepEqual(contextPaths(ws), ['auxin/Idle', 'system/Entertainment']);
+            assert.deepEqual(backStackPaths(), ['system/Entertainment']);
+        });
+
+        it('System, for a source with no wait: nothing takes over', (t) => {
+            const ws = connect(t, ['auxin', 'AuxInActive']);
+            audioSourceManager.sourceLost('auxin', { reason: 'System' });
+            assert.deepEqual(contextPaths(ws), ['auxin/Idle']);
+            assert.equal(audioSourceManager.slots().active, 'auxin');
+            assert.equal(audioSourceManager.isReconnecting(), false);
+        });
+
+        it('the buttons of the dialogs do nothing when the dialog is not the screen on top', (t) => {
+            const ws = connect(t, ['system', 'Entertainment']);
+            assert.equal(audioSourceManager.leaveReconnectDialog(ws, 'SourceReconnect'), false);
+            assert.deepEqual(contextPaths(ws), []);
         });
     });
 });
