@@ -180,16 +180,6 @@ describe('systemApp', () => {
     });
 
     describe('Applications', () => {
-        // The Stitcher tile messages of sendApplicationsState.
-        function stitcherMessages(ws) {
-            return ws.messages.filter(
-                (m) =>
-                    (m.msgId === 'StatusMenu' &&
-                        m.params.payload.statusMenu.appName === 'stitcher') ||
-                    (m.msgId === 'StatusMenuVisible' && m.params.payload.appName === 'stitcher')
-            );
-        }
-
         it('the state reports every application tile', () => {
             const ws = createMockWs();
             systemApp.sendApplicationsState(ws);
@@ -247,9 +237,9 @@ describe('systemApp', () => {
 
         it('the hub schemes 0, 1 and 2 hide the tiles; scheme 0 sends no event for Android Auto', () => {
             for (const [scheme, expected] of [
-                [0, { carplay: 'Invisible', androidauto: undefined }],
-                [1, { carplay: 'Invisible', androidauto: 'Invisible' }],
-                [2, { carplay: 'Invisible', androidauto: 'Invisible' }]
+                [0, { carplay: 'Hidden', androidauto: undefined }],
+                [1, { carplay: 'Hidden', androidauto: 'Hidden' }],
+                [2, { carplay: 'Hidden', androidauto: 'Hidden' }]
             ]) {
                 withProfile({ headUnit: { usbHubScheme: scheme, carPlayAndroidAuto: undefined } });
                 const ws = createMockWs();
@@ -264,38 +254,15 @@ describe('systemApp', () => {
             }
         });
 
-        it('Stitcher is available, with no visibility message, for the configured vehicle', () => {
+        it('the Entertainment phone items are not part of the Applications state (services/statusMenu.js sends them)', () => {
             const ws = createMockWs();
             systemApp.sendApplicationsState(ws);
-            const msgs = stitcherMessages(ws);
-            assert.equal(systemApp.isStitcherBlockedForThisVehicle(), false);
-            assert.deepEqual(
-                msgs.map((m) => m.msgId),
-                ['StatusMenu']
-            );
-            assert.equal(msgs[0].params.payload.statusMenu.appStatus, 'Available');
-        });
-
-        it('Stitcher is hidden and unavailable only for destination CA with model J03G', () => {
-            withProfile({ car: { destination: 'CA', model: 'J03G' } });
-            const ws = createMockWs();
-            systemApp.sendApplicationsState(ws);
-
-            const msgs = stitcherMessages(ws);
-            assert.equal(systemApp.isStitcherBlockedForThisVehicle(), true);
-            const visible = msgs.find((m) => m.msgId === 'StatusMenuVisible');
-            assert.equal(visible.params.payload.state, 'Invisible');
-            const status = msgs.find((m) => m.msgId === 'StatusMenu');
-            assert.equal(status.params.payload.statusMenu.appStatus, 'Unavailable');
-
-            withProfile({ car: { destination: 'CA', model: 'J78A' } });
-            assert.equal(systemApp.isStitcherBlockedForThisVehicle(), false, 'another model');
-            // The firmware compares the model number 7 (J03G); the next number, 8 (J03W), is never
-            // produced by the model table, so J03A (2) stands for "another model" here.
-            withProfile({ car: { destination: 'CA', model: 'J03A' } });
-            assert.equal(systemApp.isStitcherBlockedForThisVehicle(), false, 'J03A is not 7');
-            withProfile({ car: { destination: 'EU', model: 'J03G' } });
-            assert.equal(systemApp.isStitcherBlockedForThisVehicle(), false, 'another market');
+            const names = ws.messages
+                .filter((m) => m.msgId === 'StatusMenu')
+                .map((m) => m.params.payload.statusMenu.appName);
+            for (const name of ['stitcher', 'aharadio', 'pandora', 'btaudio']) {
+                assert.ok(!names.includes(name), name);
+            }
         });
 
         it('the Applications screen events open their application', () => {
@@ -356,6 +323,58 @@ describe('systemApp', () => {
             const logs = captureLogs(t, 'info');
             assert.deepEqual(selectBTAudio({ bluetooth: 'On', phone: true }).messages, []);
             assert.ok(logs.find({ level: 'info', message: /SelectBTAudio is not emulated/ }));
+        });
+    });
+
+    describe('Aha and Pandora items', () => {
+        function select(eventId, { destination, model = 'J78A', phone }) {
+            withProfile({
+                car: { destination, model },
+                signals: { phone: { bluetoothConnected: phone } }
+            });
+            settings.currentSettings.bluetooth = 'On';
+            const ws = createMockWs();
+            events[eventId](ws);
+            return ws;
+        }
+        const alerts = (ws) => ws.messages.filter((m) => m.msgType === 'alert');
+
+        it('without a phone both open the No Device window', () => {
+            for (const eventId of ['SelectAhaRadio', 'SelectPandora']) {
+                const ws = select(eventId, { destination: 'NA', phone: false });
+                assert.deepEqual(contextPaths(ws), ['system/NoDevice'], eventId);
+            }
+        });
+
+        it('an available item leads nowhere until its application exists', (t) => {
+            const logs = captureLogs(t, 'info');
+            assert.deepEqual(
+                select('SelectAhaRadio', { destination: 'EU', phone: true }).messages,
+                []
+            );
+            assert.ok(logs.find({ level: 'info', message: /SelectAhaRadio is not emulated/ }));
+            assert.deepEqual(
+                select('SelectPandora', { destination: 'NA', phone: true }).messages,
+                []
+            );
+            assert.ok(logs.find({ level: 'info', message: /SelectPandora is not emulated/ }));
+        });
+
+        it('Aha with a phone but not for the vehicle (Canada with J03G) gives System_NoAhaRadio_Alert', () => {
+            const ws = select('SelectAhaRadio', { destination: 'CA', model: 'J03G', phone: true });
+            assert.deepEqual(contextPaths(ws), []);
+            assert.deepEqual(
+                alerts(ws).map((m) => [m.uiaId, m.alertId]),
+                [['system', 'System_NoAhaRadio_Alert']]
+            );
+        });
+
+        it('Pandora with a phone in Europe (destination 3) gives System_NoPandora_Alert', () => {
+            const ws = select('SelectPandora', { destination: 'EU', phone: true });
+            assert.deepEqual(
+                alerts(ws).map((m) => m.alertId),
+                ['System_NoPandora_Alert']
+            );
         });
     });
 

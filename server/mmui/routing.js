@@ -43,8 +43,8 @@ const system = {
     SelectDAB: { notEmulated: NO_APP },
     SelectSatRadio: { notEmulated: NO_APP },
     SelectXmAudio: { notEmulated: NO_APP },
-    SelectAhaRadio: { notEmulated: NO_APP },
-    SelectPandora: { notEmulated: NO_APP },
+    // SelectAhaRadio and SelectPandora (like SelectBTAudio) are answered by systemApp.js: the alert and the No
+    // Device window are emulated, the application itself is not (EC 83).
     SelectCD: { activate: 'cd' },
     SelectDVD: { notEmulated: NO_APP },
     SelectTV: { notEmulated: NO_APP },
@@ -72,7 +72,6 @@ const system = {
     // Buttons of dialogs and lists that only the native side shows
     SelectNotifyOff: { notEmulated: NATIVE_DIALOG },
     SelectNotifyMessage: { notEmulated: NATIVE_DIALOG },
-    SelectEntertainmentMenu: { notEmulated: NATIVE_DIALOG },
     SelectRetry: { notEmulated: NATIVE_DIALOG },
     // Reports of the GUI to the native side that change nothing the GUI shows
     NotificationListRetrieveFailure: { ignored: 'the emulator has no notification list' },

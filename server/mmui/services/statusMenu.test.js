@@ -36,7 +36,13 @@ describe('statusMenu', () => {
             ['auxin', true, false, true, false],
             ['auxin', true, true, true, true],
             ['btaudio', false, false, true, true],
-            ['btaudio', false, false, false, true],
+            ['btaudio', false, false, false, false],
+            ['aharadio', false, false, true, true],
+            ['aharadio', false, false, false, false],
+            ['stitcher', false, false, true, true],
+            ['stitcher', false, false, false, false],
+            // Pandora is not for the test car's destination (Europe), phone or not
+            ['pandora', true, false, true, false],
             ['cd', true, true, true, false],
             ['usba', false, true, true, false],
             ['usba', true, true, true, false],
@@ -133,20 +139,64 @@ describe('statusMenu', () => {
     });
 
     describe('sendAll', () => {
-        it('tells the GUI the whole table: FM and AM wait for their applications, BT audio is enabled', () => {
+        it('tells the GUI the whole table: FM and AM wait for their applications, the four phone items start enabled', () => {
             const ws = createMockWs();
             statusMenu.sendAll(ws);
             assert.deepEqual(statuses(ws), [
                 ['fmradio', 'Unavailable'],
                 ['amradio', 'Unavailable'],
                 ['auxin', 'Unavailable'],
-                ['btaudio', 'Available'],
                 ['cd', 'Unavailable'],
                 ['tv', 'Unavailable'],
                 ['dab', 'Unavailable'],
-                ['satradio', 'Unavailable']
+                ['satradio', 'Unavailable'],
+                // UIA_SYSTEM_Application_initializeMenus: Available for the BT audio apps, whatever the phone
+                ['aharadio', 'Available'],
+                ['btaudio', 'Available'],
+                ['pandora', 'Available'],
+                ['stitcher', 'Available']
             ]);
             assertSendMatches(ws.messages);
+        });
+
+        it('the libraries then show Aha and hide Pandora for the test car (Europe)', () => {
+            const ws = createMockWs();
+            statusMenu.sendAll(ws);
+            const visible = ws.messages
+                .filter((m) => m.msgId === 'StatusMenuVisible')
+                .map((m) => m.params.payload);
+            assert.deepEqual(visible, [
+                { appName: 'aharadio', state: 'Visible' },
+                { appName: 'pandora', state: 'Hidden' }
+            ]);
+            assertSendMatches(ws.messages);
+        });
+
+        it('a phone at the start enables the phone items, and the table then says it again for them', () => {
+            statusMenu.reset();
+            const ws = createMockWs();
+            statusMenu.sendAll(ws);
+            const lines = statuses(ws).filter(([name]) =>
+                ['aharadio', 'btaudio', 'stitcher'].includes(name)
+            );
+            // the table (Available) and the libraries' own report (stored value 0 -> 1, Available)
+            assert.equal(lines.length, 6);
+            assert.ok(lines.every(([, status]) => status === 'Available'));
+        });
+
+        it('without a phone the table enables them and nothing greys them: the stored status is 0 and stays 0', () => {
+            mediaInputs.setPhoneConnected(false);
+            const ws = createMockWs();
+            statusMenu.sendAll(ws);
+            const lines = statuses(ws).filter(([name]) =>
+                ['aharadio', 'btaudio', 'pandora', 'stitcher'].includes(name)
+            );
+            assert.deepEqual(
+                lines.map(([, status]) => status),
+                ['Available', 'Available', 'Available', 'Available']
+            );
+            assert.equal(statusMenu.isAvailable('btaudio'), false);
+            assert.equal(statusMenu.isAvailable('stitcher'), false);
         });
 
         it('names the phone for the BT audio item while one is connected', () => {
@@ -175,7 +225,7 @@ describe('statusMenu', () => {
             const ws = createMockWs();
             statusMenu.sendAll(ws);
             statusMenu.sendAll(ws);
-            assert.equal(statuses(ws).length, 16);
+            assert.equal(statuses(ws).length, 22, 'the second table is the whole table again');
         });
     });
 
@@ -197,13 +247,23 @@ describe('statusMenu', () => {
             assert.equal(statuses(first).length, 1, 'nothing changed, nothing sent');
         });
 
-        it('the phone changes only the BT audio device', () => {
+        it('the phone changes the BT audio device and the phone items, and only them', () => {
             const ws = createMockWs();
             statusMenu.sendAll(ws);
             ws.messages.length = 0;
 
             mediaInputs.setPhoneConnected(false);
-            assert.deepEqual(msgIds(ws), ['StatusMenuBTAudio']);
+            assert.deepEqual(msgIds(ws), [
+                'StatusMenuBTAudio',
+                'StatusMenu',
+                'StatusMenu',
+                'StatusMenu'
+            ]);
+            assert.deepEqual(statuses(ws), [
+                ['aharadio', 'Unavailable'],
+                ['btaudio', 'Unavailable'],
+                ['stitcher', 'Unavailable']
+            ]);
             assert.deepEqual(payloadOf(ws, 'StatusMenuBTAudio'), {
                 appStatus: 'Unavailable',
                 deviceName: ''
