@@ -130,6 +130,10 @@
         });
         if (!state.fitted) {
             ui.drive.line.textContent = 'No CD drive in this vehicle profile';
+        } else if (state.operationStatus === 'NoStatus' && state.ready) {
+            // The unit is up and the drive is empty: it reports no status until a disc comes.
+            ui.drive.line.textContent =
+                state.target === state.disc ? 'Drive: no disc' : 'Drive: changing disc';
         } else if (state.target !== state.disc) {
             ui.drive.line.textContent =
                 'Drive: ' +
