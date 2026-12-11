@@ -15,7 +15,7 @@ function discDriveMessage() {
         type: 'discDrive',
         state: {
             fitted: state.fitted,
-            choices: ['none', 'audioCd'],
+            choices: ['none', 'audioCd', 'dataCd'],
             disc: state.disc,
             target: state.target,
             ready: state.ready,

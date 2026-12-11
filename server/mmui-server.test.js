@@ -321,7 +321,7 @@ describe('mmui-server', { timeout: 10000 }, () => {
             const panel = await connect(t, mmui.ports.control);
             const first = await panel.next(isDrive);
             assert.equal(first.state.fitted, true);
-            assert.deepEqual(first.state.choices, ['none', 'audioCd']);
+            assert.deepEqual(first.state.choices, ['none', 'audioCd', 'dataCd']);
             assert.equal(first.state.target, 'none');
 
             panel.send({ type: 'setDisc', value: 'audioCd' });

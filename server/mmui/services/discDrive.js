@@ -2,6 +2,7 @@ const logger = require('../../logger');
 const settings = require('./settings');
 const vehicleState = require('./vehicleState');
 const { loadFixture } = require('../../fixtures');
+const mediaLibrary = require('./mediaLibrary');
 
 // Stand-in for the disc unit and the service in front of it (svcjcicd.so, D-Bus com.jci.CD): the
 // drive state that libjciuiacd.so reads (Cd_Ready_Status, Operation_status, Operation_errors,
@@ -25,6 +26,7 @@ const { loadFixture } = require('../../fixtures');
 //   { type: 'status' }   ready, operation status, error or disc type changed (the Status signal)
 //   { type: 'track' }    the track or the elapsed time changed (Track_Play_Status)
 //   { type: 'setting' }  repeat or shuffle changed
+//   { type: 'content' }  the playing folder of a data disc changed (the number of files)
 //   { type: 'wish' }     the disc the user wants changed (the control panel shows it)
 //   { type: 'source' }   the CD became or stopped being the source (selected)
 
@@ -43,9 +45,18 @@ const config = {
     scanSec: 10
 };
 
-const DISCS = ['none', 'audioCd'];
-const REPEATS = ['RepeatOff', 'RepeatTrack'];
-const SHUFFLES = ['ShuffleOff', 'ShuffleDisk'];
+const DISCS = ['none', 'audioCd', 'dataCd'];
+// The settings that the GUI can send, by the type of the disc (a data disc has the folder values).
+const REPEATS = {
+    audioCd: ['RepeatOff', 'RepeatTrack'],
+    dataCd: ['RepeatOff', 'RepeatTrack', 'RepeatFolder']
+};
+const SHUFFLES = {
+    audioCd: ['ShuffleOff', 'ShuffleDisk'],
+    dataCd: ['ShuffleOff', 'ShuffleDisk', 'ShuffleFolder']
+};
+const DISC_TYPES = { audioCd: 'AudioCD', dataCd: 'DataCD' };
+const DATA_VOLUME = 'dataCd';
 
 const listeners = new Set();
 let state = null;
@@ -77,12 +88,16 @@ function ensure() {
             ready: true,
             operationStatus: present ? 'Standby' : 'NoStatus',
             operationError: 'ErrorNone',
-            discType: present ? 'AudioCD' : 'Unknown',
+            discType: present ? DISC_TYPES[saved] : 'Unknown',
             disc: present ? saved : 'none',
             target: saved,
             moving: false,
             selected: false,
             track: 1,
+            // A data disc: the folder that plays (the files of it are the tracks) and the folder that
+            // the list shows; both are paths of folder names from the root.
+            folder: [],
+            browse: [],
             elapsedSec: 0,
             repeat: 'RepeatOff',
             shuffle: 'ShuffleOff',
@@ -95,8 +110,27 @@ function ensure() {
     return state;
 }
 
+// The playing list: the tracks of an audio CD, or the files of the playing folder of a data disc
+// (the numbers count inside that folder, EC 61).
 function tracks() {
-    return state.disc === 'none' ? [] : fakeDisc().tracks;
+    if (state.disc === 'audioCd') {
+        return fakeDisc().tracks;
+    }
+    if (state.disc === 'dataCd') {
+        const folder = mediaLibrary.folderAt(DATA_VOLUME, state.folder);
+        return folder.files.map((file, index) => ({
+            number: index + 1,
+            durationSec: file.durationSec,
+            file
+        }));
+    }
+    return [];
+}
+
+// Shuffle plays the playing list in a fixed order. On a data disc ShuffleDisk shuffles the playing
+// folder too (EC 59).
+function shuffled() {
+    return state.shuffle !== 'ShuffleOff';
 }
 
 function lengthSec(track = state.track) {
@@ -217,7 +251,7 @@ function shuffleOrder() {
 function goToTrack(track, status) {
     state.track = track;
     state.elapsedSec = 0;
-    if (state.shuffle === 'ShuffleDisk') {
+    if (shuffled()) {
         state.orderIndex = Math.max(0, state.order.indexOf(track));
     }
     if (status) {
@@ -229,7 +263,7 @@ function goToTrack(track, status) {
 // The track after the current one, in the playing order, wrapping round the disc.
 function followingTrack(step = 1) {
     const count = tracks().length;
-    if (state.shuffle === 'ShuffleDisk') {
+    if (shuffled()) {
         const index = (state.orderIndex + step + count) % count;
         return state.order[index];
     }
@@ -242,14 +276,14 @@ function endOfTrack() {
     } else if (state.scanOn || state.operationStatus !== 'Playing') {
         goToTrack(followingTrack(), 'TrackChanged');
     } else {
-        const last =
-            state.shuffle === 'ShuffleDisk'
-                ? state.orderIndex === state.order.length - 1
-                : state.track === tracks().length;
-        if (last) {
-            // The end of the disc: the unit stops on the first track (EC 51).
+        const last = shuffled()
+            ? state.orderIndex === state.order.length - 1
+            : state.track === tracks().length;
+        if (last && state.repeat !== 'RepeatFolder') {
+            // The end of the disc (of the playing folder, on a data disc): the unit stops on the first
+            // track (EC 51, 60). With RepeatFolder it goes on from the first one.
             stopClock();
-            goToTrack(state.shuffle === 'ShuffleDisk' ? state.order[0] : 1, 'Standby');
+            goToTrack(shuffled() ? state.order[0] : 1, 'Standby');
             return;
         }
         goToTrack(followingTrack(), 'TrackChanged');
@@ -292,13 +326,15 @@ function atRest() {
 function insertCycle() {
     state.moving = true;
     state.disc = state.target;
+    // A new disc starts from its root, with the settings off.
+    Object.assign(state, { folder: [], browse: [], repeat: 'RepeatOff', shuffle: 'ShuffleOff' });
     setStatus('LoadingDisc', { operationError: 'ErrorNone', discType: 'Unknown' });
     later(config.loadingMs, () => {
         setStatus('ReadingDisc');
         later(config.readingMs, () => {
             setStatus('Standby');
             later(config.typeAfterStandbyMs, () => {
-                state.discType = 'AudioCD';
+                state.discType = DISC_TYPES[state.disc];
                 state.track = 1;
                 state.elapsedSec = 0;
                 state.order = shuffleOrder();
@@ -482,7 +518,7 @@ function playTrack(track) {
 
 function setRepeat(repeat) {
     ensure();
-    if (!REPEATS.includes(repeat)) {
+    if (!(REPEATS[state.disc] || []).includes(repeat)) {
         return false;
     }
     state.repeat = repeat;
@@ -492,7 +528,7 @@ function setRepeat(repeat) {
 
 function setShuffle(shuffle) {
     ensure();
-    if (!SHUFFLES.includes(shuffle)) {
+    if (!(SHUFFLES[state.disc] || []).includes(shuffle)) {
         return false;
     }
     state.shuffle = shuffle;
@@ -500,6 +536,131 @@ function setShuffle(shuffle) {
     state.orderIndex = Math.max(0, state.order.indexOf(state.track));
     emit({ type: 'setting' });
     return true;
+}
+
+// ---- the lists of a data disc (the BLM's UserSelection_Req and the folder lists, 23a) ----
+
+function isDataDisc() {
+    return state.disc === 'dataCd' && state.discType === 'DataCD';
+}
+
+function browseFolder() {
+    return mediaLibrary.folderAt(DATA_VOLUME, state.browse);
+}
+
+// What the GUI needs to know of the folder that the list shows: the name ("Disc" for the root of a
+// disc that is not an audio CD) and whether it is the root.
+function browseInfo() {
+    ensure();
+    const isRoot = state.browse.length === 0;
+    return {
+        name: isRoot ? 'Disc' : state.browse[state.browse.length - 1],
+        isRoot,
+        isAudio: false
+    };
+}
+
+// The list shows the root (SelectRootFolder) or the folder that plays (SelectCurrentFolder).
+function browseRoot() {
+    ensure();
+    if (!isDataDisc()) {
+        return false;
+    }
+    state.browse = [];
+    return true;
+}
+
+function browsePlaying() {
+    ensure();
+    if (!isDataDisc()) {
+        return false;
+    }
+    state.browse = [...state.folder];
+    return true;
+}
+
+// A folder of the list (SelectFolderName): the index is the one of the list, folders first.
+function browseInto(index) {
+    ensure();
+    if (!isDataDisc()) {
+        return false;
+    }
+    const folder = browseFolder();
+    if (!Number.isInteger(index) || index < 0 || index >= folder.folders.length) {
+        return false;
+    }
+    state.browse = [...state.browse, folder.folders[index].name];
+    return true;
+}
+
+// The up button inside the list: 'up' to the parent, or 'exit' at the root (EXIT_BROWSING, 23a).
+function browseUp() {
+    ensure();
+    if (!isDataDisc()) {
+        return null;
+    }
+    if (state.browse.length === 0) {
+        return 'exit';
+    }
+    state.browse = state.browse.slice(0, -1);
+    return 'up';
+}
+
+// The items of the list from `start`, at most `count`: { item_Index, item_Type 70 folder / 84 file,
+// item_Name } and the total of the folder (folders plus files).
+function browseList(start, count) {
+    ensure();
+    if (!isDataDisc()) {
+        return null;
+    }
+    const entries = mediaLibrary.listOf(browseFolder());
+    return {
+        total: entries.length,
+        items: entries.slice(start, start + count).map((entry) => ({
+            item_Index: entry.index,
+            item_Type: entry.type === 'folder' ? 70 : 84,
+            item_Name: entry.name
+        }))
+    };
+}
+
+// A file of the list (SelectAudioFileName): the folder of the list becomes the playing folder and
+// the file plays. The index is the one of the list, so the files start after the folders.
+function playFile(index) {
+    ensure();
+    if (!isDataDisc()) {
+        return false;
+    }
+    const folder = browseFolder();
+    const fileIndex = index - folder.folders.length;
+    if (!Number.isInteger(index) || fileIndex < 0 || fileIndex >= folder.files.length) {
+        return false;
+    }
+    state.folder = [...state.browse];
+    state.order = shuffleOrder();
+    emit({ type: 'content' });
+    goToTrack(fileIndex + 1);
+    return play();
+}
+
+// The tags of the file that is current, for CurrentMetaData; null for an audio CD (no CD-Text).
+function metadata() {
+    ensure();
+    if (!isDataDisc()) {
+        return null;
+    }
+    const current = tracks().find((candidate) => candidate.number === state.track);
+    if (!current) {
+        return null;
+    }
+    const { tags } = current.file;
+    return {
+        songName: tags.title,
+        artistName: tags.artist,
+        albumName: tags.album,
+        genreName: tags.genre,
+        folderName: state.folder.length ? state.folder[state.folder.length - 1] : ''
+    };
 }
 
 function onChange(listener) {
@@ -526,6 +687,14 @@ module.exports = {
     startScan: startScan,
     stopScan: stopScan,
     playTrack: playTrack,
+    browseInfo: browseInfo,
+    browseRoot: browseRoot,
+    browsePlaying: browsePlaying,
+    browseInto: browseInto,
+    browseUp: browseUp,
+    browseList: browseList,
+    playFile: playFile,
+    metadata: metadata,
     setRepeat: setRepeat,
     setShuffle: setShuffle,
     onChange: onChange,

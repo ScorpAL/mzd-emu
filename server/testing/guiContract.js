@@ -728,14 +728,14 @@ const CONTRACT = {
             ],
             messages: {
                 DiscType: message('cd/js/cdApp.js', 516, ['type'], {
-                    enums: { type: ['AudioCD'] }
+                    enums: { type: ['AudioCD', 'DataCD'] }
                 }),
                 ClearMetadata: message('cd/js/cdApp.js', 520, []),
                 RepeatSetting: message('cd/js/cdApp.js', 521, ['repeatSetting'], {
-                    enums: { repeatSetting: ['RepeatOff', 'RepeatTrack'] }
+                    enums: { repeatSetting: ['RepeatOff', 'RepeatTrack', 'RepeatFolder'] }
                 }),
                 ShuffleSetting: message('cd/js/cdApp.js', 522, ['shuffleSetting'], {
-                    enums: { shuffleSetting: ['ShuffleOff', 'ShuffleDisk'] }
+                    enums: { shuffleSetting: ['ShuffleOff', 'ShuffleDisk', 'ShuffleFolder'] }
                 }),
                 OperationStatus: message('cd/js/cdApp.js', 523, ['status.operationStatus'], {
                     alias: { status: '_cachedOperationStatus' },
@@ -757,6 +757,17 @@ const CONTRACT = {
                         ]
                     }
                 }),
+                CurrentMetaData: message(
+                    'cd/js/cdApp.js',
+                    524,
+                    [
+                        'status.trackMetadata.songName',
+                        'status.trackMetadata.artistName',
+                        'status.trackMetadata.albumName',
+                        'status.trackMetadata.folderName'
+                    ],
+                    { alias: { status: '_cachedCurrentMeta' } }
+                ),
                 TotalTrackNumber: message('cd/js/cdApp.js', 525, ['number']),
                 UserSelection: message('cd/js/cdApp.js', 526, [
                     'content.Selection_Name',

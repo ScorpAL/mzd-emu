@@ -18,7 +18,8 @@ const sendContextChange = protocol.sendContextChange;
 // CD-Text, so no CurrentMetaData is sent: the GUI shows "Track n/N" only.
 
 const UIA_ID = 'cd';
-const DISC_TYPE = 'AudioCD';
+let lastMetadata = null;
+const DISC_TYPES = ['AudioCD', 'DataCD'];
 
 // The wire frames of the application go to every GUI connection: the application's messages load it in
 // the GUI at any time (the library sends them whenever its GUI part is initialised).
@@ -63,6 +64,20 @@ function sendSettings(ws, state) {
     send(ws, 'ShuffleSetting', { shuffleSetting: state.shuffle });
 }
 
+// The tags of the file that plays (a data disc only; the audio CD has no CD-Text). The GUI reads the
+// four lines of the Now Playing screen and ignores the genre.
+function sendMetadata(ws, state) {
+    const metadata = discDrive.metadata();
+    if (metadata) {
+        const { songName, artistName, albumName, folderName } = metadata;
+        send(ws, 'ClearMetadata', {});
+        send(ws, 'CurrentMetaData', {
+            status: { trackMetadata: { songName, artistName, albumName, folderName } }
+        });
+    }
+    lastMetadata = metadata ? `${state.track}|${JSON.stringify(metadata)}` : null;
+}
+
 function notify(notification) {
     toAll('TimedSbn_Notification', { notification });
 }
@@ -73,15 +88,18 @@ function notify(notification) {
 function sendState(ws) {
     discDrive.selectSource();
     const state = discDrive.getState();
-    send(ws, 'DiscType', { type: DISC_TYPE });
+    send(ws, 'DiscType', { type: state.discType });
     sendSettings(ws, state);
     send(ws, 'TotalTrackNumber', { number: state.trackCount });
+    sendMetadata(ws, state);
     send(ws, 'CurrentTrackPlayStatus', trackPayload(state));
     send(ws, 'OperationStatus', operationPayload(state));
 }
 
 function open(ws) {
-    sendContextChange(ws, UIA_ID, 'NowPlaying', { payload: { diskType: DISC_TYPE } });
+    sendContextChange(ws, UIA_ID, 'NowPlaying', {
+        payload: { diskType: discDrive.getState().discType }
+    });
 }
 
 // Another source took over: Deactivate. The unit pauses by itself (it loses the audio focus).
@@ -167,7 +185,7 @@ function onStatus(state) {
     }
     if (
         state.operationStatus === 'Standby' &&
-        state.discType === DISC_TYPE &&
+        DISC_TYPES.includes(state.discType) &&
         freshInsert &&
         !state.selected
     ) {
@@ -181,7 +199,13 @@ discDrive.onChange((event) => {
     if (event.type === 'status') {
         onStatus(state);
     } else if (event.type === 'track' && state.selected) {
+        const metadata = discDrive.metadata();
+        if (metadata && lastMetadata !== `${state.track}|${JSON.stringify(metadata)}`) {
+            connections().forEach((ws) => sendMetadata(ws, state));
+        }
         toAll('CurrentTrackPlayStatus', trackPayload(state));
+    } else if (event.type === 'content' && state.selected) {
+        toAll('TotalTrackNumber', { number: state.trackCount });
     } else if (event.type === 'setting') {
         connections().forEach((ws) => sendSettings(ws, state));
     }
@@ -219,6 +243,73 @@ function handleSelectTrackNumber(ws, params) {
     }
 }
 
+// ---- the lists of a data disc (the unit's UserSelection answers, 23a) ----
+
+function requireData(action) {
+    return (...args) => {
+        if (discDrive.getState().discType !== 'DataCD') {
+            logger.info(UIA_ID, 'No data disc in the drive');
+            return;
+        }
+        action(...args);
+    };
+}
+
+// What the list is: the name of its folder, whether it is the root, and that it is not an audio CD.
+function contentPayload() {
+    const { name, isRoot } = discDrive.browseInfo();
+    return { content: { Selection_Name: name, DiscIsCDDA: false, FolderIsRoot: isRoot } };
+}
+
+// The folder of the list changed: the unit tells the GUI (UserSelection), which asks for the list.
+function sendUserSelection(ws) {
+    const payload = contentPayload();
+    const top = topContext();
+    if (top && top.uiaId === UIA_ID && top.ctxtId === 'ContentList') {
+        top.params = { payload };
+    }
+    send(ws, 'UserSelection', payload);
+}
+
+function openContentList(ws) {
+    const payload = contentPayload();
+    sendContextChange(ws, UIA_ID, 'ContentList', { payload });
+    send(ws, 'UserSelection', payload);
+}
+
+function handleSelectFolderName(ws, params) {
+    const index = payloadValue(params, 'folderIndex');
+    if (discDrive.browseInto(index)) {
+        sendUserSelection(ws);
+    } else {
+        logger.warn(UIA_ID, 'SelectFolderName %s is not a folder', index);
+    }
+}
+
+function handleSelectAudioFileName(ws, params) {
+    const index = payloadValue(params, 'audioFileIndex');
+    if (discDrive.playFile(index)) {
+        open(ws);
+    } else {
+        logger.warn(UIA_ID, 'SelectAudioFileName %s is not a file', index);
+    }
+}
+
+// Back inside the list: from a folder it goes up one level and stays (FolderUp); from the root the
+// ordinary pop of the stack leaves the list (19a). True when it handled the event.
+function handleGoBack(ws) {
+    const top = topContext();
+    if (!top || top.uiaId !== UIA_ID || top.ctxtId !== 'ContentList') {
+        return false;
+    }
+    if (discDrive.getState().discType !== 'DataCD' || discDrive.browseInfo().isRoot) {
+        return false;
+    }
+    discDrive.browseUp();
+    sendUserSelection(ws);
+    return true;
+}
+
 function payloadValue(params, key) {
     return params && params.payload ? params.payload[key] : undefined;
 }
@@ -242,6 +333,20 @@ const events = {
     GoSettings: (ws) => sendContextChange(ws, 'audiosettings', 'SoundTab'),
     SelectTrackList: requireDisc(openTrackList),
     SelectTrackNumber: handleSelectTrackNumber,
+    SelectRootFolder: requireData((ws) => {
+        discDrive.browseRoot();
+        openContentList(ws);
+    }),
+    SelectCurrentFolder: requireData((ws) => {
+        discDrive.browsePlaying();
+        openContentList(ws);
+    }),
+    SelectFolderName: requireData(handleSelectFolderName),
+    SelectAudioFileName: requireData(handleSelectAudioFileName),
+    SelectRepeatData: (ws, params) =>
+        discDrive.setRepeat(payloadValue(params, 'repeatDataSetting')),
+    SelectShuffleData: (ws, params) =>
+        discDrive.setShuffle(payloadValue(params, 'shuffleDataSetting')),
     SelectRepeatMusic: (ws, params) =>
         discDrive.setRepeat(payloadValue(params, 'repeatMusicSetting')),
     SelectShuffleMusic: (ws, params) =>
@@ -262,5 +367,6 @@ module.exports = {
     register: register,
     sendState: sendState,
     open: open,
+    handleGoBack: handleGoBack,
     deactivate: deactivate
 };

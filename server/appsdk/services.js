@@ -26,12 +26,21 @@ module.exports = {
     // chunk (index, itemsCount). No disc is an error reply: the GUI logs it and shows an empty list.
     cd: {
         GetFolderContents_Req: (params) => {
+            const start = Math.max(0, Number(params && params.index) || 0);
+            const count = Math.max(0, Number(params && params.itemsCount) || 0);
+            // A data disc: the folders of the folder that the list shows, then its files.
+            const listing = discDrive.browseList(start, count);
+            if (listing) {
+                return {
+                    itemList: { item_List: listing.items },
+                    listSize: listing.items.length,
+                    totalItemsInFolder: listing.total
+                };
+            }
             const total = discDrive.getState().trackCount;
             if (!discDrive.hasDisc() || total === 0) {
                 throw new Error('no disc');
             }
-            const start = Math.max(0, Number(params && params.index) || 0);
-            const count = Math.max(0, Number(params && params.itemsCount) || 0);
             const items = [];
             for (let index = start; index < Math.min(total, start + count); index += 1) {
                 items.push({
