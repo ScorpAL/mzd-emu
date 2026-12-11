@@ -57,8 +57,17 @@ npm start
 This runs [`server/launcher/start-all.js`](server/launcher/start-all.js), which starts both
 servers together in one terminal and stops both together on Ctrl+C.
 
-After the servers start, the console prints the GUI address and your default
-browser opens <http://localhost:8080/jci/gui/index.html> automatically. If it doesn't open, use the printed address.
+After the servers start, the console prints the address of the host page and your default
+browser opens <http://localhost:8080/> automatically. If it doesn't open, use the printed address.
+The page shows the head unit screen with the emulator controls panel beside it (display
+temperature, phone, AUX, CD drive and USB sockets).
+Click the screen (or press Escape in the panel) to give the keyboard back to the GUI.
+
+### Direct GUI URL for debugging
+
+<http://localhost:8080/jci/gui/index.html> serves the firmware GUI alone: the compatibility
+polyfills are injected, but there is no panel and no device frame. The server logs
+this address as "GUI only (debugging)".
 
 You can also run them separately (e.g. in two terminals, to see each one's
 logs on its own):
@@ -144,11 +153,16 @@ They follow the firmware's model:
   user setting: it is kept in `server/data/emulator-state.json`, which no
   reset touches. It is not in git either.
 - **Resets** work as in the car. Settings > System > "Restore All Factory
-  Settings" returns every user setting to its default (it does not touch the
-  emulator state); there is no unit to reboot, so the progress screen stays and
-  reloading the page is the restart. The Reset rows of Display, HUD, Door
-  Lock, Turn Signal, Lighting, DRSS, SBS, FOW, LDWS/LAS, Speed Limit and the
-  maintenance screens return only their own settings.
+  Settings" shows the progress screen, then a blank screen, then the unit restarts
+  (the host page loads the GUI again: boot video, Disclaimer, Home) with every user setting at
+  its default; the emulator state is not touched. In the direct GUI URL there is no host page:
+  the screen stays blank until you reload the page. The Reset rows of Display, HUD, Door
+  Lock, Turn Signal, Lighting, DRSS, SBS, FOW, LDWS/LAS and Speed Limit return only their own
+  settings. The Reset of the maintenance screens asks the car to start its counter again and
+  changes no setting; the Reset of Communication Settings is not emulated (there are no phone,
+  phonebook or messaging settings). The defaults are those of the European firmware image
+  (Celsius, kilometers, 24 h clock, GPS sync on, UK English); the display language follows the
+  vehicle's region until you choose one. Every reset is checked by `server/mmui/resets.test.js`.
 - To reset by hand, delete `user-settings.json` (and `emulator-state.json` for
   the state) and restart the server. A file that cannot be read (broken JSON,
   not an object) gives one warning and the defaults, and the next save
@@ -195,8 +209,8 @@ audio is connected (the phone switch of the controls panel). Without a phone a c
 Connected" window; an item that the vehicle does not allow shows the firmware's alert. Pandora and
 Bluetooth audio are not emulated, so an available item leads nowhere. Aha and Stitcher are partly emulated as the
 firmware does it (analysis 29): the start screen, then an error dialog with the firmware's text (no station lists or
-streams); "Aha on the phone" in the controls panel chooses what the phone answers (default: the Aha app is not
-installed). OK or "Audio Sources" returns to the list; losing the phone audio shows the error or a notification.
+streams); the emulator always assumes that the Aha app is not installed on the phone, so Aha ends with the
+"Aha not found" error and the other Aha errors are not emulated. OK or "Audio Sources" returns to the list; losing the phone audio shows the error or a notification.
 
 The AM item of the Entertainment list opens the AM application. The European AM dial has two segments,
 long wave (153 to 279 kHz) and medium wave (531 to 1602 kHz), both in steps of 9 kHz; seek, scan and the tune
@@ -257,16 +271,17 @@ are not emulated.
 ## `server/` structure
 
 - `mmui-server.js` is the native MMUI/UIA transport entry point.
-- `ui-server.js` serves the GUI and injects polyfills.
+- `ui-server.js` serves the host page (`/`), the GUI and `client/`, and injects the polyfills into the GUI.
 - `launcher/` starts both servers and stops them together (`start-all.js`) and
   opens the browser (`open-browser.js`).
 - `dbapi/` and `appsdk/` answer the GUI's DBAPI and APPSDK requests (`plugins.js`
   and `services.js` list what they answer; the radio plugin gives the FM station list and
   metadata); `fixtures/` holds fake data and its loader.
 - `client/` (next to `server/`) holds the files that run in the browser, not on the server:
-  the compatibility shims (`ui-polyfills.html`) and the emulator-only scripts
-  that play the boot videos (`ui-wayland.js`) and show the controls panel
-  (`ui-controls.js`).
+  the host page (`host.html`, `host.css`, `host.js`: device frame and focus), the
+  controls panel (`panel/`: HTML fragment, CSS and plain scripts), the compatibility shims
+  injected into the GUI (`ui-polyfills.html`) and the script that plays the boot videos
+  (`ui-wayland.js`).
 - `mmui/` is the stand-in for the head unit's MMUI process:
     - `uia/` has one handler per application, named after the firmware `uiaId`
       values from `jci/mmui/mmui_config.xml` (`system`, `syssettings`,
@@ -304,12 +319,34 @@ are not emulated.
 when `ui-server.js` serves `jci/gui/index.html`, it reads the file, inserts
 the contents of `client/ui-polyfills.html` right before `</head>`, and serves that
 combined HTML in the HTTP response — the original file on disk is untouched.
-`client/ui-polyfills.html` does not change any GUI logic; it only adds polyfills
-(shims) for old browser APIs the firmware's Presto-era JavaScript relies on,
-so that unmodified GUI code can run in a modern browser like Chrome.
+`client/ui-polyfills.html` does not change any GUI logic; it loads `ui-wayland.js` and adds
+polyfills (shims) for old browser APIs the firmware's Presto-era JavaScript relies on,
+so that unmodified GUI code can run in a modern browser like Chrome. Nothing from the
+emulator panel is injected into the GUI document.
 
-`ui-server.js` serves only `jci/` (at `/jci/`) and `client/` (at `/emulator/`); every
-other path, including the server code, settings and `.git`, answers 404.
+`ui-server.js` serves only `jci/` (at `/jci/`), `client/` (at `/emulator/`) and the host page
+(at `/`); every other path, including the server code, settings and `.git`, answers 404.
+
+### Architecture: host page and GUI
+
+- The host page (`/`, same file as `/emulator/host.html`) holds the device frame and the
+  controls panel.
+- The firmware GUI runs unmodified in a same-origin iframe inside the host page. The frame is a
+  fixed 800x480 CSS pixel screen.
+- The server injects the polyfills and `ui-wayland.js` (boot video layers, `sendEventToMmui`
+  wrapper) into the GUI document only.
+- The panel lives only in the host page. It talks to the emulator only through the control
+  websocket (its port comes from `/emulator/runtime.json`) and never reaches into the frame.
+- The host focuses the frame and, when the head unit restarts (a factory reset), loads the GUI
+  page into it again (it sets the frame's `src`; it never reads the frame).
+  The keyboard reaches the GUI only while the frame has focus: click the screen, click the
+  device frame, or press Escape in the panel.
+- `emulatorControls` in `server/config/runtime.json` now only controls whether the mmui
+  server opens the control socket. With it off, the panel shows that it is not connected.
+- The three GUI websocket ports (2700, 2800, 2766) are fixed by the firmware GUI, so only
+  one emulator instance can serve a browser at a time.
+- DevTools tip: the GUI's `framework` object lives in the iframe context; switch the console
+  context to the frame or use `frames[0].framework`.
 
 ## Checks and formatting
 

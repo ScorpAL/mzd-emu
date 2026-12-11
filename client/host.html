@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>Mazda CMU emulator</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <link rel="stylesheet" href="/emulator/host.css" />
+        <link rel="stylesheet" href="/emulator/panel/panel.css" />
+        <script src="/emulator/host.js" defer></script>
+        <script src="/emulator/panel/helpers.js" defer></script>
+        <script src="/emulator/panel/socket.js" defer></script>
+        <script src="/emulator/panel/panel.js" defer></script>
+    </head>
+    <body>
+        <div id="layout">
+            <main id="stage">
+                <div id="device">
+                    <div id="screen-box">
+                        <iframe
+                            id="gui"
+                            title="Head unit screen"
+                            src="/jci/gui/index.html"
+                            width="800"
+                            height="480"
+                            scrolling="no"
+                            tabindex="0"
+                        ></iframe>
+                    </div>
+                </div>
+            </main>
+            <aside id="panel" aria-label="Emulator controls"></aside>
+        </div>
+    </body>
+</html>

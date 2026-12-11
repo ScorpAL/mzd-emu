@@ -19,11 +19,12 @@ const CONFIG = {
     ],
     runtimePath: '/emulator/runtime.json',
     guiPath: '/jci/gui/index.html',
+    // The host page (device frame, scaling and the emulator panel); the GUI runs in its iframe.
+    hostFile: path.join(__dirname, '..', 'client', 'host.html'),
+    hostPaths: ['/'],
     injectIntoPaths: ['/jci/gui/index.html'],
     polyfillsFile: path.join(__dirname, '..', 'client', 'ui-polyfills.html'),
-    injectBeforeMarker: '</head>',
-    // Added to the injected HTML only when runtime.json enables the emulator controls.
-    controlsScript: '<script src="/emulator/ui-controls.js"></script>\n'
+    injectBeforeMarker: '</head>'
 };
 
 const MIME_TYPES = {
@@ -53,9 +54,7 @@ function getContentType(filePath) {
 }
 
 function injectPolyfills(htmlText) {
-    const polyfillSnippet =
-        fs.readFileSync(CONFIG.polyfillsFile, 'utf8') +
-        (runtime.emulatorControls ? CONFIG.controlsScript : '');
+    const polyfillSnippet = fs.readFileSync(CONFIG.polyfillsFile, 'utf8');
     const markerIndex = htmlText.toLowerCase().indexOf(CONFIG.injectBeforeMarker.toLowerCase());
     if (markerIndex === -1) {
         logger.warn(
@@ -84,6 +83,25 @@ function clientRuntime() {
     return JSON.stringify({ controlPort: runtime.controlPort });
 }
 
+// Streams a file with its content type. The 200 header waits until the file is open, so a file
+// that cannot be read still gets a 500.
+function sendFile(res, filePath) {
+    const stream = fs.createReadStream(filePath);
+    stream.on('open', () => {
+        res.writeHead(200, { 'Content-Type': getContentType(filePath) });
+    });
+    stream.on('error', (error) => {
+        logger.error('ui-server', 'Could not stream %s: %s', filePath, error.message);
+        if (!res.headersSent) {
+            res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+            res.end('500 Internal Server Error');
+        } else {
+            res.destroy();
+        }
+    });
+    stream.pipe(res);
+}
+
 function createServer() {
     return http.createServer(function (req, res) {
         const urlPath = req.url;
@@ -93,6 +111,10 @@ function createServer() {
                 'Cache-Control': 'no-store'
             });
             res.end(clientRuntime());
+            return;
+        }
+        if (CONFIG.hostPaths.indexOf(urlPath.split('?')[0]) !== -1) {
+            sendFile(res, CONFIG.hostFile);
             return;
         }
         let filePath;
@@ -144,21 +166,7 @@ function createServer() {
                 return;
             }
 
-            const stream = fs.createReadStream(filePath);
-            // The 200 header waits until the file is open, so a file that cannot be read still gets a 500.
-            stream.on('open', () => {
-                res.writeHead(200, { 'Content-Type': getContentType(filePath) });
-            });
-            stream.on('error', (error) => {
-                logger.error('ui-server', 'Could not stream %s: %s', filePath, error.message);
-                if (!res.headersSent) {
-                    res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
-                    res.end('500 Internal Server Error');
-                } else {
-                    res.destroy();
-                }
-            });
-            stream.pipe(res);
+            sendFile(res, filePath);
         });
     });
 }
@@ -171,17 +179,24 @@ function start({ port = CONFIG.port, open = openBrowser } = {}) {
     server.on('error', (error) => logger.error('ui-server', 'Server error: %s', error.message));
     server.listen(port, function () {
         const actualPort = server.address().port;
-        logger.info('ui-server', 'Serving the GUI on http://localhost:%d/', actualPort);
+        logger.info('ui-server', 'Serving the host page on http://localhost:%d/', actualPort);
         logger.debug(
             'ui-server',
-            'Serving %s, injecting %s into %s',
+            'Serving %s and %s, injecting %s into %s only',
+            CONFIG.hostPaths.join(' '),
             CONFIG.mounts.map((m) => m.prefix).join(' '),
             path.basename(CONFIG.polyfillsFile),
             CONFIG.injectIntoPaths.join(', ')
         );
-        const guiUrl = `http://localhost:${actualPort}${CONFIG.guiPath}`;
-        logger.banner('Open in your browser:', guiUrl);
-        open(guiUrl);
+        const hostUrl = `http://localhost:${actualPort}/`;
+        logger.info(
+            'ui-server',
+            'GUI only (debugging): http://localhost:%d%s',
+            actualPort,
+            CONFIG.guiPath
+        );
+        logger.banner('Open in your browser:', hostUrl);
+        open(hostUrl);
     });
     return server;
 }

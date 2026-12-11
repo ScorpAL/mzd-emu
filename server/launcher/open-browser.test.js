@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const { isOpenDisabled, openBrowser } = require('./open-browser');
 const { captureLogs } = require('../testing/logs');
 
-const URL_ = 'http://localhost:8080/jci/gui/index.html';
+const URL_ = 'http://localhost:8080/';
 const ENABLED = { MZD_OPEN_BROWSER: '1' };
 
 describe('open-browser', () => {

@@ -1,0 +1,161 @@
+/* Emulator panel. Every rule is scoped under #panel; nothing here styles the host page or the GUI. */
+
+#panel {
+    box-sizing: border-box;
+    padding: 14px 16px;
+    font: 14px/1.4 sans-serif;
+    color: #222;
+    background: #fff;
+}
+
+#panel *,
+#panel *::before,
+#panel *::after {
+    box-sizing: border-box;
+}
+
+#panel .p-header {
+    margin-bottom: 14px;
+}
+
+#panel .p-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+#panel .p-subtitle {
+    margin: 0;
+    font-size: 12px;
+    color: #777;
+}
+
+#panel .p-section {
+    margin: 0 0 14px;
+    padding: 8px 10px 10px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    min-width: 0;
+}
+
+#panel .p-section legend {
+    padding: 0 4px;
+    font-size: 14px;
+}
+
+#panel .p-section:disabled {
+    color: #999;
+}
+
+#panel .p-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+#panel .p-temp-value {
+    display: block;
+    margin: 0 0 4px;
+    font-size: 28px;
+    font-weight: bold;
+}
+
+#panel .p-range {
+    display: block;
+    width: 100%;
+    margin: 0;
+}
+
+#panel .p-marks {
+    position: relative;
+    height: 30px;
+    font-size: 11px;
+    color: #777;
+}
+
+#panel .p-mark {
+    position: absolute;
+    top: 0;
+    left: var(--p-pos, 0%);
+    transform: translateX(-50%);
+    text-align: center;
+    white-space: nowrap;
+    color: var(--p-mark-color, #777);
+}
+
+#panel .p-mark::before {
+    content: '';
+    display: block;
+    width: 1px;
+    height: 6px;
+    margin: 0 auto;
+    background: var(--p-mark-color, #777);
+}
+
+#panel .p-mark-clear {
+    --p-mark-color: #c80;
+}
+
+#panel .p-mark-warn {
+    --p-mark-color: #c00;
+}
+
+#panel .p-temp-status {
+    margin: 8px 0 0;
+    font-weight: bold;
+}
+
+#panel .p-temp-status.p-status-on {
+    color: #c00;
+}
+
+#panel .p-temp-status.p-status-off {
+    color: #2a7;
+}
+
+#panel .p-note {
+    margin: 6px 0 0;
+    font-size: 12px;
+    color: #666;
+}
+
+#panel .p-check {
+    display: block;
+    margin-top: 6px;
+    font-size: 13px;
+}
+
+#panel .p-check input {
+    margin: 0 6px 0 0;
+    vertical-align: middle;
+}
+
+#panel .p-level {
+    margin-top: 8px;
+    font-size: 13px;
+}
+
+#panel .p-level output::before {
+    content: ':';
+}
+
+#panel .p-field {
+    margin-top: 8px;
+    font-size: 13px;
+}
+
+#panel .p-select {
+    display: block;
+    width: 100%;
+    margin-top: 4px;
+    font-size: 13px;
+}
+
+#panel .p-link {
+    margin: 0;
+    font-size: 12px;
+    color: #999;
+}

@@ -1,0 +1,79 @@
+/* Host page: device frame and page layout. The panel styles itself (panel/panel.css). */
+html,
+body {
+    margin: 0;
+    height: 100%;
+    background: #1b1d21;
+    color: #d8dbe0;
+    font:
+        14px/1.4 system-ui,
+        sans-serif;
+}
+
+#layout {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    min-height: 100%;
+    box-sizing: border-box;
+}
+
+#stage {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 24px;
+    box-sizing: border-box;
+    display: flex;
+    justify-content: center;
+}
+
+#device {
+    padding: 18px 18px 10px;
+    background: #0b0c0e;
+    border-radius: 18px;
+    box-shadow:
+        0 0 0 2px #2c2f35,
+        0 10px 30px rgba(0, 0, 0, 0.6);
+}
+
+#screen-box {
+    width: 800px;
+    height: 480px;
+    overflow: hidden;
+    background: #000;
+}
+
+#gui {
+    display: block;
+    width: 800px;
+    height: 480px;
+    border: 0;
+}
+
+#panel {
+    flex: 0 0 340px;
+    width: 340px;
+    height: 100vh;
+    overflow-y: auto;
+    box-sizing: border-box;
+}
+
+@media (max-width: 1200px) {
+    #layout {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    #stage {
+        flex: none;
+        overflow-x: auto;
+        justify-content: flex-start;
+    }
+
+    #panel {
+        flex: none;
+        width: auto;
+        height: auto;
+        max-width: 340px;
+    }
+}

@@ -1,4 +1,4 @@
-<!-- Browser compatibility shims for the firmware GUI. -->
+<!-- Compatibility shims for the firmware GUI; nothing here belongs to the emulator panel. -->
 <!-- Boot-logo layers: WaylandManager stand-in that plays /jci/resources/*.ivf. -->
 <script src="/emulator/ui-wayland.js"></script>
 
@@ -78,45 +78,31 @@
 </style>
 <!-- The head unit has a touch screen, so the mouse pointer is drawn as a fingertip circle. -->
 <!-- The GUI itself sets "cursor: pointer" on a few Eco Energy and IDM controls, hence !important. -->
-<!-- The body keeps the normal arrow and so does the emulator panel (#emulator-controls). -->
 <style>
-    body :not(#emulator-controls, #emulator-controls *) {
+    body,
+    body * {
         cursor:
             url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Ccircle cx='22' cy='22' r='17' fill='white' fill-opacity='.3' stroke='black' stroke-opacity='.55' stroke-width='3'/%3E%3Ccircle cx='22' cy='22' r='17' fill='none' stroke='white' stroke-opacity='.9' stroke-width='1.5'/%3E%3C/svg%3E")
                 22 22,
             auto !important;
     }
     /* While the button is held the circle grows by 20%, like a finger flattening on the glass. */
-    body :not(#emulator-controls, #emulator-controls *):active {
+    body:active,
+    body *:active {
         cursor:
             url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Ccircle cx='22' cy='22' r='20.4' fill='white' fill-opacity='.65' stroke='black' stroke-opacity='.55' stroke-width='3'/%3E%3Ccircle cx='22' cy='22' r='20.4' fill='none' stroke='white' stroke-opacity='.95' stroke-width='1.5'/%3E%3C/svg%3E")
                 22 22,
             auto !important;
     }
 </style>
-<!-- The head unit shows the GUI in an 800x480 window; anything outside it is simply not visible. -->
-<!-- In a browser the viewport is bigger, so the body clips itself instead. "contain: paint" is used -->
-<!-- (not "overflow") because some controls are position:fixed or absolute and would escape an -->
-<!-- overflow clip. The body stays at 0,0: the GUI hit-tests clicks with pageX/pageY in screen pixels. -->
+<!-- The body mirrors the head unit's 800x480 window when this page is opened directly in a larger -->
+<!-- window: anything outside it is clipped. "contain: paint" is used (not "overflow") because some -->
+<!-- controls are position:fixed or absolute and would escape an overflow clip. The body stays at 0,0: -->
+<!-- the GUI hit-tests clicks with pageX/pageY in screen pixels. -->
 <style>
     body {
         position: relative;
         contain: paint;
-    }
-    /* Panel switch "Show what lies outside the screen": nothing is clipped, the outside is dimmed. */
-    html.emulator-show-outside body {
-        contain: none;
-    }
-    html.emulator-show-outside body::after {
-        content: '';
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 800px;
-        height: 480px;
-        box-shadow: 0 0 0 4000px rgba(255, 255, 255, 0.85);
-        pointer-events: none;
-        z-index: 2147483000;
     }
 </style>
 <link rel="preload" href="../fonts/Tipperary.ttf" as="font" type="font/ttf" crossorigin />
