@@ -43,7 +43,7 @@ function sendMetaDataInformation(ws) {
 
 // The tuner's signals go to every connection that has the application open. The tuner status and the
 // scan flag only while FM is the band that plays: the native client drops a status of another band
-// (the owner's logs: "Rcvd band not AM or radio mode not on"). Once the tuner has settled on a
+// (logs from a real car: "Rcvd band not AM or radio mode not on"). Once the tuner has settled on a
 // station (not while it sweeps) the radio text is new, so the GUI is told to ask for it.
 tuner.onChange((change) => {
     const state = tuner.getState();
@@ -68,7 +68,7 @@ tuner.onChange((change) => {
 // What the application sends when it becomes the source (SetNowPlayingContext, design 17, 4.3): the
 // region, the settings (TA last: the GUI applies the last one to the TA button when NowPlaying
 // opens), the scan flag, the tuner status and the metadata. Before it, the Radio_Mode request that
-// makes FM the band that plays (the owner's logs: UIA_FMRADIO_Send_Radio_Mode, then
+// makes FM the band that plays (logs from a real car: UIA_FMRADIO_Send_Radio_Mode, then
 // UIA_FMRADIO_SendStreamStatus).
 function sendState(ws) {
     tuner.setBand('FM');

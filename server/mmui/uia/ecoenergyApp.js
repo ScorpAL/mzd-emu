@@ -19,7 +19,7 @@ function sendMsg(ws, msgId, payload) {
 function sendEcoEnergyState(ws) {
     sendMsg(ws, 'FuelType', { FuelType: 'GAS' });
 
-    // The user's EU vehicle shows i-stop only: no i-ELOOP and no mHybrid pages.
+    // A European vehicle shows i-stop only: no i-ELOOP and no mHybrid pages.
     sendMsg(ws, 'CurrEquippedFeature', { CurrFeature: 'ISTOP' });
     sendMsg(ws, 'CurrAvgDriveFuelEco', {
         CurrentAvgFuelEco: {

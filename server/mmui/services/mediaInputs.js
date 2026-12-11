@@ -6,7 +6,7 @@ const vehicleState = require('./vehicleState');
 // which stays as it was loaded.
 //
 // Until the panel sets one, the phone follows the profile (signals.phone.bluetoothConnected, a
-// typical start state), and AUX is unplugged (the owner's logs: onAuxStatus = 0).
+// typical start state), and AUX is unplugged (logs from a real car: onAuxStatus = 0).
 let phoneOverride = null;
 let auxPlugged = false;
 // The phone's signal and battery levels shown in the status bar. In the firmware the phone's Bluetooth

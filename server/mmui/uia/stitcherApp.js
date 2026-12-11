@@ -18,7 +18,7 @@ const phoneApp = require('./phoneApp');
 //      it tells the audio source manager that it cannot play (the source before it takes over in the
 //      background). The shared part is in phoneApp.js; the decoded table is in analysis 29.
 //
-// Checked on the car by the owner (2026-11-10):
+// Checked on a real car (2026-11-10):
 //   - no phone connected by Bluetooth: touching Stitcher does not open the application; the system window "No Device
 //     Connected" ("Would you like to connect a Device now?") appears with the buttons No and Connect. No closes it (back to the
 //     Entertainment list); Connect closes it and opens Settings > Devices > Bluetooth (see systemApp.js, SelectConnect).

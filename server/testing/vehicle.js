@@ -5,7 +5,7 @@ const path = require('node:path');
 const vehicleState = require('../mmui/services/vehicleState');
 const tables = require('../vehicle/tables');
 
-// The cars of the tests. A test never reads the owner's selected profile or the jci/ tree: the vehicle
+// The cars of the tests. A test never reads the user's selected profile or the jci/ tree: the vehicle
 // comes from a profile object built here, and the region from a one-file firmware tree in the
 // temporary directory (the region belongs to the firmware image, see docs/vehicle-configuration.md).
 
