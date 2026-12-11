@@ -118,7 +118,7 @@ change a port.
 The virtual car is one JSON file in
 [`server/config/profiles/`](server/config/profiles/); it is fixed vehicle
 identity, not something the driver changes in the UI. The shipped
-[`default.json`](server/config/profiles/default.json) is a real J72A for Europe.
+[`default.json`](server/config/profiles/default.json) is a J72A for Europe taken from a real car, plus `DRSS` and `SBS` items added from the car's later screens (see the description in the file).
 To simulate another car, copy it, edit the copy and select it with
 `MZD_VEHICLE_PROFILE=<name> npm start` or `"vehicleProfile": "<name>"` in
 [`runtime.json`](server/config/runtime.json). The server reads the profile once

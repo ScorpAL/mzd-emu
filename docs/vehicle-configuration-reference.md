@@ -348,7 +348,7 @@ Decisions that still shape the code (`server/vehicle/validate.js`, `tables.js`, 
 - **Profile selection**: `MZD_VEHICLE_PROFILE`, then `vehicleProfile` in `server/config/runtime.json`,
   then `default`. A profile has no version field. One profile ships (`profiles/default.json`, a real J72A,
   Europe, values from its logs except `headUnit.navigationCard` and `signals.phone.bluetoothConnected`, which are
-  typical start states; no personal data); the abstract J78A example is a test fixture
+  typical start states, and except `DRSS` and `SBS`, which the logs do not contain and which were added for the Safety tab from the later screens of the same car; no personal data); the abstract J78A example is a test fixture
   (`server/testing/vehicle.js`). `signals.tsr` of the shipped profile is `TSR_Enabled` with the start mode,
   what a real car reported (read from the navigation service's log [M]).
 - **Not decided**: per-ECU type codes (later optional `car.raw` fields from which the ADAS items would be

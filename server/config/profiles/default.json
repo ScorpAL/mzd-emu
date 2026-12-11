@@ -1,5 +1,5 @@
 {
-    "description": "A real car: J72A, Europe, colour windshield HUD, Bose. CD-only disc unit (from logs captured on a real car). Typical start states for the navigation card and the phone.",
+    "description": "A European J72A with a colour windshield HUD, Bose and a CD-only disc unit, equipped as the Safety tab of a real car shows it (DRSS, SBS/SCBS, BSM, LAS, TSR, DAA, parking sensor, 360 View Monitor). The car identity, HUD, Bose and disc unit come from logs captured on a real car; DRSS and SBS were added later to the car and are not in those logs; they follow the car's later Safety tab and settings screens (PCS/MRCC code 7, SCBS variant J36 IPM). Typical start states for the navigation card and the phone.",
     "car": {
         "model": "J72A",
         "destination": "EU",
@@ -14,6 +14,7 @@
         "BuzzerAnswerback",
         "CHLT",
         "DA",
+        "DRSS",
         "HeadlightAutoSensitivity",
         "HeadlightON",
         "LAS",
@@ -22,6 +23,7 @@
         "LightTimeoutDoorClosed",
         "LightTimeoutDoorOpen",
         "ParkingSensor",
+        "SBS",
         "SCBS_J36IPM",
         "SpeedAlarm",
         "ThreeFlash",
