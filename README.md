@@ -164,7 +164,16 @@ Entertainment list opens it too. FM has the now-playing screen with seek, scan a
 station list with genres, and the settings (AF, REG, traffic alert). The tuner is fake: it plays the made-up
 stations of [`server/fixtures/fm-stations.json`](server/fixtures/fm-stations.json), on the frequency grid of
 the European firmware, and remembers the frequency in `server/data/user-settings.json`. Presets (favorites),
-AM, AUX and Bluetooth audio are not emulated yet.
+HD radio and the other regions are not emulated.
+
+## AM radio
+
+The AM item of the Entertainment list opens the AM application. The European AM dial has two segments,
+long wave (153 to 279 kHz) and medium wave (531 to 1602 kHz), both in steps of 9 kHz; seek, scan and the tune
+dial move from one to the other. The band has no RDS, so a station has no name. The list of the band is the Auto
+Memory list: it is empty until "Update station list" is pressed, and then holds the made-up stations of
+[`server/fixtures/am-stations.json`](server/fixtures/am-stations.json); the list is saved in
+`server/data/user-settings.json`. The traffic alert button is the same setting as in FM.
 
 ## `server/` structure
 
