@@ -22,7 +22,9 @@ the raw numbers and computes everything derived with the firmware's own tables.
 
 `server/config/profiles/default.json` is a real car: a J72A for Europe with a colour windshield HUD and Bose
 (its values come from the exported logs of that car, except `headUnit.navigationCard` and
-`signals.phone.bluetoothConnected`: those two are typical start states, not log facts; no personal data is in it).
+`signals.phone.bluetoothConnected`: those two are typical start states, not log facts; and the equipment items `DRSS` and `SBS`,
+which the logs do not contain: they are added so that the Safety tab lists Distance Recognition Support System and
+"SBS/SCBS", following the later screens of the same car (PCS/MRCC code 7, SCBS variant `SCBS_J36IPM`); no personal data is in it).
 
 ```json
 {

@@ -102,7 +102,7 @@ describe('vehicle profile loader', () => {
             assert.equal(derived.destination.guiString, 'SETTINGS_Destination_EU');
             assert.equal(derived.dsp.file, 'dsp_hoshiden_J72-Bose.xml');
             assert.equal(derived.dsp.row, 42);
-            assert.equal(profile.equipment.length, 22);
+            assert.equal(profile.equipment.length, 24);
             assert.ok(profile.equipment.includes('LDWSSound'));
             assert.equal(profile.headUnit.navigationCard, true);
             assert.equal(profile.signals.phone.bluetoothConnected, true);
