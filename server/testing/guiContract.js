@@ -40,6 +40,22 @@ const CONTRACT = {
             items: { stationList: ['stationName', 'frequency', 'piCode', 'genre'] },
             native: ['eStr']
         },
+        // The GUI keeps the whole reply as this._cachedAutoMemoryList (the callback at 3026) and reads it
+        // in the function that fills the list; relayName is read for Japan only.
+        'radio.AmAutoMemoryList': {
+            cite: 'amradio/js/amradioApp.js:2309',
+            prefix: '_cachedAutoMemoryList',
+            reads: ['eCode', 'totalCount', 'autoMemoryList'],
+            items: { autoMemoryList: ['frequency', 'piCode', 'stationName', 'relayName'] },
+            native: ['eStr']
+        },
+        // albumArtPath is read by the callback of the second request (line 3095).
+        'radio.AmNowPlayingMetadata': {
+            cite: 'amradio/js/amradioApp.js:3052',
+            reads: ['eCode', 'trackTitle', 'albumName', 'artistName', 'sisData'],
+            items: {},
+            native: ['eStr', 'albumArtPath']
+        },
         'radio.FmNowPlayingMetadata': {
             cite: 'fmradio/js/fmradioApp.js:4812',
             reads: [
@@ -606,6 +622,88 @@ const CONTRACT = {
                 'TADialogAudio',
                 'AreaPresetJP',
                 'StationListJP'
+            ]
+        },
+        // GUI _messageTable of amradioApp.js (line 641) and _contextTable (line 481). The messages of
+        // the other regions (HD, tagging, Japan) are left out: the server never sends them.
+        amradio: {
+            events: [
+                'ForcedSeekNextStart',
+                'ForcedSeekNextStop',
+                'ForcedSeekPreviousStart',
+                'ForcedSeekPreviousStop',
+                'NoFavoriteSelected',
+                'SelectAutoMemory',
+                'SelectChangeStation',
+                'SelectFavorites',
+                'SelectFavoritesAudio',
+                'SelectFavoritesStation',
+                'SelectHD',
+                'SelectScan',
+                'SelectSeekNext',
+                'SelectSeekPrevious',
+                'SelectSettings',
+                'SelectSource',
+                'SelectStationFrequency',
+                'SelectStationList',
+                'SelectTafficalert',
+                'SelectTrafficAlertOff',
+                'SelectTrafficAlertOn',
+                'SelectTune',
+                'SelectUpdateStationList',
+                'SelectiTunesTagging',
+                'StationFrequencyShortPress'
+            ],
+            // Sent with the id in a variable (list items and the dial), so that a scan of the source does not see them.
+            eventsViaVariables: ['TuneUp', 'TuneDown', 'UpdateAutoMemory'],
+            messages: {
+                // The GUI keeps the object as this._cachedRadioDetails; the handler reads freq (also -1,
+                // which clears the display), stationName, relayName, nickName and operationMode.
+                RadioTunerStatus: message(
+                    'amradio/js/amradioApp.js',
+                    642,
+                    [
+                        'radioTunerStatus.freq',
+                        'radioTunerStatus.stationName',
+                        'radioTunerStatus.relayName',
+                        'radioTunerStatus.nickName',
+                        'radioTunerStatus.operationMode'
+                    ],
+                    {
+                        alias: { radioTunerStatus: '_cachedRadioDetails' },
+                        // The values are the ones of RADIO_operation_mode_e in libjciuiaamradio.so; the
+                        // GUI compares only AUTO_M_MODE.
+                        enums: {
+                            'radioTunerStatus.operationMode': [
+                                'NORMAL_MODE',
+                                'SEEK_UP_MODE',
+                                'SEEK_DOWN_MODE',
+                                'SCAN_UP_MODE',
+                                'SCAN_RECEIVE_MODE',
+                                'AUTO_M_MODE'
+                            ]
+                        },
+                        enumsFromNative: true
+                    }
+                ),
+                RegionInformation: message('amradio/js/amradioApp.js', 643, ['region'], {
+                    enums: { region: ['REGION_EU'] }
+                }),
+                AutoMStatusInfo: message('amradio/js/amradioApp.js', 645, ['AutoMStatus'], {
+                    enums: { AutoMStatus: ['UPDATING', 'AVAILABLE'] }
+                }),
+                TAStatusInfo: message('amradio/js/amradioApp.js', 647, ['taStatus'], {
+                    enums: { taStatus: ['TA_ON', 'TA_OFF'] }
+                }),
+                ScanStatus: message('amradio/js/amradioApp.js', 657, ['ScanOn'])
+            },
+            contexts: [
+                'NowPlaying',
+                'Tune',
+                'AutoMemory',
+                'StationListJP',
+                'AreaPresetJP',
+                'TrafficAlert'
             ]
         },
         // GUI _messageTable of auxinApp.js (line 105) and _contextTable (line 77).

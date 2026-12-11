@@ -11,7 +11,9 @@ const { useMockTimers } = require('../../testing/timers');
 
 // The EU grid, written out here on purpose: the fixture is checked against this copy, and
 // guiContract.jci.test.js checks the copy in tuner.js against the GUI (Tuner4Ctrl.js, "eu-fm" line 214).
-const EU_FM = { low: 87500, high: 108000, step: 100 };
+const EU_FM = { name: 'eu-fm', low: 87500, high: 108000, step: 100 };
+const EU_AM_LW = { name: 'eu-am(lw)', low: 153, high: 279, step: 9 };
+const EU_AM = { name: 'eu-am', low: 531, high: 1602, step: 9 };
 
 // The names of the genres of the GUI's genre list (fmradioApp.js, _ptyRDSText.dbapiGenre, line 175).
 const RDS_GENRES = [
@@ -48,8 +50,8 @@ const RDS_GENRES = [
 
 // The tuner starts from the registry defaults, whatever user-settings.json (MZD_USER_SETTINGS) holds.
 function startFromDefaults() {
-    const { fmFreq, amFreq, radioBand } = settings.DEFAULT_SETTINGS;
-    Object.assign(settings.currentSettings, { fmFreq, amFreq, radioBand });
+    const { fmFreq, amFreq, radioBand, amAutoMemory } = settings.DEFAULT_SETTINGS;
+    Object.assign(settings.currentSettings, { fmFreq, amFreq, radioBand, amAutoMemory });
     tuner.reset();
 }
 
@@ -95,7 +97,8 @@ describe('tuner', () => {
         });
 
         it('are the tuner grid of the service', () => {
-            assert.deepEqual(tuner.GRIDS.EU.FM, EU_FM);
+            assert.deepEqual(tuner.GRIDS.EU.FM, [EU_FM]);
+            assert.deepEqual(tuner.GRIDS.EU.AM, [EU_AM_LW, EU_AM]);
         });
     });
 
@@ -110,6 +113,7 @@ describe('tuner', () => {
                 picode: 0,
                 operationMode: 'NORMAL_MODE',
                 scanOn: false,
+                autoMemory: { status: 'NONE', list: [] },
                 settings: { AF_SETTING: 'OFF', REG_SETTING: 'OFF', TA_SETTING: 'OFF' }
             });
         });
@@ -384,15 +388,33 @@ describe('tuner', () => {
         });
     });
 
+    describe('the fake AM stations (fixtures/am-stations.json)', () => {
+        const stations = loadFixture('am-stations').EU;
+
+        it('are marked fake and lie on the long or the medium wave grid, once each', () => {
+            assert.equal(loadFixture('am-stations')._fake, true);
+            const kHz = stations.map((station) => station.frequency);
+            for (const value of kHz) {
+                const segment = [EU_AM_LW, EU_AM].find((s) => value >= s.low && value <= s.high);
+                assert.ok(segment, `${value} is in the band`);
+                assert.equal((value - segment.low) % segment.step, 0, `${value} is on the grid`);
+            }
+            assert.equal(new Set(kHz).size, stations.length);
+            assert.ok(kHz.some((value) => value <= EU_AM_LW.high));
+            assert.ok(kHz.some((value) => value >= EU_AM.low));
+        });
+
+        it('have no name and no PI code: the European AM band has no RDS', () => {
+            assert.deepEqual(Object.keys(stations[0]), ['frequency']);
+        });
+    });
+
     describe('the AM band', () => {
-        it('has its own frequency and the AM grid, no stations to seek, and is saved', (t) => {
-            const logs = captureLogs(t, 'info');
+        it('has its own frequency, the two segment grid, and is saved', () => {
             tuner.setBand('AM');
             assert.equal(tuner.getState().freq, 531);
             tuner.step('up', 2);
             assert.equal(tuner.getState().freq, 549);
-            tuner.seek('up');
-            assert.ok(logs.find({ scope: 'tuner', message: /No stations on the AM band/ }));
             assert.deepEqual(
                 [
                     settings.currentSettings.radioBand,
@@ -405,8 +427,131 @@ describe('tuner', () => {
             assert.equal(tuner.getState().freq, 87.7);
         });
 
+        it('steps from the end of the long wave to the start of the medium wave and round', () => {
+            tuner.setBand('AM');
+            assert.equal(tuner.tuneTo(279), true);
+            tuner.step('up', 1);
+            assert.equal(tuner.getState().freq, 531);
+            tuner.step('down', 1);
+            assert.equal(tuner.getState().freq, 279);
+            tuner.tuneTo(1602);
+            tuner.step('up', 1);
+            assert.equal(tuner.getState().freq, 153);
+            tuner.step('down', 1);
+            assert.equal(tuner.getState().freq, 1602);
+        });
+
+        it('does not tune to a frequency between the two segments or off the step', () => {
+            tuner.setBand('AM');
+            for (const khz of [300, 530, 532, 1611, 100]) {
+                assert.equal(tuner.tuneTo(khz), false, String(khz));
+            }
+            assert.equal(tuner.getState().freq, 531);
+        });
+
+        it('moves a saved frequency off the grid to the nearest one of either segment', () => {
+            for (const [saved, expected] of [
+                [530, 531],
+                [290, 279],
+                [500, 531],
+                [100, 153]
+            ]) {
+                settings.currentSettings.amFreq = saved;
+                tuner.reset();
+                tuner.setBand('AM');
+                assert.equal(tuner.getState().freq, expected, String(saved));
+            }
+        });
+
+        it('seeks the next fake station, across the segments, with no name', (t) => {
+            useMockTimers(t);
+            tuner.setBand('AM');
+            tuner.tuneTo(261);
+            tuner.seek('up');
+            assert.equal(tuner.getState().operationMode, 'SEEK_UP_MODE');
+            t.mock.timers.tick(tuner.config.seekMs);
+            const state = tuner.getState();
+            assert.deepEqual(
+                [state.freq, state.operationMode, state.stationName],
+                [549, 'NORMAL_MODE', '']
+            );
+            tuner.tuneTo(153);
+            tuner.seek('down');
+            t.mock.timers.tick(tuner.config.seekMs);
+            assert.equal(tuner.getState().freq, 1593);
+            assert.equal(tuner.currentStation(), undefined);
+        });
+
+        it('scans the fake stations', (t) => {
+            useMockTimers(t);
+            tuner.setBand('AM');
+            tuner.toggleScan();
+            assert.equal(tuner.getState().scanOn, true);
+            t.mock.timers.tick(tuner.config.seekMs);
+            assert.deepEqual(
+                [tuner.getState().freq, tuner.getState().operationMode],
+                [549, 'SCAN_RECEIVE_MODE']
+            );
+            tuner.toggleScan();
+            assert.equal(tuner.getState().scanOn, false);
+        });
+
         it('refuses a band it does not know', () => {
             assert.throws(() => tuner.setBand('HAR'), /Not a band/);
+        });
+    });
+
+    describe('the AM Auto Memory', () => {
+        it('starts empty and is updated on the AM band only', (t) => {
+            const logs = captureLogs(t, 'warn');
+            assert.deepEqual(tuner.getState().autoMemory, { status: 'NONE', list: [] });
+            assert.equal(tuner.updateAutoMemory(), false);
+            assert.ok(logs.find({ scope: 'tuner', message: /AM band only/ }));
+        });
+
+        it('takes config.autoMemoryMs, announces both ends, and keeps the frequency', (t) => {
+            useMockTimers(t);
+            const events = listen(t);
+            tuner.setBand('AM');
+            tuner.tuneTo(1089);
+            events.length = 0;
+            assert.equal(tuner.updateAutoMemory(), true);
+            assert.equal(tuner.getState().autoMemory.status, 'UPDATING');
+            t.mock.timers.tick(tuner.config.autoMemoryMs - 1);
+            assert.equal(tuner.getState().autoMemory.status, 'UPDATING');
+            t.mock.timers.tick(1);
+            const state = tuner.getState();
+            assert.deepEqual([state.autoMemory.status, state.freq], ['AVAILABLE', 1089]);
+            assert.deepEqual(state.autoMemory.list, tuner.frequencies('AM'));
+            assert.deepEqual(
+                events.map((e) => [e.type, e.operationMode]),
+                [
+                    ['autoMemory', 'AUTO_M_MODE'],
+                    ['status', 'AUTO_M_MODE'],
+                    ['status', 'NORMAL_MODE'],
+                    ['autoMemory', 'NORMAL_MODE']
+                ]
+            );
+        });
+
+        it('keeps the old list when an update is cut short', (t) => {
+            useMockTimers(t);
+            tuner.setBand('AM');
+            tuner.updateAutoMemory();
+            t.mock.timers.tick(tuner.config.autoMemoryMs);
+            tuner.updateAutoMemory();
+            tuner.step('up', 1);
+            assert.equal(tuner.getState().autoMemory.status, 'AVAILABLE');
+            assert.equal(tuner.getState().autoMemory.list.length, tuner.frequencies('AM').length);
+        });
+
+        it('reads the saved list and drops what is not on the grid', () => {
+            settings.currentSettings.amAutoMemory = [549, 300, 'x', 1089];
+            tuner.reset();
+            assert.deepEqual(tuner.getState().autoMemory, {
+                status: 'AVAILABLE',
+                list: [549, 1089]
+            });
         });
     });
 

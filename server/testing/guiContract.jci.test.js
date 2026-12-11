@@ -176,7 +176,11 @@ describe('DBAPI contract table against the GUI source', { skip: hasGui ? false :
             assert.ok(name, `${row.cite} is ${cited}`);
             const body = handlerBody(source, name[1]);
             for (const key of row.reads) {
-                assert.ok(body.includes(`params.${key}`), `${name[1]} never reads params.${key}`);
+                const prefix = row.prefix || 'params';
+                assert.ok(
+                    body.includes(`${prefix}.${key}`),
+                    `${name[1]} never reads ${prefix}.${key}`
+                );
             }
             for (const keys of Object.values(row.items)) {
                 for (const key of keys) {
@@ -199,20 +203,22 @@ describe('tuner grids against Tuner4Ctrl.js', { skip: hasGui ? false : SKIP }, (
         'utf8'
     );
     for (const [region, bands] of Object.entries(require('../mmui/services/tuner').GRIDS)) {
-        for (const [band, grid] of Object.entries(bands)) {
-            it(`${region} ${band}`, () => {
-                const name = `${region}-${band}`.toLowerCase();
-                const entry = control.match(
-                    new RegExp(
-                        `"${name}":\\s*\\{"name"\\s*:\\s*"${name}",\\s*"low"\\s*:\\s*(\\d+),\\s*"high"\\s*:\\s*(\\d+),\\s*"stepInc"\\s*:\\s*(\\d+)`
-                    )
-                );
-                assert.ok(entry, `no ${name} in Tuner4Ctrl.js`);
-                assert.deepEqual(
-                    { low: Number(entry[1]), high: Number(entry[2]), step: Number(entry[3]) },
-                    grid
-                );
-            });
+        for (const [band, segments] of Object.entries(bands)) {
+            for (const segment of segments) {
+                it(`${region} ${band} ${segment.name}`, () => {
+                    const escaped = segment.name.replace(/[()]/g, '\\$&');
+                    const entry = control.match(
+                        new RegExp(
+                            `"${escaped}":\\s*\\{"name"\\s*:\\s*"${escaped}",\\s*"low"\\s*:\\s*(\\d+),\\s*"high"\\s*:\\s*(\\d+),\\s*"stepInc"\\s*:\\s*(\\d+)`
+                        )
+                    );
+                    assert.ok(entry, `no ${segment.name} in Tuner4Ctrl.js`);
+                    assert.deepEqual(
+                        { low: Number(entry[1]), high: Number(entry[2]), step: Number(entry[3]) },
+                        { low: segment.low, high: segment.high, step: segment.step }
+                    );
+                });
+            }
         }
     }
 });

@@ -11,17 +11,19 @@ function sendMsg(ws, uiaId, msgId, payload) {
 
 // RadioTunerStatus (Tuner_status signal): the frequency is in MHz for FM and kHz for AM. The GUI
 // reads no band key (design 17, F2).
-function buildTunerStatus(state) {
-    return {
-        radioTunerStatus: {
-            freq: state.freq,
-            stationName: state.stationName,
-            relayName: state.relayName,
-            nickName: state.nickName,
-            operationMode: state.operationMode,
-            picode: state.picode
-        }
+// The FM application reads the PI code too (picode), the AM application does not (amradioApp.js).
+function buildTunerStatus(state, { picode = true } = {}) {
+    const status = {
+        freq: state.freq,
+        stationName: state.stationName,
+        relayName: state.relayName,
+        nickName: state.nickName,
+        operationMode: state.operationMode
     };
+    if (picode) {
+        status.picode = state.picode;
+    }
+    return { radioTunerStatus: status };
 }
 
 // The names of RADIO_region_e in libjciuiafmradio.so, in the order of its enum, which is the order of

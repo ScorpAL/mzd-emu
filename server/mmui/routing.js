@@ -130,6 +130,31 @@ module.exports = {
             notEmulated: 'the traffic announcement dialog is opened by the native side only'
         }
     },
+    // AM radio (libjciuiaamradio.so): what the table of amradioApp.js does not answer. The GUI sends
+    // these from screens of other regions or from buttons whose firmware row is a later phase.
+    amradio: {
+        SelectFavorites: { notEmulated: FAVORITES },
+        SelectFavoritesStation: { notEmulated: FAVORITES },
+        NoFavoriteSelected: { notEmulated: FAVORITES },
+        // Names of the buttons of the UMP bar, which the GUI turns into SelectFavorites and
+        // SelectTrafficAlertOn / Off before it sends anything (amradioApp.js:1894, 1900)
+        SelectFavoritesAudio: {
+            ignored: 'the name of the UMP button; the GUI sends SelectFavorites'
+        },
+        SelectTafficalert: {
+            ignored: 'the name of the UMP button; the GUI sends SelectTrafficAlertOn or Off'
+        },
+        SelectHD: { notEmulated: 'HD radio: USA only' },
+        SelectiTunesTagging: { notEmulated: 'iTunes tagging: USA only' },
+        SelectStationList: { notEmulated: 'the firmware has this list for Japan only' },
+        SelectStationListJP: { notEmulated: 'the Japanese station list' },
+        SelectAreaPresetJP: { notEmulated: 'the Japanese area preset list' },
+        SelectChangeStation: {
+            notEmulated: 'Japan: the station change of the traffic alert dialog'
+        },
+        SelectUpdateStationList: { notEmulated: 'the Japanese station list update' },
+        UpdateTabList: { notEmulated: 'the Japanese station list tabs' }
+    },
     // Shared screens: the Settings and Reset buttons are answered by the common application
     // (commonApp.js, which looks at the sender).
     ecoenergy: {

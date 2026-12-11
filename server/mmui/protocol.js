@@ -49,6 +49,7 @@ const sendContextChange = function (ws, uiaId, ctxtId, params, contextSeq, skipG
             uiaId === 'btpairing' ||
             uiaId === 'netmgmt' ||
             uiaId === 'fmradio' ||
+            uiaId === 'amradio' ||
             uiaId === 'auxin')
     ) {
         navigationState.goBackStack.push({

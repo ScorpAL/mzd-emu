@@ -54,6 +54,7 @@ describe('GUI contract of the system and vehsettings applications', () => {
     const KNOWN_GAPS = {
         system: [],
         fmradio: [],
+        amradio: [],
         auxin: [],
         vehsettings: [
             'SetAlarmTiming',

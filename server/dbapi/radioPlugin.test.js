@@ -193,4 +193,35 @@ describe('the radio DBAPI plugin', () => {
         assert.equal(ws.messages[0].msgContent.params.count, 4);
         assert.equal(ws.messages[1].msgContent.params.radioText, 'FAKE radio text of FAKE FM 01');
     });
+
+    describe('AmAutoMemoryList and AmNowPlayingMetadata', () => {
+        it('no stations: the error -9998 of the plugin, with its text', () => {
+            const reply = radioPlugin.AmAutoMemoryList({});
+            assertDbapiReply('radio', 'AmAutoMemoryList', reply);
+            assert.deepEqual(reply, { eCode: -9998, eStr: 'The operation cannot be performed!' });
+        });
+
+        it('after an update: every station of the band by frequency, with no name and no PI code', () => {
+            settings.currentSettings.amAutoMemory = [549, 1089];
+            tuner.reset();
+            const reply = radioPlugin.AmAutoMemoryList({});
+            assertDbapiReply('radio', 'AmAutoMemoryList', reply);
+            assert.equal(reply.eCode, 0);
+            assert.equal(reply.totalCount, 2);
+            assert.deepEqual(reply.autoMemoryList, [
+                { frequency: 549, stationName: '', piCode: 0, relayName: '' },
+                { frequency: 1089, stationName: '', piCode: 0, relayName: '' }
+            ]);
+        });
+
+        it('the metadata of the European AM band is empty', () => {
+            const reply = radioPlugin.AmNowPlayingMetadata({ region: 'Other' });
+            assertDbapiReply('radio', 'AmNowPlayingMetadata', reply);
+            assert.equal(reply.eCode, 0);
+            assert.deepEqual(radioPlugin.AmNowPlayingMetadata({}), {
+                eCode: 1,
+                eStr: 'No mandatory parameter region in method call.'
+            });
+        });
+    });
 });
