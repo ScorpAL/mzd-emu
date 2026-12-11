@@ -145,6 +145,18 @@ function handleSelectStationName(ws, params) {
     }
 }
 
+// The centre of the dial at the Tune screen (StationFrequencyShortPress): the table stays in the
+// context with the stack action POP (libjciuiafmradio.so, decoded with the tool of
+// fw-74.00.324A/analysis/tables/uia-decoder), so the screen below Tune is shown again.
+function handleStationFrequencyShortPress(ws) {
+    const top = topContext();
+    if (top && top.uiaId === UIA_ID && top.ctxtId === 'Tune') {
+        protocol.popContext(ws);
+    } else {
+        logger.info(UIA_ID, 'StationFrequencyShortPress outside the Tune screen is ignored');
+    }
+}
+
 // TuneUp / TuneDown at the Tune screen: stepCount steps of the grid (Tune_Req(direction, steps)).
 function handleTune(direction, params) {
     const count = params && params.payload && params.payload.stepCount;
@@ -184,6 +196,7 @@ const events = {
     ForcedSeekNextStop: () => tuner.releaseSeek('up'),
     ForcedSeekPreviousStart: () => tuner.holdSeek('down'),
     ForcedSeekPreviousStop: () => tuner.releaseSeek('down'),
+    StationFrequencyShortPress: handleStationFrequencyShortPress,
     SelectScan: () => tuner.toggleScan(),
     TuneUp: (_ws, params) => handleTune('up', params),
     TuneDown: (_ws, params) => handleTune('down', params),

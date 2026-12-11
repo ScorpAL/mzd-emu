@@ -421,6 +421,24 @@ describe('fmradioApp', () => {
         });
     });
 
+    describe('the centre of the dial', () => {
+        it('StationFrequencyShortPress at Tune shows the screen below it again', (t) => {
+            const ws = open(t);
+            send(ws, 'SelectTune');
+            assert.deepEqual(backStackPaths(), ['fmradio/NowPlaying', 'fmradio/Tune']);
+            send(ws, 'StationFrequencyShortPress');
+            assert.deepEqual(backStackPaths(), ['fmradio/NowPlaying']);
+            assert.deepEqual(contextPaths(ws).slice(-1), ['fmradio/NowPlaying']);
+        });
+
+        it('outside the dial it changes nothing', (t) => {
+            const ws = open(t);
+            const before = ws.messages.length;
+            send(ws, 'StationFrequencyShortPress');
+            assert.equal(ws.messages.length, before);
+        });
+    });
+
     describe('the buttons that are not emulated', () => {
         it('are logged by the routing table with their reason, and send nothing', (t) => {
             const logs = captureLogs(t, 'info');
@@ -430,14 +448,13 @@ describe('fmradioApp', () => {
                 'SelectFavorites',
                 'SelectFavoritesStation',
                 'NoFavoriteSelected',
-                'StationFrequencyShortPress',
                 'SelectAutoMemory'
             ]) {
                 send(ws, eventId);
             }
             send(ws, 'Global.AddToFavorites', undefined, 'common');
             assert.equal(ws.messages.length, before);
-            assert.equal(logs.count({ scope: 'dispatcher', message: /is not emulated/ }), 6);
+            assert.equal(logs.count({ scope: 'dispatcher', message: /is not emulated/ }), 5);
             assert.equal(logs.count({ level: 'warn', scope: 'dispatcher' }), 0);
         });
     });

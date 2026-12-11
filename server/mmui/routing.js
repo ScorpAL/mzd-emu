@@ -120,11 +120,6 @@ module.exports = {
         SelectFavorites: { notEmulated: FAVORITES },
         SelectFavoritesStation: { notEmulated: FAVORITES },
         NoFavoriteSelected: { notEmulated: FAVORITES },
-        // The native decision table keeps the event name; the behaviour behind it (what the tuner
-        // does when the centre of the dial is pressed) is not decoded.
-        StationFrequencyShortPress: {
-            notEmulated: 'OnStationFrequencyShortPress: the behaviour is not decoded'
-        },
         SelectAutoMemory: {
             notEmulated:
                 'Auto Memory: the firmware has it outside the EU and Japan; the EU screen has the station list'
