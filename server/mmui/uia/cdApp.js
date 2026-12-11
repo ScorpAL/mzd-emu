@@ -91,8 +91,18 @@ function deactivate() {
 
 // Entertainment source: the audio source manager opens the application with these functions, and the
 // Entertainment list shows the item once the application exists (statusMenu.js).
+// The unit reports its state to a new GUI connection as soon as the CD item is shown (the library sends
+// the Status signal at once; the first message also makes the GUI load the CD application, which
+// takes a moment: a source switch that came while it loaded was lost in the browser, EC 56).
+function greet(ws) {
+    if (discDrive.isFitted()) {
+        send(ws, 'OperationStatus', operationPayload(discDrive.getState()));
+    }
+}
+
 function register() {
     statusMenu.implemented.cd = true;
+    statusMenu.onNewConnection(greet);
     audioSourceManager.register(UIA_ID, { sendState, open, deactivate });
 }
 

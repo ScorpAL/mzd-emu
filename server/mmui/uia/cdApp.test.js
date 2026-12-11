@@ -95,6 +95,18 @@ describe('cdApp', () => {
         });
     });
 
+    describe('the first message', () => {
+        it('goes to a new connection with the item: the GUI loads the CD application then, not at a source switch', (t) => {
+            useMockTimers(t);
+            const ws = createMockWs();
+            statusMenu.sendAll(ws);
+            const ids = ws.messages.filter((m) => m.uiaId === 'cd').map((m) => m.msgId);
+            assert.deepEqual(ids, ['OperationStatus']);
+            assertSendMatches(ws.messages);
+            ws.close();
+        });
+    });
+
     describe('becoming the source', () => {
         it('makes the Entertainment item available once the application exists, with a disc', () => {
             statusMenu.implemented.cd = false;

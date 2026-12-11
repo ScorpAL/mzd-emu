@@ -96,10 +96,15 @@ function sendChanges(ws, sent) {
     }
 }
 
+// What an application wants to tell a new GUI connection right after the table (a Set, so that
+// registering the same function twice is one listener).
+const connectionListeners = new Set();
+
 // Start-up of a GUI connection: the whole table. The connection is then kept up to date.
 function sendAll(ws) {
     clients.set(ws, {});
     sendChanges(ws, clients.get(ws));
+    connectionListeners.forEach((listener) => listener(ws));
     if (typeof ws.once === 'function') {
         ws.once('close', () => clients.delete(ws));
     }
@@ -124,6 +129,7 @@ module.exports = {
     sendAll: sendAll,
     refresh: refresh,
     // The GUI connections that got the table: every one is a screen that shows the application messages.
+    onNewConnection: (listener) => connectionListeners.add(listener),
     connections: () => [...clients.keys()],
     // Forgets every connection (tests).
     reset: () => clients.clear()
