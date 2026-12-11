@@ -138,6 +138,12 @@ describe('ui-server', { timeout: 10000 }, () => {
             assert.equal(Number(gui.headers['content-length']), Buffer.byteLength(gui.body));
         });
 
+        it('serves the fake cover images, also with the timestamp the GUI appends', async () => {
+            const res = await get('/emulator/art/art-sunset.png?1234');
+            assert.equal(res.status, 200);
+            assert.match(res.headers['content-type'], /^image\/png/);
+        });
+
         it('answers the runtime settings uncached, with only the control port', async () => {
             const res = await get('/emulator/runtime.json?x=1');
             assert.equal(res.status, 200);

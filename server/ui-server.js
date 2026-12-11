@@ -12,6 +12,8 @@ const CONFIG = {
     mounts: [
         // The firmware dump. The GUI uses absolute /jci/... paths, so the prefix is fixed.
         { prefix: '/jci/', dir: path.join(__dirname, '..', 'jci') },
+        // The fake cover images (fixtures/art); before the next one, which also starts with /emulator/.
+        { prefix: '/emulator/art/', dir: path.join(__dirname, 'fixtures', 'art') },
         // Emulator code that runs in the browser.
         { prefix: '/emulator/', dir: path.join(__dirname, '..', 'client') }
     ],
