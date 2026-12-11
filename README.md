@@ -175,6 +175,18 @@ Memory list: it is empty until "Update station list" is pressed, and then holds 
 [`server/fixtures/am-stations.json`](server/fixtures/am-stations.json); the list is saved in
 `server/data/user-settings.json`. The traffic alert button is the same setting as in FM.
 
+## CD player
+
+The vehicle profile says whether the car has the disc unit (`signals.cdDvdUnit.dvdConfigStatus`, see
+[`docs/vehicle-configuration.md`](docs/vehicle-configuration.md)). With the unit, the CD item is in the
+Entertainment list; it is greyed until a disc is in the drive and then plays the fake audio CD of
+[`server/fixtures/cd-disc.json`](server/fixtures/cd-disc.json) (8 tracks, no CD-Text, like the owner's disc).
+The disc is inserted and ejected with "CD drive" in the Emulator controls; the drive goes through the same
+cycle as the car's (ejecting, loading, reading, ready: several seconds) and the choice is kept in
+`server/data/user-settings.json`. A fresh disc switches the source to the CD by itself. Play, pause, next,
+previous, rewind, fast forward, scan, repeat, shuffle and the track list work. MP3 discs, the DVD and the
+error dialogs are not emulated.
+
 ## `server/` structure
 
 - `mmui-server.js` is the native MMUI/UIA transport entry point.
