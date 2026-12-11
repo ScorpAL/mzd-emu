@@ -141,13 +141,15 @@ function switchToCd() {
     });
 }
 
-// The disc is ejected while the CD plays (the unit's DiscEjected status): the unit stops, and the
-// application reports to the audio source manager that the source stopped (x_status_update_audio(0):
-// StatusUpdateAudio with audio status 0, the System reason that the CD always sends, and takeFocus
-// when the CD screen is shown). The manager then waits for the CD to come back (17 section 4.10).
+// The disc is ejected while the CD is the source: the first status of the eject (EjectingDisc, the drive
+// ready and the CD service running) sets the disconnect reason to User and x_status_menu reports
+// StatusUpdateAudio(stopped, takeFocus, User): the manager activates the source before the CD at once,
+// with the screen when the CD screen is on top (takeFocus), else in the background, and shows no
+// dialog (analysis 30 section 1.4; the dialogs belong to the System reason: drive not ready or CD
+// service stopped, which the emulator has no input for). Nothing is sent again at DiscEjected.
 function onSourceLost() {
     discDrive.releaseSource();
-    audioSourceManager.sourceLost(UIA_ID, { reason: 'System' });
+    audioSourceManager.sourceLost(UIA_ID, { reason: 'User' });
 }
 
 let freshInsert = false;
@@ -168,14 +170,12 @@ function onStatus(state) {
             notify('DiscLoading');
         } else if (state.operationStatus === 'EjectingDisc') {
             notify('EjectingDisc');
-        } else if (state.operationStatus === 'DiscEjected') {
-            freshInsert = false;
-            notify('EjectedDisc');
-            // The source is lost when the disc is out (UIA_CD_PlayStatusCb, DiscEjected: freshInsert
-            // cleared, x_status_update_audio(0), CDEjected): 19a section 3.3 and 3.4.
             if (wasSelected) {
                 onSourceLost();
             }
+        } else if (state.operationStatus === 'DiscEjected') {
+            freshInsert = false;
+            notify('EjectedDisc');
         }
         toAll('OperationStatus', operationPayload(state));
     }

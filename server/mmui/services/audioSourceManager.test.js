@@ -254,7 +254,7 @@ describe('audioSourceManager', () => {
             assert.deepEqual(contextPaths(ws), ['usbaudio/NowPlaying']);
             const boot = createMockWs();
             audioSourceManager.preloadIdle(boot);
-            assert.deepEqual(contextPaths(boot), ['stitcher/Idle', 'usbaudio/Idle']);
+            assert.deepEqual(contextPaths(boot), ['usbaudio/Idle']);
         });
 
         it('cannot be opened with an empty socket', () => {
@@ -272,12 +272,12 @@ describe('audioSourceManager', () => {
         it('parks the applications the emulator has in Idle, and nothing else', () => {
             const ws = createMockWs();
             audioSourceManager.preloadIdle(ws);
-            assert.deepEqual(contextPaths(ws), ['stitcher/Idle']);
+            assert.deepEqual(contextPaths(ws), []);
 
             registerApp('auxin');
             const again = createMockWs();
             audioSourceManager.preloadIdle(again);
-            assert.deepEqual(contextPaths(again), ['stitcher/Idle', 'auxin/Idle']);
+            assert.deepEqual(contextPaths(again), ['auxin/Idle']);
         });
     });
 
@@ -312,6 +312,69 @@ describe('audioSourceManager', () => {
             });
         });
     });
+    // The phone applications (analysis 29): they keep the Entertainment list under their screens, and when the
+    // phone does not answer they say "cannot play", which gives the audio to the source before them.
+    describe('a source that cannot play (Aha, Stitcher)', () => {
+        beforeEach(() => {
+            statusMenu.implemented.amradio = true;
+            registerApp('amradio');
+            mediaInputs.setPhoneConnected(true);
+            settings.currentSettings.bluetooth = 'On';
+            audioSourceManager.register('aharadio', {
+                sendState: () => {},
+                deactivate: () => {},
+                open: (ws) => protocol.sendContextChange(ws, 'aharadio', 'SplashScreen')
+            });
+            settings.currentSettings.lastAudioSources = ['amradio', 'fmradio', 'amradio'];
+        });
+
+        it('are marked in the Entertainment list with the GUI ids AhaRadio and Stitcher', () => {
+            const ws = createMockWs();
+            audioSourceManager.activate(ws, 'aharadio', { keepStack: true });
+            assert.deepEqual(payloadOf(ws, 'StatusUpdateAudioSource'), {
+                statusAudio: { audioSource: 'AhaRadio', audioActive: 'Play' }
+            });
+            assert.equal(audioSourceManager.slots().active, 'aharadio');
+        });
+
+        it('keepStack leaves the back stack as it is, the others clear it', () => {
+            setBackStack(['system', 'HomeScreen'], ['system', 'Entertainment']);
+            audioSourceManager.activate(createMockWs(), 'aharadio', { keepStack: true });
+            assert.deepEqual(backStackPaths(), ['system/HomeScreen', 'system/Entertainment']);
+            audioSourceManager.activate(createMockWs(), 'amradio');
+            assert.deepEqual(backStackPaths(), ['amradio/NowPlaying']);
+        });
+
+        it('the source before takes over in the background and the screen stays', (t) => {
+            const ws = createMockWs();
+            statusMenu.sendAll(ws);
+            t.after(() => ws.close());
+            audioSourceManager.activate(ws, 'aharadio', { keepStack: true });
+            ws.messages.length = 0;
+            assert.equal(audioSourceManager.cannotPlay('aharadio'), true);
+            // No context change at all: the application keeps its screen (its own dialog).
+            assert.deepEqual(contextPaths(ws), []);
+            assert.deepEqual(payloadOf(ws, 'StatusUpdateAudioSource'), {
+                statusAudio: { audioSource: 'AMRadio', audioActive: 'Play' }
+            });
+            assert.equal(audioSourceManager.slots().active, 'amradio');
+        });
+
+        it('the failed source is dropped from the history: the last radio takes its place', (t) => {
+            const ws = createMockWs();
+            statusMenu.sendAll(ws);
+            t.after(() => ws.close());
+            audioSourceManager.activate(ws, 'aharadio', { keepStack: true });
+            audioSourceManager.cannotPlay('aharadio');
+            assert.deepEqual(saved(), ['amradio', 'amradio', 'amradio']);
+        });
+
+        it('changes nothing for a source that is not the active one', () => {
+            assert.equal(audioSourceManager.cannotPlay('aharadio'), false);
+            assert.deepEqual(saved(), ['amradio', 'fmradio', 'amradio']);
+        });
+    });
+
     // A source that stopped (17 section 4.10): the unit's own rule is decoded from
     // UIA_SYSTEM_AudioSourceManager_notifyAppStatusUpdated and activatePrevious.
     describe('sourceLost', () => {
