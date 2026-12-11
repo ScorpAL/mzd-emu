@@ -1,0 +1,107 @@
+{
+    "_fake": true,
+    "_note": "FAKE media: tracks with already-read tag fields (no audio files exist), and the volumes (a data CD, later USB sticks) that hold them as files in folders. The firmware reads the tags in the disc unit or in the RACE scanner, not in the head unit, so the emulator carries the fields directly. A tag that is missing, null or '' means 'no tag'. The same track may sit at different paths on different volumes.",
+    "tracks": {
+        "t01": {
+            "tags": {
+                "title": "Fake Opening",
+                "artist": "Fake Band",
+                "album": "Fake Album One",
+                "genre": "Rock"
+            },
+            "format": "mp3",
+            "durationSec": 187
+        },
+        "t02": {
+            "tags": {
+                "title": "Fake Ballad",
+                "artist": "Fake Band",
+                "album": "Fake Album One",
+                "genre": "Rock"
+            },
+            "format": "mp3",
+            "durationSec": 243
+        },
+        "t03": {
+            "tags": {
+                "title": "Fake Interlude",
+                "artist": "Fake Band",
+                "album": "Fake Album One",
+                "genre": "Rock"
+            },
+            "format": "mp3",
+            "durationSec": 25
+        },
+        "t04": {
+            "tags": {
+                "title": "Fake Live Song",
+                "artist": "Fake Band",
+                "album": "Fake Live",
+                "genre": "Rock"
+            },
+            "format": "mp3",
+            "durationSec": 312
+        },
+        "t05": {
+            "tags": {
+                "title": "Fake Live Encore",
+                "artist": "Fake Band",
+                "album": "Fake Live",
+                "genre": "Rock"
+            },
+            "format": "mp3",
+            "durationSec": 198
+        },
+        "t06": {
+            "tags": {
+                "title": "Fake Blues",
+                "artist": "Fake Trio",
+                "album": "Fake Jazz Club",
+                "genre": "Jazz"
+            },
+            "format": "wma",
+            "durationSec": 276
+        },
+        "t07": {
+            "tags": {
+                "title": "Fake Swing",
+                "artist": "Fake Trio",
+                "album": "Fake Jazz Club",
+                "genre": "Jazz"
+            },
+            "format": "mp3",
+            "durationSec": 154
+        },
+        "t08": {
+            "tags": {
+                "title": "Fake Unicode Tune",
+                "artist": "Fäke Ärtist",
+                "album": "Fäke Älbum",
+                "genre": ""
+            },
+            "format": "mp3",
+            "durationSec": 221
+        },
+        "t09": {
+            "tags": { "title": "", "artist": "", "album": "", "genre": "" },
+            "format": "mp3",
+            "durationSec": 133
+        }
+    },
+    "volumes": {
+        "dataCd": {
+            "kind": "dataCd",
+            "files": [
+                { "track": "t08", "path": "fake-unicode.mp3" },
+                { "track": "t09", "path": "no tags.mp3" },
+                { "track": "t01", "path": "Rock/01 Fake Opening.mp3" },
+                { "track": "t02", "path": "Rock/02 Fake Ballad.mp3" },
+                { "track": "t03", "path": "Rock/03 Fake Interlude.mp3" },
+                { "track": "t04", "path": "Rock/Live/01 Fake Live Song.mp3" },
+                { "track": "t05", "path": "Rock/Live/02 Fake Live Encore.mp3" },
+                { "track": "t06", "path": "Jazz/01 Fake Blues.wma" },
+                { "track": "t07", "path": "Jazz/02 Fake Swing.mp3" }
+            ]
+        }
+    }
+}
