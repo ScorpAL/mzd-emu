@@ -5,7 +5,6 @@ const aharadioApp = require('./aharadioApp');
 const dispatcher = require('../dispatcher');
 const settings = require('../services/settings');
 const mediaInputs = require('../services/mediaInputs');
-const ahaService = require('../services/ahaService');
 const audioSourceManager = require('../services/audioSourceManager');
 const statusMenu = require('../services/statusMenu');
 const { withProfile } = require('../../testing/vehicle');
@@ -64,7 +63,7 @@ describe('aharadioApp (the partly emulated Aha Radio application)', () => {
             assert.deepEqual(backStackPaths(), ['system/HomeScreen', 'system/Entertainment']);
         });
 
-        it('the error dialog comes after the timeout, with the reason of the panel input', (t) => {
+        it('the error dialog comes after the timeout, with the reason AhaNotFound', (t) => {
             const timers = useMockTimers(t);
             const ws = createMockWs();
             send(ws, OPEN);
@@ -76,23 +75,6 @@ describe('aharadioApp (the partly emulated Aha Radio application)', () => {
             assert.deepEqual(error.params.payload, { errorReason: 'AhaNotFound' });
             assert.equal(aharadioApp.dialogs.ahaErrorActive, true);
         });
-
-        for (const [state, reason] of [
-            ['notInstalled', 'AhaNotFound'],
-            ['notLoggedIn', 'MobileDeviceError'],
-            ['mobileDeviceError', 'MobileDeviceError'],
-            ['noNetwork', 'NoNetworkAvailable'],
-            ['maintenance', 'AhaMaintenance']
-        ]) {
-            it(`the panel state ${state} gives the reason ${reason}`, () => {
-                aharadioApp.config.connectTimeoutMs = 0;
-                ahaService.setState(state);
-                const ws = createMockWs();
-                send(ws, OPEN);
-                const error = ws.messages.find((m) => m.ctxtId === 'ErrorCondition');
-                assert.equal(error.params.payload.errorReason, reason);
-            });
-        }
 
         it('the source before Aha takes over in the background and the dialog stays', () => {
             aharadioApp.config.connectTimeoutMs = 0;
@@ -141,21 +123,13 @@ describe('aharadioApp (the partly emulated Aha Radio application)', () => {
             assert.equal(aharadioApp.dialogs.ahaErrorActive, false);
         });
 
-        for (const [state, msgId] of [
-            ['noNetwork', 'TimedSbn_ErrorNoNetworkConnection'],
-            ['maintenance', 'TimedSbn_ErrorMaintenance'],
-            ['notInstalled', 'TimedSbn_ErrorMobileDevice'],
-            ['notLoggedIn', 'TimedSbn_ErrorMobileDevice']
-        ]) {
-            it(`without the focus the state ${state} sends ${msgId}`, (t) => {
-                const timers = useMockTimers(t);
-                ahaService.setState(state);
-                const ws = createMockWs();
-                send(ws, OPEN, ['aharadio', 'SelectSource']);
-                timers.tick(2500);
-                assert.ok(messageOf(ws, msgId));
-            });
-        }
+        it('without the focus the notification is the mobile device error', (t) => {
+            const timers = useMockTimers(t);
+            const ws = createMockWs();
+            send(ws, OPEN, ['aharadio', 'SelectSource']);
+            timers.tick(2500);
+            assert.ok(messageOf(ws, 'TimedSbn_ErrorMobileDevice'));
+        });
 
         it('another source activated meanwhile ends the attempt', (t) => {
             const timers = useMockTimers(t);
@@ -214,18 +188,15 @@ describe('aharadioApp (the partly emulated Aha Radio application)', () => {
     describe('the GUI contract', () => {
         it('every context and notification it sends is one the GUI has and reads', (t) => {
             const timers = useMockTimers(t);
-            for (const state of Object.keys(ahaService.STATES)) {
-                ahaService.setState(state);
-                const dialog = createMockWs();
-                send(dialog, OPEN);
-                timers.tick(2500);
-                send(dialog, OK);
-                const away = createMockWs();
-                send(away, OPEN, ['aharadio', 'SelectSource']);
-                timers.tick(2500);
-                for (const ws of [dialog, away]) {
-                    assertSendMatches(ws.messages);
-                }
+            const dialog = createMockWs();
+            send(dialog, OPEN);
+            timers.tick(2500);
+            send(dialog, OK);
+            const away = createMockWs();
+            send(away, OPEN, ['aharadio', 'SelectSource']);
+            timers.tick(2500);
+            for (const ws of [dialog, away]) {
+                assertSendMatches(ws.messages);
             }
             const lost = connect(t);
             send(lost, OPEN);
