@@ -1,14 +1,161 @@
-# Vehicle configuration: firmware reference
+# Vehicle configuration: reference
 
-Contributor reference for the vehicle profile. The user guide, with the field reference and examples, is
-[vehicle-configuration.md](vehicle-configuration.md). This page explains how the real car configures the
-head unit and which firmware rules the emulator reuses. The tables themselves are data, not prose: they are
-in `server/vehicle/data/*.json` (see the [data README](../server/vehicle/data/README.md)), every row with its
-address in the firmware library, and `server/vehicle/tables.js` applies them.
+Complete reference for the vehicle profile: the schema, the model codes, the equipment items, the warnings, and how the real car configures the head unit.
+The task-oriented guide is [vehicle-configuration.md](vehicle-configuration.md).
 
-Everything about the car describes firmware 74.00.324 (`JCI_SW_VER_PATCH="A"`, flavour `cmu150_EU`). The
-facts come from a static analysis of `jci/`. Tags: **[H]** read from a table or code, **[M]** inferred from
-strings or partial code, **[L]** a guess.
+The firmware tables themselves are data, not prose.
+They are in `server/vehicle/data/*.json` (see the [data README](../server/vehicle/data/README.md)), every row with its address in the firmware library, and `server/vehicle/tables.js` applies them.
+
+Everything about the car describes firmware 74.00.324 (`JCI_SW_VER_PATCH="A"`, flavour `cmu150_EU`).
+The facts come from a static analysis of `jci/`.
+Confidence tags in the firmware sections:
+
+- **[H]** read from a table or from code.
+- **[M]** inferred from strings or partial code.
+- **[L]** a guess.
+
+## Contents
+
+- [Profile schema](#profile-schema)
+- [Model codes](#model-codes)
+- [Equipment items](#equipment-items)
+- [Warnings and errors](#warnings-and-errors)
+- [Profile selection](#profile-selection)
+- [Glossary](#glossary)
+- [How the real car configures the head unit](#how-the-real-car-configures-the-head-unit) and the sections after it
+
+## Profile schema
+
+A profile is one JSON object.
+Names are camelCase.
+Choices use the firmware's own names, spelling must match exactly (the error lists the allowed names), and yes/no fields are `true` or `false`.
+No field is required.
+A field left out takes its start value, the one the firmware uses before anything reports; it never comes from `default.json`.
+
+Top level keys: `name`, `description`, `car`, `equipment`, `signals`, `headUnit`.
+The region (`Region_Europe`, ...) is not a profile field.
+It belongs to the firmware image and is read from `jci/settings/configurations/maz_cmu-root.xml` in the `jci/` tree you supply.
+If it cannot be read, the emulator does not start.
+The region changes the language list, the Clock tab items and the speed limit entry.
+
+### Profile, car and equipment
+
+| Field                                       | Allowed values                                                                                                                                  | If left out                        | What it changes                                                                                    |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `name`, `description`                       | text                                                                                                                                            | the file name, empty               | the log only                                                                                       |
+| `car.model`                                 | a [model code](#model-codes)                                                                                                                    | `J36`                              | maintenance pictures and lists, Eco screens, the Sound tab of the J03 family, one speed limit rule |
+| `car.destination`                           | `JP` Japan, `NA` North America, `EU` Europe, `CT` China and Taiwan, `4A`, `MX` Mexico, `CA` Canada                                              | `EU`                               | few screens; `CA` with `J03G` hides the Stitcher entry                                             |
+| `car.steeringWheel`                         | `LHD`, `RHD`                                                                                                                                    | `LHD`                              | nothing visible                                                                                    |
+| `car.micType`, `car.dspMic`, `car.roofType` | numbers 0..2, 0..1, 0..3                                                                                                                        | 0                                  | which audio tuning file the firmware picks; no visible effect                                      |
+| `car.raw`                                   | raw car numbers: `vehicleType`, `brand`, `vehiclePic`, `cmuType`, `destinationCode`, `canada`, `mexico`, `brazil` (ranges in `raw-inputs.json`) | derived from model and destination | testers only; must agree with the readable names                                                   |
+| `equipment`                                 | a list of [equipment items](#equipment-items), each at most once                                                                                | nothing fitted                     | the entries of the Vehicle and Safety tabs                                                         |
+
+### Signals
+
+Values the car's control units report while it runs.
+
+| Field                                                                                                                        | Allowed values                                             | If left out               | What it changes                                                            |
+| ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------- | -------------------------------------------------------------------------- |
+| `signals.hud.installed`                                                                                                      | `true`, `false`                                            | `false`                   | whether there is a HUD tab                                                 |
+| `signals.hud.type`                                                                                                           | `null`, `CHUD_mono`, `CHUD_color`, `WHUD_color`            | `null` (nothing received) | which HUD tab opens; the speed limit entry                                 |
+| `signals.tsr.status`                                                                                                         | `TSR_Disabled`, `TSR_Enabled`                              | `TSR_Disabled`            | speed limit entry label and texts                                          |
+| `signals.tsr.mode`                                                                                                           | `TSR_Default`, `TSR_New`, `TSR_Euro_NCAP`                  | `TSR_Default`             | speed limit screen and list                                                |
+| `signals.cdDvdUnit.dvdConfigStatus`                                                                                          | `DVD_NOT_EQUIPPED`, `DVD_EQUIPPED`, `DEVICE_NOT_CONNECTED` | `DEVICE_NOT_CONNECTED`    | whether the CD item exists; see [CD/DVD unit](#cddvd-unit)                 |
+| `signals.newBsm`                                                                                                             | `true`, `false`                                            | `false`                   | with `BSM`: "BSM System" screen instead of the buzzer volume row           |
+| `signals.bose`                                                                                                               | `true`, `false`                                            | `false`                   | Sound tab: "Center Point" / "Audio Pilot" with Bose, "Auto Volume" without |
+| `signals.units.distanceSelectable`, `.temperatureSelectable`                                                                 | `true`, `false`                                            | `true`                    | whether the km / miles and C / F rows are shown                            |
+| `signals.ignition`                                                                                                           | `true`, `false`                                            | `true` (always reported)  | `false` disables the Vehicle, Safety and HUD lists                         |
+| `signals.phone.bluetoothConnected`, `.carPlayConnected`, `.carPlaySettings`, `.androidAutoConnected`, `.androidAutoSettings` | `true`, `false`                                            | `false`                   | the connected phone: Bluetooth list, CarPlay and Android Auto rows         |
+
+### Head unit
+
+The head unit itself, not the car.
+
+| Field                         | Allowed values     | If left out | What it changes                                                                                              |
+| ----------------------------- | ------------------ | ----------- | ------------------------------------------------------------------------------------------------------------ |
+| `headUnit.carPlayAndroidAuto` | `true`, `false`    | `false`     | CarPlay and Android Auto rows of the Devices tab and their entries                                           |
+| `headUnit.usbHubScheme`       | `0`, `1`, `2`, `4` | not used    | the raw alternative to the line above (`4` is `true`; `0`, `1`, `2` behave as `false`); write one of the two |
+| `headUnit.wirelessCarPlay`    | `true`, `false`    | `false`     | wireless CarPlay row; only with `carPlayAndroidAuto` `true`                                                  |
+| `headUnit.navigationCard`     | `true`, `false`    | `false`     | navigation items; part of the speed limit entry rule                                                         |
+
+The shipped profile uses 24 equipment items and `DVD_NOT_EQUIPPED`.
+
+## Model codes
+
+`car.model` is the Mazda project code of the car, not a marketing name and not the head unit model.
+On a real car it is the registry value `Vehicle/VehicleModelType`, also in the debug log line `model_type = %d`.
+
+Allowed: `J36`, `J03A`, `J03K`, `J03J`, `J03E`, `J03G`, `J71`, `J53`, `J12A`, `J12F`, `J78A`, `J36IPM`, `J72A`, `Undefined`.
+
+| Your car                             | Code   | Source                                        |
+| ------------------------------------ | ------ | --------------------------------------------- |
+| Mazda CX-5, 2nd generation (2017 on) | `J72A` | confirmed by the export of a real car         |
+| Mazda CX-9, 2nd generation           | `J78A` | unverified: a community list of project codes |
+| Mazda MX-5 (ND)                      | `J12A` | unverified: the same list                     |
+| Mazda2 / Demio (4th generation)      | `J03A` | unverified: the same list                     |
+| Mazda6 / Atenza (3rd generation)     | `J71`  | unverified: the same list (listed as J71E)    |
+
+The list is [User:KA467/Mazda project codes](https://en.wikipedia.org/wiki/User:KA467/Mazda_project_codes); the firmware confirms none of these names.
+The full table is `server/vehicle/data/model.json`.
+If you do not know the code, leave `car.model` out: the head unit then shows `J36`, what it computes before the car answers.
+
+## Equipment items
+
+A list of item names, each at most once.
+A listed item is fitted, any other item is not.
+There are 38 items.
+The groups follow the tab of the GUI where the entry appears; the names in quotes are GUI texts.
+
+| Group                                   | Items                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Safety tab, i-ACTIVSENSE driving assist | `DRSS` "Distance Recognition Support System", `SBS` "Smart Brake Support", `SCBS` or `SCBS_J36IPM` "Smart City Brake Support" (two variants of one entry, at most one), `FOW` "Forward Obstruction Warning", `RVM` rear vehicle monitoring, `BSM` blind spot monitoring, `LDW` "Lane Departure Warning System", `LDWSSound` warning sound type, `LAS` "Lane-keep Assist System", `MRCC` "Mazda Radar Cruise Control", `DA` "Driver Attention Alert" |
+| Safety tab, parking and view            | `ParkingSensor` parking sensors, `TVM` 360-degree view monitor (with `TVM` the car does not report the parking sensor setting)                                                                                                                                                                                                                                                                                                                      |
+| Vehicle tab, lighting                   | `AHBC` "Adaptive LED Headlights", `HBC` "High Beam Control", `AFS` adaptive front lighting, `DRL` "Daytime Running Lights", `HeadlightAutoSensitivity`, `HeadlightON` headlight on warning, `HeadOffTimer` "Headlight Off Timer", `CHLT` "Coming Home Light", `LHL` "Leaving Home Light", `ILB` interior light brightness, `LightTimeoutDoorOpen`, `LightTimeoutDoorClosed` "Interior Light Timeout"                                                |
+| Vehicle tab, doors, signals and wipers  | `AutoDoorLockAT`, `AutoDoorLockAT6`, `AutoDoorLockMT` auto door lock lists (the GUI shows the first fitted of `AT6`, `AT`, `MT`), `AutoDoorRelock` "Auto Relock Time", `UnlockMode`, `WalkAway` "Walk Away Lock", `BuzzerAnswerback` lock beep, `HandsFreeLiftgate`, `ThreeFlash` "3-Flash Turn Signal", `TurnSignalVolume`, `SpeedAlarm` "Speed Alarm", `AutoWiper` "Rain Sensing Wiper"                                                           |
+
+Not equipment: the HUD, the unit rows, the speed limit entry, Bose and the newer blind spot monitor are in `signals`; CarPlay, Android Auto and the navigation card are in `headUnit`.
+
+Items that the car decides with one shared configuration code (for example `DRSS`, `SBS`, `FOW`) can only be combined as that code allows.
+An impossible combination is an error that lists the possible sets.
+See [Installed flags](#installed-flags).
+
+## Warnings and errors
+
+A profile with an error does not start; the log lists every error at once and nothing is fixed silently.
+Unknown keys and wrong spellings are errors with a message that lists the allowed keys (no case folding).
+
+Warnings do not stop the start:
+
+- a raw destination that reaches the GUI as `UNKNOWN`;
+- a HUD type (any type) with `hud.installed` false, because a car without a HUD reports no type;
+- a missing audio tuning row (see [Audio tuning file](#audio-tuning-file-dsp));
+- `wirelessCarPlay` without hub scheme 4;
+- `newBsm` without `BSM`;
+- `dvdConfigStatus` `DVD_EQUIPPED`, because the DVD player is not emulated;
+- a raw-only model.
+
+## Profile selection
+
+The profile is chosen by `MZD_VEHICLE_PROFILE`, then `vehicleProfile` in `server/config/runtime.json`, then `default`.
+The name is the file name in `server/config/profiles/` without `.json`, never a path.
+A profile has no version field.
+One profile ships: `profiles/default.json`.
+The abstract J78A example is a test fixture (`server/testing/vehicle.js`).
+
+## Glossary
+
+| Term | Meaning                                                                                      |
+| ---- | -------------------------------------------------------------------------------------------- |
+| CMU  | Connectivity Master Unit, the head unit                                                      |
+| HUD  | head-up display; `CHUD` is the combiner kind (small glass panel), `WHUD` the windshield kind |
+| TSR  | traffic sign recognition, the camera reads speed limit signs                                 |
+| SLI  | Speed Limit Information, the screen behind the speed limit entry of the Safety tab           |
+| BSM  | blind spot monitoring (warning lamps in the mirrors)                                         |
+| DSP  | the audio tuning file chosen for model, amplifier, microphone and roof                       |
+| GCC  | the car's configuration blocks that carry vehicle type, destination and driver-assist codes  |
+| ECU  | electronic control unit of the car                                                           |
+| VBS  | vehicle bus service of the head unit                                                         |
+| UIA  | the head unit library that builds the GUI messages of one application                        |
 
 ## How the real car configures the head unit
 
@@ -298,8 +445,8 @@ Not modelled by the emulator:
 - **Messages not sent at all**: `LAS_No_Rumble`, `LAS_R79_Alert_Set`, `LAS_R79_InterventionTiming_Set`,
   `VoltageStatus`, `CanStatus`, `CmuType`, `StatusMenuVisibleCarPlayWifi`, `StatusMenuCarPlayWifi`, and
   `BSMSystem_Status` with `NewBSM_Support` on the registry path. The generic `StatusMenu` of carplay and
-  androidauto always says "Unavailable" (a limitation): the analysis covers only the `StatusMenuVisible`
-  events, so the emulator does not choose another value.
+  androidauto always says "Unavailable" (a limitation): only the `StatusMenuVisible` events are
+  understood, so the emulator does not choose another value.
 - **Speed limit settings keys.** The firmware switches between two sets of settings keys depending on the
   HUD and TSR state. **Ignition paths** and the raw ignition values. **`GuidanceVolOnOff`**: the emulator
   ties it to the SD card; on the car it follows the projection session and audio focus [M].
@@ -341,25 +488,21 @@ Decisions that still shape the code (`server/vehicle/validate.js`, `tables.js`, 
   unit). The warning names the field to set.
 - **Hub scheme.** `headUnit.carPlayAndroidAuto` `true` is scheme 4, `false` is 0; `headUnit.usbHubScheme`
   takes the raw values 0, 1, 2, 4 (3 is rejected); the two fields exclude each other.
-- **Unknown keys and wrong spellings are rejected** with a message that lists the allowed keys, no case folding. Warnings
-  that do not stop the start: a raw destination that reaches the GUI as `UNKNOWN`, a HUD type (any type) with
-  `hud.installed` false (a car without a HUD reports no type), a missing DSP row, `wirelessCarPlay` without scheme 4, `newBsm` without `BSM`, a
-  raw-only model.
-- **Profile selection**: `MZD_VEHICLE_PROFILE`, then `vehicleProfile` in `server/config/runtime.json`,
-  then `default`. A profile has no version field. One profile ships (`profiles/default.json`, a real J72A,
-  Europe, values from its logs except `headUnit.navigationCard` and `signals.phone.bluetoothConnected`, which are
-  typical start states, and except `DRSS` and `SBS`, which the logs do not contain and which were added for the Safety tab from the later screens of the same car; no personal data); the abstract J78A example is a test fixture
-  (`server/testing/vehicle.js`). `signals.tsr` of the shipped profile is `TSR_Enabled` with the start mode,
-  what a real car reported (read from the navigation service's log [M]).
+- **Unknown keys and wrong spellings are rejected**; see [Warnings and errors](#warnings-and-errors) and
+  [Profile selection](#profile-selection).
+- **The shipped profile.** `profiles/default.json` is a European J72A. Its `description` says which values were
+  read from a real car and which are typical start states. `signals.tsr` is `TSR_Enabled` with the start mode,
+  what a real car reported [M].
 - **Not decided**: per-ECU type codes (later optional `car.raw` fields from which the ADAS items would be
   derived), and whether `signals.phone` moves to a phone simulator once one exists.
 
-## CD/DVD unit (`signals.cdDvdUnit.dvdConfigStatus`)
+## CD/DVD unit
 
 The disc unit is a separate box on the vehicle bus that reports its configuration status to the CMU
 (`svcjcicd.so`, `SetConfigStatus`, VBS message `cdDvdConfigStatusResponse`); nothing in the CMU's own configuration, the
-region or the model decides it [H, analysis 19c section 1, 20b]. 0 `DVD_NOT_EQUIPPED` is a CD-only unit, 1 `DVD_EQUIPPED` a
+region or the model decides it [H]. 0 `DVD_NOT_EQUIPPED` is a CD-only unit, 1 `DVD_EQUIPPED` a
 DVD-capable one (both make the CD item available), 2 `DEVICE_NOT_CONNECTED` leaves it hidden. The start value is 2: the
-firmware's availability byte starts at 0 until the unit answers. A real car reports 0 at every start [LOG]. Whether a disc
+firmware's availability byte starts at 0 until the unit answers. A real car with a CD-only unit reported 0 at every start in
+its logs, so the shipped profile uses 0 `DVD_NOT_EQUIPPED`. Whether a disc
 is inserted is not part of the profile: it is the state of the drive (the Emulator controls panel). Raw value: `raw.cdDvdConfigStatus`;
 derived: `derived.cdDvdUnit` (`cdAvailable`, `dvdCapable`).
