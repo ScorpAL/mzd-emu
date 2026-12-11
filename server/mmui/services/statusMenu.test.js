@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const statusMenu = require('./statusMenu');
 const mediaInputs = require('./mediaInputs');
 const settings = require('./settings');
+const usbPorts = require('./usbPorts');
 const { assertSendMatches } = require('../../testing/guiContract');
 const { createMockWs, msgIds, payloadOf } = require('../../testing/mockWs');
 const { useCleanState } = require('../../testing/state');
@@ -37,6 +38,9 @@ describe('statusMenu', () => {
             ['btaudio', false, false, true, true],
             ['btaudio', false, false, false, true],
             ['cd', true, true, true, false],
+            ['usba', false, true, true, false],
+            ['usba', true, true, true, false],
+            ['usbb', true, true, true, false],
             ['tv', true, true, true, false],
             ['dab', true, true, true, false],
             ['satradio', true, true, true, false],
@@ -53,6 +57,79 @@ describe('statusMenu', () => {
                 assert.equal(statusMenu.isAvailable(appName), expected);
             });
         }
+    });
+
+    describe('the USB items', () => {
+        const usbMessages = (ws) =>
+            ws.messages
+                .filter((m) => m.msgId === 'StatusMenuUSBAudio')
+                .map((m) => m.params.payload.statusMenuUSBAudio);
+
+        it('are Available only while a stick sits in the socket and the application exists', () => {
+            for (const [implemented, plugged, expected] of [
+                [false, true, false],
+                [true, false, false],
+                [true, true, true]
+            ]) {
+                statusMenu.implemented.usbaudio = implemented;
+                usbPorts.setPlugged('A', plugged);
+                assert.equal(statusMenu.isAvailable('usba'), expected);
+                assert.equal(statusMenu.isAvailable('usbb'), false);
+            }
+        });
+
+        it('send their own message, not StatusMenu: the id, the status and the name of the device', () => {
+            statusMenu.implemented.usbaudio = true;
+            usbPorts.setPlugged('B', true);
+            const ws = createMockWs();
+            statusMenu.sendAll(ws);
+            assert.equal(
+                statuses(ws).some(([appName]) => appName.startsWith('usb')),
+                false
+            );
+            assert.deepEqual(usbMessages(ws), [
+                { usbAB: 'USB_A', statusMenu: { appStatus: 'Unavailable' }, displayName: '' },
+                {
+                    usbAB: 'USB_B',
+                    statusMenu: { appStatus: 'Available' },
+                    displayName: 'STICK B'
+                }
+            ]);
+            assertSendMatches(ws.messages);
+        });
+
+        it('follow the plug for every connection, and a pulled stick is sent as Unavailable', () => {
+            statusMenu.implemented.usbaudio = true;
+            const first = createMockWs();
+            const second = createMockWs();
+            statusMenu.sendAll(first);
+            statusMenu.sendAll(second);
+            first.messages.length = second.messages.length = 0;
+
+            usbPorts.setPlugged('A', true);
+            for (const ws of [first, second]) {
+                assert.deepEqual(
+                    usbMessages(ws).map((m) => [m.usbAB, m.displayName]),
+                    [['USB_A', 'STICK A']]
+                );
+            }
+            usbPorts.setPlugged('A', false);
+            assert.deepEqual(usbMessages(first).at(-1), {
+                usbAB: 'USB_A',
+                statusMenu: { appStatus: 'Unavailable' },
+                displayName: ''
+            });
+            assert.equal(usbMessages(first).length, 2);
+        });
+
+        it('are not changed by the other inputs', () => {
+            statusMenu.implemented.usbaudio = true;
+            const ws = createMockWs();
+            statusMenu.sendAll(ws);
+            ws.messages.length = 0;
+            mediaInputs.setAuxPlugged(true);
+            assert.deepEqual(usbMessages(ws), []);
+        });
     });
 
     describe('sendAll', () => {

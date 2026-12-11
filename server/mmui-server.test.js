@@ -335,6 +335,30 @@ describe('mmui-server', { timeout: 10000 }, () => {
             assert.equal(wishes[wishes.length - 1], 'audioCd', 'a wrong value is ignored');
         });
 
+        it('the control socket reports the USB sockets and plugs and pulls the fixed fake sticks', async (t) => {
+            const isUsb = (m) => m.type === 'usbSockets';
+            const panel = await connect(t, mmui.ports.control);
+            const first = await panel.next(isUsb);
+            assert.deepEqual(first.state.sockets, {
+                A: { plugged: false, deviceName: '' },
+                B: { plugged: false, deviceName: '' }
+            });
+            assert.equal(first.state.selected, null);
+
+            panel.send({ type: 'setUsbPlugged', socket: 'A', value: true });
+            const plugged = await panel.next((m) => isUsb(m) && m.state.sockets.A.plugged);
+            assert.equal(plugged.state.sockets.A.deviceName, 'STICK A');
+            panel.send({ type: 'setUsbPlugged', socket: 'C', value: true });
+            panel.send({ type: 'setUsbPlugged', socket: 'B', value: 'yes' });
+            panel.send({ type: 'setUsbPlugged', socket: 'A', value: false });
+            const pulled = await panel.next((m) => isUsb(m) && !m.state.sockets.A.plugged);
+            assert.equal(
+                pulled.state.sockets.B.plugged,
+                false,
+                'a wrong socket or value changes nothing'
+            );
+        });
+
         it('the control socket ignores messages it does not know', async (t) => {
             const panel = await connect(t, mmui.ports.control);
             await panel.next(isTemperature());

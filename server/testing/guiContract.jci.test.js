@@ -124,14 +124,17 @@ describe('GUI contract table against the GUI source', { skip: hasGui ? false : S
                     );
                     assert.ok(entry, `${msgId}: ${row.cite} is ${cited}`);
                     const body = handlerBody(source, entry[1]);
-                    for (const read of row.reads) {
+                    for (const read of [...row.reads, ...(row.optional || [])]) {
                         assert.ok(
                             readsPath(source, body, row, read),
                             `${msgId}: ${entry[1]} never reads payload.${read}`
                         );
                     }
                     for (const [path, values] of Object.entries(row.enums || {})) {
-                        assert.ok(row.reads.includes(path), `${msgId}: enum of ${path}, not read`);
+                        assert.ok(
+                            [...row.reads, ...(row.optional || [])].includes(path),
+                            `${msgId}: enum of ${path}, not read`
+                        );
                         for (const value of row.enumsFromNative ? [] : values) {
                             assert.ok(
                                 source.includes(`"${value}"`) || source.includes(`'${value}'`),

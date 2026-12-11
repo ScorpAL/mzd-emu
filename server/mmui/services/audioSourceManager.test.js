@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const audioSourceManager = require('./audioSourceManager');
 const statusMenu = require('./statusMenu');
 const mediaInputs = require('./mediaInputs');
+const usbPorts = require('./usbPorts');
 const settings = require('./settings');
 const protocol = require('../protocol');
 const dispatcher = require('../dispatcher');
@@ -45,7 +46,7 @@ describe('audioSourceManager', () => {
         });
 
         it('read a value that is no source, or a damaged list, as FM', () => {
-            settings.currentSettings.lastAudioSources = ['usba', 'toString', 7];
+            settings.currentSettings.lastAudioSources = ['usbc', 'toString', 7];
             assert.deepEqual(audioSourceManager.slots(), {
                 active: 'fmradio',
                 previous: 'fmradio',
@@ -167,7 +168,7 @@ describe('audioSourceManager', () => {
 
         it('refuses a name that is no source', () => {
             const ws = createMockWs();
-            for (const name of ['usba', 'constructor', undefined]) {
+            for (const name of ['usbc', 'constructor', undefined]) {
                 assert.equal(audioSourceManager.activate(ws, name), false);
             }
             assert.deepEqual(ws.messages, []);
@@ -209,6 +210,59 @@ describe('audioSourceManager', () => {
             settings.currentSettings.lastAudioSources = ['btaudio', 'btaudio', 'btaudio'];
             assert.equal(statusMenu.isAvailable('btaudio'), true);
             assert.equal(audioSourceManager.resume(createMockWs()), false);
+        });
+    });
+
+    describe('the USB sources', () => {
+        it('are the firmware names usba and usbb, and the GUI items USB_A and USB_B', () => {
+            assert.ok(audioSourceManager.SOURCES.includes('usba'));
+            assert.ok(audioSourceManager.SOURCES.includes('usbb'));
+            const ws = createMockWs();
+            audioSourceManager.sendStatus(ws, 'usba');
+            audioSourceManager.sendStatus(ws, 'usbb');
+            assert.deepEqual(
+                ws.messages.map((m) => m.params.payload.statusAudio.audioSource),
+                ['USB_A', 'USB_B']
+            );
+            assertSendMatches(ws.messages);
+        });
+
+        it('are remembered in the slots like any source', () => {
+            statusMenu.implemented.usbaudio = true;
+            usbPorts.setPlugged('A', true);
+            registerApp('usba');
+            audioSourceManager.activate(createMockWs(), 'usba');
+            assert.deepEqual(saved(), ['usba', 'fmradio', 'fmradio']);
+        });
+
+        it('one application serves both: no Idle between them, and one Idle at boot', () => {
+            statusMenu.implemented.usbaudio = true;
+            usbPorts.setPlugged('A', true);
+            usbPorts.setPlugged('B', true);
+            for (const source of ['usba', 'usbb']) {
+                audioSourceManager.register(source, {
+                    uiaId: 'usbaudio',
+                    sendState: () => {},
+                    open: (ws) => protocol.sendContextChange(ws, 'usbaudio', 'NowPlaying')
+                });
+            }
+            audioSourceManager.activate(createMockWs(), 'usba');
+            const ws = createMockWs();
+            audioSourceManager.activate(ws, 'usbb');
+            assert.deepEqual(contextPaths(ws), ['usbaudio/NowPlaying']);
+            const boot = createMockWs();
+            audioSourceManager.preloadIdle(boot);
+            assert.deepEqual(contextPaths(boot), ['stitcher/Idle', 'usbaudio/Idle']);
+        });
+
+        it('cannot be opened with an empty socket', () => {
+            statusMenu.implemented.usbaudio = true;
+            registerApp('usba');
+            const ws = createMockWs();
+            assert.equal(audioSourceManager.activate(ws, 'usba'), false);
+            assert.deepEqual(payloadOf(ws, 'TimedSBN_SourceNotAvailable'), {
+                audioSource: 'USB_A'
+            });
         });
     });
 

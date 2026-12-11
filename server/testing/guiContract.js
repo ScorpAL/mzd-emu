@@ -18,7 +18,8 @@ const assert = require('node:assert/strict');
 // unchecked. An application is added by writing its rows from its GUI file.
 
 // One message: `reads` are the payload paths (a.b = key b of object a) that the handler reads, and
-// `file:line` is the entry of the GUI's _messageTable, relative to jci/gui/apps.
+// `file:line` is the entry of the GUI's _messageTable, relative to jci/gui/apps. `optional` are paths that the
+// handler reads when they are there (hasOwnProperty) and that a message may leave out.
 function message(file, line, reads, extra = {}) {
     return { cite: `${file}:${line}`, reads, ...extra };
 }
@@ -141,6 +142,17 @@ const CONTRACT = {
                     'appStatus',
                     'deviceName'
                 ]),
+                // The handler copies payload.statusMenuUSBAudio into `status` and reads the keys from it.
+                StatusMenuUSBAudio: message(
+                    'system/js/systemApp.js',
+                    538,
+                    [
+                        'statusMenuUSBAudio.usbAB',
+                        'statusMenuUSBAudio.statusMenu.appStatus',
+                        'statusMenuUSBAudio.displayName'
+                    ],
+                    { alias: { statusMenuUSBAudio: 'status' } }
+                ),
                 StatusMenuVisible: message('system/js/systemApp.js', 535, ['appName', 'state']),
                 StatusUpdateAudioSource: message('system/js/systemApp.js', 556, [
                     'statusAudio.audioSource',
@@ -809,6 +821,191 @@ const CONTRACT = {
                 'MechanicalErrorNotification'
             ]
         },
+        // GUI _messageTable of usbaudioApp.js (line 2357) and _contextTable (line 1966). Sent: the
+        // connection of a stick, the selected device, the Now Playing screen and the list screens. Not
+        // sent (routing.js has the reasons): the errors, More Like This, DbUpdate, the Apple devices.
+        usbaudio: {
+            events: [
+                'BrowseAlbumArtist',
+                'BrowseAlbumDisambiguate',
+                'BrowseAll',
+                'BrowseArtistAlbum',
+                'BrowseArtistAlbumCount',
+                'BrowseArtistGUI',
+                'BrowseAudiobook',
+                'BrowseFolder',
+                'BrowseGenre',
+                'BrowseParentId',
+                'BrowsePlaylist',
+                'BrowsePodcast',
+                'ChooseAlbumArtist',
+                'DisambiguationArtistAlbumComplete',
+                'EmptyPlayingList',
+                'GenerateMoreLikeThis',
+                'PlayAlbumDisambiguate',
+                'PlayAlbums',
+                'PlayAnyAlbum',
+                'PlayAnyArtist',
+                'PlayAppleMusicRadioIndex',
+                'PlayAppleMusicRadios',
+                'PlayArtists',
+                'PlayAudiobooks',
+                'PlayChapterIndex',
+                'PlayEpisodeIndex',
+                'PlayFolder',
+                'PlayFolders',
+                'PlayGenre',
+                'PlayGenres',
+                'PlayPausePress',
+                'PlayPauseRelease',
+                'PlayPlaylist',
+                'PlayPlaylists',
+                'PlayPodcast',
+                'PlayPodcasts',
+                'PlaySongIndex',
+                'PlaySongs',
+                'PlaybackJumpToPosition',
+                'RandomPlayPress',
+                'RandomPlayRelease',
+                'Repeat',
+                'RepeatPress',
+                'RepeatRelease',
+                'ScanNextTrackPress',
+                'ScanNextTrackRelease',
+                'ScanPreviousTrackPress',
+                'ScanPreviousTrackRelease',
+                'SelectRootFolder',
+                'SelectSettings',
+                'SelectSourceMenu',
+                'SetAudiobookType',
+                'Shuffle',
+                'SongList'
+            ],
+            // The root menu items (appData of their list, sent through a variable by the click callback)
+            eventsViaVariables: [
+                'BrowseAlbums',
+                'BrowseArtists',
+                'BrowseFolders',
+                'BrowseGenres',
+                'BrowsePlaylists',
+                'BrowseSongs'
+            ],
+            messages: {
+                TimedSbn_ConnectionStatus: message(
+                    'usbaudio/js/usbaudioApp.js',
+                    2364,
+                    ['status', 'usb', 'name', 'deviceId', 'type'],
+                    {
+                        optional: ['reason'],
+                        enums: {
+                            status: ['Connected', 'Disconnected'],
+                            usb: ['A', 'B'],
+                            type: ['UMASS'],
+                            reason: ['User']
+                        }
+                    }
+                ),
+                DeviceSelected: message('usbaudio/js/usbaudioApp.js', 2358, ['deviceId']),
+                FolderBrowsingPossible: message('usbaudio/js/usbaudioApp.js', 2373, ['deviceId']),
+                MetadataBrowsingPossible: message('usbaudio/js/usbaudioApp.js', 2374, [
+                    'deviceId',
+                    'isEmpty',
+                    'isEmptyRadio'
+                ]),
+                NowPlayingData: message(
+                    'usbaudio/js/usbaudioApp.js',
+                    2361,
+                    [
+                        'filters.filterEnum',
+                        'filters.idLevel1',
+                        'filters.idLevel2',
+                        'filters.idLevel3',
+                        'trackId',
+                        'trackIdOffSetInList',
+                        'playListName',
+                        'repeatMode',
+                        'shuffleMode'
+                    ],
+                    {
+                        enums: {
+                            repeatMode: [
+                                'USBM_REPEAT_MODE_NONE',
+                                'USBM_REPEAT_MODE_ONE',
+                                'USBM_REPEAT_MODE_ALL'
+                            ],
+                            shuffleMode: ['USBM_SHUFFLE_MODE_NONE', 'USBM_SHUFFLE_MODE_TRACKS']
+                        }
+                    }
+                ),
+                ObjectInfo: message('usbaudio/js/usbaudioApp.js', 2360, [
+                    'trackIndex',
+                    'trackIdOffSetInList',
+                    'title',
+                    'artist',
+                    'album',
+                    'genre'
+                ]),
+                PlaybackStatus: message('usbaudio/js/usbaudioApp.js', 2359, [
+                    'deviceId',
+                    'trackDuration',
+                    'elapsedTime'
+                ]),
+                PlayerState: message('usbaudio/js/usbaudioApp.js', 2362, ['playerState'], {
+                    enums: { playerState: ['PLAY', 'PAUSE', 'STOPED'] }
+                }),
+                CoverArt: message('usbaudio/js/usbaudioApp.js', 2363, ['path']),
+                // The handler keeps the whole payload as this._cacheRepeatShuffleState and reads repeat and
+                // shuffle from it.
+                RepeatShuffleStatus: message(
+                    'usbaudio/js/usbaudioApp.js',
+                    2365,
+                    ['repeat', 'shuffle'],
+                    {
+                        alias: { '': '_cacheRepeatShuffleState' },
+                        enums: {
+                            repeat: [
+                                'USBM_REPEAT_MODE_NONE',
+                                'USBM_REPEAT_MODE_ONE',
+                                'USBM_REPEAT_MODE_ALL'
+                            ],
+                            shuffle: ['USBM_SHUFFLE_MODE_NONE', 'USBM_SHUFFLE_MODE_TRACKS']
+                        }
+                    }
+                ),
+                ClearTrackMetadata: message('usbaudio/js/usbaudioApp.js', 2370, []),
+                // The title of a playlist or folder list that plays (the GUI adds "/" to a folder)
+                SendScreenTitle: message('usbaudio/js/usbaudioApp.js', 2371, [
+                    'category',
+                    'screenTitle'
+                ]),
+                // The row that the song list focuses (the GUI keeps it for the path)
+                SetSongsListIndex: message('usbaudio/js/usbaudioApp.js', 2369, ['path', 'index']),
+                // The GUI counts the albums of the artist and answers BrowseArtistAlbumCount
+                BrowseArtistAlbumsInfo: message('usbaudio/js/usbaudioApp.js', 2376, [
+                    'path',
+                    'genreId',
+                    'artistId'
+                ])
+            },
+            contexts: [
+                'USBAudio',
+                'Playlists',
+                'Podcasts',
+                'Audiobooks',
+                'Episodes',
+                'Chapters',
+                'Genres',
+                'Artists',
+                'Albums',
+                'Songs',
+                'AppleMusicRadios',
+                'Folders',
+                'NowPlaying',
+                'ErrorCondition',
+                'AlbumBrowseDisambiguation',
+                'AlbumPlayDisambiguation'
+            ]
+        },
         // GUI _messageTable of auxinApp.js (line 105) and _contextTable (line 77).
         auxin: {
             events: ['SelectSource', 'SelectSettings'],
@@ -877,7 +1074,8 @@ function problemsOf(sent) {
             }
         }
         for (const path of leafPaths(payload).filter((leaf) => leaf)) {
-            if (!row.reads.some((read) => path === read || path.startsWith(read + '.'))) {
+            const known = [...row.reads, ...(row.optional || [])];
+            if (!known.some((read) => path === read || path.startsWith(read + '.'))) {
                 problems.push(`${where}: payload.${path} is not read by the GUI (${row.cite})`);
             }
         }

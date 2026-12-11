@@ -64,6 +64,55 @@ describe('dispatcher', () => {
             assert.equal('Global.InitGui' in dispatcher.eventTables.system, false);
         });
 
+        it('a player button that the sources share calls the handler of each of them, in order', () => {
+            const calls = [];
+            const tables = dispatcher.buildEventTables([
+                {
+                    uiaId: 'cd',
+                    sharedEvents: ['Global.Next'],
+                    events: { 'Global.Next': (...args) => calls.push(['cd', ...args]) }
+                },
+                {
+                    uiaId: 'usbaudio',
+                    sharedEvents: ['Global.Next'],
+                    events: { 'Global.Next': (...args) => calls.push(['usb', ...args]) }
+                }
+            ]);
+            tables.common['Global.Next']('ws', 'params');
+            assert.deepEqual(calls, [
+                ['cd', 'ws', 'params'],
+                ['usb', 'ws', 'params']
+            ]);
+        });
+
+        it('a Global event is shared only when every owner says so', () => {
+            const handler = () => {};
+            assert.throws(
+                () =>
+                    dispatcher.buildEventTables([
+                        {
+                            uiaId: 'cd',
+                            sharedEvents: ['Global.Next'],
+                            events: { 'Global.Next': handler }
+                        },
+                        { uiaId: 'other', events: { 'Global.Next': handler } }
+                    ]),
+                /twice by common: Global\.Next/
+            );
+        });
+
+        it('the real tables share the four player buttons between the CD and the USB audio application', () => {
+            for (const eventId of [
+                'Global.Pause',
+                'Global.Resume',
+                'Global.Next',
+                'Global.Previous'
+            ]) {
+                assert.ok(require('./uia/cdApp').sharedEvents.includes(eventId), eventId);
+                assert.ok(require('./uia/usbaudioApp').sharedEvents.includes(eventId), eventId);
+            }
+        });
+
         it('buildEventTables refuses an event listed twice by one application', () => {
             const handler = () => {};
             assert.throws(

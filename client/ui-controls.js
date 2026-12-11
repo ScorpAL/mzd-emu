@@ -145,6 +145,51 @@
         }
     }
 
+    // The USB sockets: each holds one fixed fake stick; a checkbox plugs it in or pulls it out. The server
+    // holds the state (the message "usbSockets"); a click only asks the server to change it.
+    function buildUsbSockets() {
+        var box = el('div', 'margin-top:14px;');
+        box.appendChild(el('div', '', 'USB sockets'));
+        ui.usb = { box: box, sockets: {} };
+        ['A', 'B'].forEach(function (socketId) {
+            var row = el('label', 'display:block;margin-top:6px;font-size:13px;cursor:default;');
+            var check = el('input', 'margin:0 6px 0 0;vertical-align:middle;');
+            check.type = 'checkbox';
+            check.addEventListener('change', function () {
+                if (socket && socket.readyState === 1) {
+                    socket.send(
+                        JSON.stringify({
+                            type: 'setUsbPlugged',
+                            socket: socketId,
+                            value: check.checked
+                        })
+                    );
+                }
+            });
+            row.appendChild(check);
+            var text = document.createTextNode('USB ' + socketId);
+            row.appendChild(text);
+            var line = el('div', 'margin-top:2px;font-size:12px;color:#666;', '');
+            ui.usb.sockets[socketId] = { check: check, text: text, line: line };
+            box.appendChild(row);
+            box.appendChild(line);
+        });
+        return box;
+    }
+
+    function renderUsbSockets(state) {
+        Object.keys(ui.usb.sockets).forEach(function (socketId) {
+            var entry = ui.usb.sockets[socketId];
+            var current = state.sockets[socketId];
+            entry.check.checked = current.plugged;
+            var text = current.plugged ? 'Stick: ' + current.deviceName : 'Socket: empty';
+            if (state.selected === socketId) {
+                text += state.playing ? ' (playing)' : ' (source, paused)';
+            }
+            entry.line.textContent = text;
+        });
+    }
+
     // A 0 to max slider of the phone's status bar icons; the server holds the value.
     function buildLevelSlider(key, messageType, label, max) {
         var row = el('div', 'margin-top:8px;font-size:13px;');
@@ -212,6 +257,7 @@
         panel.appendChild(buildInputSwitch('phoneCharging', 'setPhoneCharging', 'Phone charging'));
         panel.appendChild(buildInputSwitch('auxPlugged', 'setAuxPlugged', 'AUX plugged in'));
         panel.appendChild(buildDiscDrive());
+        panel.appendChild(buildUsbSockets());
         panel.appendChild(buildOutsideSwitch());
         ui.link = el('div', 'margin-top:14px;font-size:12px;color:#999;', 'Connecting…');
         panel.appendChild(ui.link);
@@ -291,6 +337,8 @@
                 render();
             } else if (message.type === 'discDrive') {
                 renderDiscDrive(message.state);
+            } else if (message.type === 'usbSockets') {
+                renderUsbSockets(message.state);
             } else if (message.type === 'mediaInputs') {
                 Object.keys(ui.inputs).forEach(function (key) {
                     ui.inputs[key].checked = message.state[key];

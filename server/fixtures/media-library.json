@@ -1,6 +1,6 @@
 {
     "_fake": true,
-    "_note": "FAKE media: tracks with already-read tag fields (no audio files exist), and the volumes (a data CD, later USB sticks) that hold them as files in folders. The firmware reads the tags in the disc unit or in the RACE scanner, not in the head unit, so the emulator carries the fields directly. A tag that is missing, null or '' means 'no tag'. The same track may sit at different paths on different volumes. `art` is a key of the `art` table (images in fixtures/art, abstract drawings made by fixtures/art/make-art.js); a track without it has no cover.",
+    "_note": "FAKE media: tracks with already-read tag fields (no audio files exist), and the volumes (a data CD and two USB sticks, the big STICK A and the small STICK B) that hold them as files in folders. The firmware reads the tags in the disc unit or in the RACE scanner, not in the head unit, so the emulator carries the fields directly. `trackNumber` (a track field, not a tag) orders the songs of an album. A volume may have `playlists` ({ name, files: [paths of the volume] }). A tag that is missing, null or '' means 'no tag'. The same track may sit at different paths on different volumes. `art` is a key of the `art` table (images in fixtures/art, abstract drawings made by fixtures/art/make-art.js); a track without it has no cover.",
     "art": {
         "a01": "art-sunset.png",
         "a02": "art-rings.png",
@@ -19,7 +19,8 @@
             },
             "format": "mp3",
             "art": "a01",
-            "durationSec": 187
+            "durationSec": 187,
+            "trackNumber": 1
         },
         "t02": {
             "tags": {
@@ -30,7 +31,8 @@
             },
             "format": "mp3",
             "art": "a01",
-            "durationSec": 243
+            "durationSec": 243,
+            "trackNumber": 2
         },
         "t03": {
             "tags": {
@@ -41,7 +43,8 @@
             },
             "format": "mp3",
             "art": "a01",
-            "durationSec": 25
+            "durationSec": 25,
+            "trackNumber": 3
         },
         "t04": {
             "tags": {
@@ -52,7 +55,8 @@
             },
             "format": "mp3",
             "art": "a02",
-            "durationSec": 312
+            "durationSec": 312,
+            "trackNumber": 1
         },
         "t05": {
             "tags": {
@@ -63,7 +67,8 @@
             },
             "format": "mp3",
             "art": "a02",
-            "durationSec": 198
+            "durationSec": 198,
+            "trackNumber": 2
         },
         "t06": {
             "tags": {
@@ -74,7 +79,8 @@
             },
             "format": "wma",
             "art": "a03",
-            "durationSec": 276
+            "durationSec": 276,
+            "trackNumber": 1
         },
         "t07": {
             "tags": {
@@ -85,7 +91,8 @@
             },
             "format": "mp3",
             "art": "a03",
-            "durationSec": 154
+            "durationSec": 154,
+            "trackNumber": 2
         },
         "t08": {
             "tags": {
@@ -107,6 +114,653 @@
             },
             "format": "mp3",
             "durationSec": 133
+        },
+        "t10": {
+            "tags": {
+                "title": "Fake Waveform",
+                "artist": "Fake Trio",
+                "album": "Fake Formats",
+                "genre": "Jazz"
+            },
+            "format": "wav",
+            "art": "a04",
+            "durationSec": 96,
+            "trackNumber": 1
+        },
+        "t11": {
+            "tags": {
+                "title": "Fake Vorbis",
+                "artist": "Fake Band",
+                "album": "Fake Formats",
+                "genre": "Rock"
+            },
+            "format": "ogg",
+            "art": "a06",
+            "durationSec": 172,
+            "trackNumber": 2
+        },
+        "t12": {
+            "tags": {
+                "title": "Fake Radio Edit",
+                "artist": "Fake Band",
+                "album": "Fake Formats",
+                "genre": "Rock"
+            },
+            "format": "aac",
+            "durationSec": 205,
+            "trackNumber": 3
+        },
+        "t13": {
+            "tags": {
+                "title": "Fake Lossless",
+                "artist": "Fake Trio",
+                "album": "Fake Formats",
+                "genre": "Jazz"
+            },
+            "format": "flac",
+            "art": "a04",
+            "durationSec": 260,
+            "trackNumber": 4
+        },
+        "t14": {
+            "tags": {
+                "title": "Dawn Overture",
+                "artist": "Fake Orchestra",
+                "album": "Fake Symphony One",
+                "genre": "Classical"
+            },
+            "format": "mp3",
+            "art": "a01",
+            "durationSec": 120,
+            "trackNumber": 1
+        },
+        "t15": {
+            "tags": {
+                "title": "Morning Theme",
+                "artist": "Fake Orchestra",
+                "album": "Fake Symphony One",
+                "genre": "Classical"
+            },
+            "format": "mp3",
+            "art": "a01",
+            "durationSec": 173,
+            "trackNumber": 2
+        },
+        "t16": {
+            "tags": {
+                "title": "Bright Waltz",
+                "artist": "Fake Orchestra",
+                "album": "Fake Symphony One",
+                "genre": "Classical"
+            },
+            "format": "mp3",
+            "art": "a01",
+            "durationSec": 226,
+            "trackNumber": 3
+        },
+        "t17": {
+            "tags": {
+                "title": "Quiet Interlude",
+                "artist": "Fake Orchestra",
+                "album": "Fake Symphony One",
+                "genre": "Classical"
+            },
+            "format": "mp3",
+            "art": "a01",
+            "durationSec": 279,
+            "trackNumber": 4
+        },
+        "t18": {
+            "tags": {
+                "title": "Grand Finale",
+                "artist": "Fake Orchestra",
+                "album": "Fake Symphony One",
+                "genre": "Classical"
+            },
+            "format": "mp3",
+            "art": "a01",
+            "durationSec": 152,
+            "trackNumber": 5
+        },
+        "t19": {
+            "tags": {
+                "title": "Opening Fanfare",
+                "artist": "Fake Orchestra",
+                "album": "Fake Symphony Two",
+                "genre": "Classical"
+            },
+            "format": "mp3",
+            "art": "a02",
+            "durationSec": 157,
+            "trackNumber": 1
+        },
+        "t20": {
+            "tags": {
+                "title": "River Song",
+                "artist": "Fake Orchestra",
+                "album": "Fake Symphony Two",
+                "genre": "Classical"
+            },
+            "format": "mp3",
+            "art": "a02",
+            "durationSec": 210,
+            "trackNumber": 2
+        },
+        "t21": {
+            "tags": {
+                "title": "Autumn Dance",
+                "artist": "Fake Orchestra",
+                "album": "Fake Symphony Two",
+                "genre": "Classical"
+            },
+            "format": "mp3",
+            "art": "a02",
+            "durationSec": 263,
+            "trackNumber": 3
+        },
+        "t22": {
+            "tags": {
+                "title": "Night Hymn",
+                "artist": "Fake Orchestra",
+                "album": "Fake Symphony Two",
+                "genre": "Classical"
+            },
+            "format": "mp3",
+            "art": "a02",
+            "durationSec": 136,
+            "trackNumber": 4
+        },
+        "t23": {
+            "tags": {
+                "title": "Closing March",
+                "artist": "Fake Orchestra",
+                "album": "Fake Symphony Two",
+                "genre": "Classical"
+            },
+            "format": "mp3",
+            "art": "a02",
+            "durationSec": 189,
+            "trackNumber": 5
+        },
+        "t24": {
+            "tags": {
+                "title": "Bright Lights",
+                "artist": "Fake Duo",
+                "album": "Fake Pop Hits",
+                "genre": "Pop"
+            },
+            "format": "mp3",
+            "art": "a03",
+            "durationSec": 194,
+            "trackNumber": 1
+        },
+        "t25": {
+            "tags": {
+                "title": "City Run",
+                "artist": "Fake Duo",
+                "album": "Fake Pop Hits",
+                "genre": "Pop"
+            },
+            "format": "mp3",
+            "art": "a03",
+            "durationSec": 247,
+            "trackNumber": 2
+        },
+        "t26": {
+            "tags": {
+                "title": "Dancing Alone",
+                "artist": "Fake Duo",
+                "album": "Fake Pop Hits",
+                "genre": "Pop"
+            },
+            "format": "mp3",
+            "art": "a03",
+            "durationSec": 120,
+            "trackNumber": 3
+        },
+        "t27": {
+            "tags": {
+                "title": "Echo Heart",
+                "artist": "Fake Duo",
+                "album": "Fake Pop Hits",
+                "genre": "Pop"
+            },
+            "format": "mp3",
+            "art": "a03",
+            "durationSec": 173,
+            "trackNumber": 4
+        },
+        "t28": {
+            "tags": {
+                "title": "Zero Gravity",
+                "artist": "Fake Duo",
+                "album": "Fake Pop Hits",
+                "genre": "Pop"
+            },
+            "format": "mp3",
+            "art": "a03",
+            "durationSec": 226,
+            "trackNumber": 5
+        },
+        "t29": {
+            "tags": {
+                "title": "Bright Lights Remix",
+                "artist": "Fake Duo",
+                "album": "Fake Pop Remixes",
+                "genre": "Pop"
+            },
+            "format": "mp3",
+            "art": "a04",
+            "durationSec": 231,
+            "trackNumber": 1
+        },
+        "t30": {
+            "tags": {
+                "title": "City Run Remix",
+                "artist": "Fake Duo",
+                "album": "Fake Pop Remixes",
+                "genre": "Pop"
+            },
+            "format": "mp3",
+            "art": "a04",
+            "durationSec": 284,
+            "trackNumber": 2
+        },
+        "t31": {
+            "tags": {
+                "title": "Dancing Alone Remix",
+                "artist": "Fake Duo",
+                "album": "Fake Pop Remixes",
+                "genre": "Pop"
+            },
+            "format": "mp3",
+            "art": "a04",
+            "durationSec": 157,
+            "trackNumber": 3
+        },
+        "t32": {
+            "tags": {
+                "title": "Echo Heart Remix",
+                "artist": "Fake Duo",
+                "album": "Fake Pop Remixes",
+                "genre": "Pop"
+            },
+            "format": "mp3",
+            "art": "a04",
+            "durationSec": 210,
+            "trackNumber": 4
+        },
+        "t33": {
+            "tags": {
+                "title": "Zero Gravity Remix",
+                "artist": "Fake Duo",
+                "album": "Fake Pop Remixes",
+                "genre": "Pop"
+            },
+            "format": "mp3",
+            "art": "a04",
+            "durationSec": 263,
+            "trackNumber": 5
+        },
+        "t34": {
+            "tags": {
+                "title": "Ave Fake",
+                "artist": "Fake Choir",
+                "album": "Fake Chorale",
+                "genre": "Classical"
+            },
+            "format": "mp3",
+            "art": "a05",
+            "durationSec": 268,
+            "trackNumber": 1
+        },
+        "t35": {
+            "tags": {
+                "title": "Gloria Test",
+                "artist": "Fake Choir",
+                "album": "Fake Chorale",
+                "genre": "Classical"
+            },
+            "format": "mp3",
+            "art": "a05",
+            "durationSec": 141,
+            "trackNumber": 2
+        },
+        "t36": {
+            "tags": {
+                "title": "Kyrie Sample",
+                "artist": "Fake Choir",
+                "album": "Fake Chorale",
+                "genre": "Classical"
+            },
+            "format": "mp3",
+            "art": "a05",
+            "durationSec": 194,
+            "trackNumber": 3
+        },
+        "t37": {
+            "tags": {
+                "title": "Sanctus Demo",
+                "artist": "Fake Choir",
+                "album": "Fake Chorale",
+                "genre": "Classical"
+            },
+            "format": "mp3",
+            "art": "a05",
+            "durationSec": 247,
+            "trackNumber": 4
+        },
+        "t38": {
+            "tags": {
+                "title": "Agnus Mock",
+                "artist": "Fake Choir",
+                "album": "Fake Chorale",
+                "genre": "Classical"
+            },
+            "format": "mp3",
+            "art": "a05",
+            "durationSec": 120,
+            "trackNumber": 5
+        },
+        "t39": {
+            "tags": {
+                "title": "Blue Corner",
+                "artist": "Fake Quartet",
+                "album": "Fake Quartet Sessions",
+                "genre": "Jazz"
+            },
+            "format": "mp3",
+            "art": "a06",
+            "durationSec": 125,
+            "trackNumber": 1
+        },
+        "t40": {
+            "tags": {
+                "title": "Midnight Walk",
+                "artist": "Fake Quartet",
+                "album": "Fake Quartet Sessions",
+                "genre": "Jazz"
+            },
+            "format": "mp3",
+            "art": "a06",
+            "durationSec": 178,
+            "trackNumber": 2
+        },
+        "t41": {
+            "tags": {
+                "title": "Smoke Rings",
+                "artist": "Fake Quartet",
+                "album": "Fake Quartet Sessions",
+                "genre": "Jazz"
+            },
+            "format": "mp3",
+            "art": "a06",
+            "durationSec": 231,
+            "trackNumber": 3
+        },
+        "t42": {
+            "tags": {
+                "title": "Late Train",
+                "artist": "Fake Quartet",
+                "album": "Fake Quartet Sessions",
+                "genre": "Jazz"
+            },
+            "format": "mp3",
+            "art": "a06",
+            "durationSec": 284,
+            "trackNumber": 4
+        },
+        "t43": {
+            "tags": {
+                "title": "Velvet Room",
+                "artist": "Fake Quartet",
+                "album": "Fake Quartet Sessions",
+                "genre": "Jazz"
+            },
+            "format": "mp3",
+            "art": "a06",
+            "durationSec": 157,
+            "trackNumber": 5
+        },
+        "t44": {
+            "tags": {
+                "title": "Blue Corner Live",
+                "artist": "Fake Quartet",
+                "album": "Fake Quartet Live",
+                "genre": "Jazz"
+            },
+            "format": "mp3",
+            "art": "a01",
+            "durationSec": 162,
+            "trackNumber": 1
+        },
+        "t45": {
+            "tags": {
+                "title": "Midnight Walk Live",
+                "artist": "Fake Quartet",
+                "album": "Fake Quartet Live",
+                "genre": "Jazz"
+            },
+            "format": "mp3",
+            "art": "a01",
+            "durationSec": 215,
+            "trackNumber": 2
+        },
+        "t46": {
+            "tags": {
+                "title": "Smoke Rings Live",
+                "artist": "Fake Quartet",
+                "album": "Fake Quartet Live",
+                "genre": "Jazz"
+            },
+            "format": "mp3",
+            "art": "a01",
+            "durationSec": 268,
+            "trackNumber": 3
+        },
+        "t47": {
+            "tags": {
+                "title": "Late Train Live",
+                "artist": "Fake Quartet",
+                "album": "Fake Quartet Live",
+                "genre": "Jazz"
+            },
+            "format": "mp3",
+            "art": "a01",
+            "durationSec": 141,
+            "trackNumber": 4
+        },
+        "t48": {
+            "tags": {
+                "title": "Velvet Room Live",
+                "artist": "Fake Quartet",
+                "album": "Fake Quartet Live",
+                "genre": "Jazz"
+            },
+            "format": "mp3",
+            "art": "a01",
+            "durationSec": 194,
+            "trackNumber": 5
+        },
+        "t49": {
+            "tags": {
+                "title": "Best Overture",
+                "artist": "Fake Orchestra",
+                "album": "Fake Greatest Hits",
+                "genre": "Classical"
+            },
+            "format": "mp3",
+            "art": "a03",
+            "durationSec": 199,
+            "trackNumber": 1
+        },
+        "t50": {
+            "tags": {
+                "title": "Best Waltz",
+                "artist": "Fake Orchestra",
+                "album": "Fake Greatest Hits",
+                "genre": "Classical"
+            },
+            "format": "mp3",
+            "art": "a03",
+            "durationSec": 252,
+            "trackNumber": 2
+        },
+        "t51": {
+            "tags": {
+                "title": "Best Hymn",
+                "artist": "Fake Orchestra",
+                "album": "Fake Greatest Hits",
+                "genre": "Classical"
+            },
+            "format": "mp3",
+            "art": "a03",
+            "durationSec": 125,
+            "trackNumber": 3
+        },
+        "t52": {
+            "tags": {
+                "title": "Best March",
+                "artist": "Fake Orchestra",
+                "album": "Fake Greatest Hits",
+                "genre": "Classical"
+            },
+            "format": "mp3",
+            "art": "a03",
+            "durationSec": 178,
+            "trackNumber": 4
+        },
+        "t53": {
+            "tags": {
+                "title": "Best Theme",
+                "artist": "Fake Orchestra",
+                "album": "Fake Greatest Hits",
+                "genre": "Classical"
+            },
+            "format": "mp3",
+            "art": "a03",
+            "durationSec": 231,
+            "trackNumber": 5
+        },
+        "t54": {
+            "tags": {
+                "title": "Top Lights",
+                "artist": "Fake Duo",
+                "album": "Fake Greatest Hits",
+                "genre": "Pop"
+            },
+            "format": "mp3",
+            "art": "a05",
+            "durationSec": 236,
+            "trackNumber": 1
+        },
+        "t55": {
+            "tags": {
+                "title": "Top Run",
+                "artist": "Fake Duo",
+                "album": "Fake Greatest Hits",
+                "genre": "Pop"
+            },
+            "format": "mp3",
+            "art": "a05",
+            "durationSec": 289,
+            "trackNumber": 2
+        },
+        "t56": {
+            "tags": {
+                "title": "Top Heart",
+                "artist": "Fake Duo",
+                "album": "Fake Greatest Hits",
+                "genre": "Pop"
+            },
+            "format": "mp3",
+            "art": "a05",
+            "durationSec": 162,
+            "trackNumber": 3
+        },
+        "t57": {
+            "tags": {
+                "title": "Top Gravity",
+                "artist": "Fake Duo",
+                "album": "Fake Greatest Hits",
+                "genre": "Pop"
+            },
+            "format": "mp3",
+            "art": "a05",
+            "durationSec": 215,
+            "trackNumber": 4
+        },
+        "t58": {
+            "tags": {
+                "title": "Top Dance",
+                "artist": "Fake Duo",
+                "album": "Fake Greatest Hits",
+                "genre": "Pop"
+            },
+            "format": "mp3",
+            "art": "a05",
+            "durationSec": 268,
+            "trackNumber": 5
+        },
+        "t59": {
+            "tags": {
+                "title": "Lullaby Zero",
+                "artist": "Fake Choir",
+                "album": "Fake Night Songs",
+                "genre": "Classical"
+            },
+            "format": "mp3",
+            "art": "a02",
+            "durationSec": 273,
+            "trackNumber": 1
+        },
+        "t60": {
+            "tags": {
+                "title": "Moon Chant",
+                "artist": "Fake Choir",
+                "album": "Fake Night Songs",
+                "genre": "Classical"
+            },
+            "format": "mp3",
+            "art": "a02",
+            "durationSec": 146,
+            "trackNumber": 2
+        },
+        "t61": {
+            "tags": {
+                "title": "Star Prayer",
+                "artist": "Fake Choir",
+                "album": "Fake Night Songs",
+                "genre": "Classical"
+            },
+            "format": "mp3",
+            "art": "a02",
+            "durationSec": 199,
+            "trackNumber": 3
+        },
+        "t62": {
+            "tags": {
+                "title": "Sleep Canon",
+                "artist": "Fake Choir",
+                "album": "Fake Night Songs",
+                "genre": "Classical"
+            },
+            "format": "mp3",
+            "art": "a02",
+            "durationSec": 252,
+            "trackNumber": 4
+        },
+        "t63": {
+            "tags": {
+                "title": "Dream Round",
+                "artist": "Fake Choir",
+                "album": "Fake Night Songs",
+                "genre": "Classical"
+            },
+            "format": "mp3",
+            "art": "a02",
+            "durationSec": 125,
+            "trackNumber": 5
         }
     },
     "volumes": {
@@ -148,6 +802,336 @@
                 {
                     "track": "t07",
                     "path": "Jazz/02 Fake Swing.mp3"
+                }
+            ]
+        },
+        "usbStickA": {
+            "kind": "usb",
+            "deviceName": "STICK A",
+            "deviceType": "UMASS",
+            "files": [
+                {
+                    "track": "t01",
+                    "path": "Rock/01 Fake Opening.mp3"
+                },
+                {
+                    "track": "t02",
+                    "path": "Rock/02 Fake Ballad.mp3"
+                },
+                {
+                    "track": "t03",
+                    "path": "Rock/03 Fake Interlude.mp3"
+                },
+                {
+                    "track": "t04",
+                    "path": "Rock/Live/01 Fake Live Song.mp3"
+                },
+                {
+                    "track": "t05",
+                    "path": "Rock/Live/02 Fake Live Encore.mp3"
+                },
+                {
+                    "track": "t06",
+                    "path": "Jazz/01 Fake Blues.wma"
+                },
+                {
+                    "track": "t07",
+                    "path": "Jazz/02 Fake Swing.mp3"
+                },
+                {
+                    "track": "t10",
+                    "path": "Formats/Fake Waveform.wav"
+                },
+                {
+                    "track": "t11",
+                    "path": "Formats/Fake Vorbis.ogg"
+                },
+                {
+                    "track": "t12",
+                    "path": "Formats/Fake Radio Edit.aac"
+                },
+                {
+                    "track": "t13",
+                    "path": "Formats/Fake Lossless.flac"
+                },
+                {
+                    "track": "t08",
+                    "path": "fake-unicode.mp3"
+                },
+                {
+                    "track": "t09",
+                    "path": "no tags.mp3"
+                },
+                {
+                    "track": "t14",
+                    "path": "Albums/Fake Symphony One/01 Dawn Overture.mp3"
+                },
+                {
+                    "track": "t15",
+                    "path": "Albums/Fake Symphony One/02 Morning Theme.mp3"
+                },
+                {
+                    "track": "t16",
+                    "path": "Albums/Fake Symphony One/03 Bright Waltz.mp3"
+                },
+                {
+                    "track": "t17",
+                    "path": "Albums/Fake Symphony One/04 Quiet Interlude.mp3"
+                },
+                {
+                    "track": "t18",
+                    "path": "Albums/Fake Symphony One/05 Grand Finale.mp3"
+                },
+                {
+                    "track": "t19",
+                    "path": "Albums/Fake Symphony Two/01 Opening Fanfare.mp3"
+                },
+                {
+                    "track": "t20",
+                    "path": "Albums/Fake Symphony Two/02 River Song.mp3"
+                },
+                {
+                    "track": "t21",
+                    "path": "Albums/Fake Symphony Two/03 Autumn Dance.mp3"
+                },
+                {
+                    "track": "t22",
+                    "path": "Albums/Fake Symphony Two/04 Night Hymn.mp3"
+                },
+                {
+                    "track": "t23",
+                    "path": "Albums/Fake Symphony Two/05 Closing March.mp3"
+                },
+                {
+                    "track": "t24",
+                    "path": "Albums/Fake Pop Hits/01 Bright Lights.mp3"
+                },
+                {
+                    "track": "t25",
+                    "path": "Albums/Fake Pop Hits/02 City Run.mp3"
+                },
+                {
+                    "track": "t26",
+                    "path": "Albums/Fake Pop Hits/03 Dancing Alone.mp3"
+                },
+                {
+                    "track": "t27",
+                    "path": "Albums/Fake Pop Hits/04 Echo Heart.mp3"
+                },
+                {
+                    "track": "t28",
+                    "path": "Albums/Fake Pop Hits/05 Zero Gravity.mp3"
+                },
+                {
+                    "track": "t29",
+                    "path": "Albums/Fake Pop Remixes/01 Bright Lights Remix.mp3"
+                },
+                {
+                    "track": "t30",
+                    "path": "Albums/Fake Pop Remixes/02 City Run Remix.mp3"
+                },
+                {
+                    "track": "t31",
+                    "path": "Albums/Fake Pop Remixes/03 Dancing Alone Remix.mp3"
+                },
+                {
+                    "track": "t32",
+                    "path": "Albums/Fake Pop Remixes/04 Echo Heart Remix.mp3"
+                },
+                {
+                    "track": "t33",
+                    "path": "Albums/Fake Pop Remixes/05 Zero Gravity Remix.mp3"
+                },
+                {
+                    "track": "t34",
+                    "path": "Albums/Fake Chorale/01 Ave Fake.mp3"
+                },
+                {
+                    "track": "t35",
+                    "path": "Albums/Fake Chorale/02 Gloria Test.mp3"
+                },
+                {
+                    "track": "t36",
+                    "path": "Albums/Fake Chorale/03 Kyrie Sample.mp3"
+                },
+                {
+                    "track": "t37",
+                    "path": "Albums/Fake Chorale/04 Sanctus Demo.mp3"
+                },
+                {
+                    "track": "t38",
+                    "path": "Albums/Fake Chorale/05 Agnus Mock.mp3"
+                },
+                {
+                    "track": "t39",
+                    "path": "Albums/Fake Quartet Sessions/01 Blue Corner.mp3"
+                },
+                {
+                    "track": "t40",
+                    "path": "Albums/Fake Quartet Sessions/02 Midnight Walk.mp3"
+                },
+                {
+                    "track": "t41",
+                    "path": "Albums/Fake Quartet Sessions/03 Smoke Rings.mp3"
+                },
+                {
+                    "track": "t42",
+                    "path": "Albums/Fake Quartet Sessions/04 Late Train.mp3"
+                },
+                {
+                    "track": "t43",
+                    "path": "Albums/Fake Quartet Sessions/05 Velvet Room.mp3"
+                },
+                {
+                    "track": "t44",
+                    "path": "Albums/Fake Quartet Live/01 Blue Corner Live.mp3"
+                },
+                {
+                    "track": "t45",
+                    "path": "Albums/Fake Quartet Live/02 Midnight Walk Live.mp3"
+                },
+                {
+                    "track": "t46",
+                    "path": "Albums/Fake Quartet Live/03 Smoke Rings Live.mp3"
+                },
+                {
+                    "track": "t47",
+                    "path": "Albums/Fake Quartet Live/04 Late Train Live.mp3"
+                },
+                {
+                    "track": "t48",
+                    "path": "Albums/Fake Quartet Live/05 Velvet Room Live.mp3"
+                },
+                {
+                    "track": "t49",
+                    "path": "Albums/Fake Greatest Hits Orchestra/01 Best Overture.mp3"
+                },
+                {
+                    "track": "t50",
+                    "path": "Albums/Fake Greatest Hits Orchestra/02 Best Waltz.mp3"
+                },
+                {
+                    "track": "t51",
+                    "path": "Albums/Fake Greatest Hits Orchestra/03 Best Hymn.mp3"
+                },
+                {
+                    "track": "t52",
+                    "path": "Albums/Fake Greatest Hits Orchestra/04 Best March.mp3"
+                },
+                {
+                    "track": "t53",
+                    "path": "Albums/Fake Greatest Hits Orchestra/05 Best Theme.mp3"
+                },
+                {
+                    "track": "t54",
+                    "path": "Albums/Fake Greatest Hits Duo/01 Top Lights.mp3"
+                },
+                {
+                    "track": "t55",
+                    "path": "Albums/Fake Greatest Hits Duo/02 Top Run.mp3"
+                },
+                {
+                    "track": "t56",
+                    "path": "Albums/Fake Greatest Hits Duo/03 Top Heart.mp3"
+                },
+                {
+                    "track": "t57",
+                    "path": "Albums/Fake Greatest Hits Duo/04 Top Gravity.mp3"
+                },
+                {
+                    "track": "t58",
+                    "path": "Albums/Fake Greatest Hits Duo/05 Top Dance.mp3"
+                },
+                {
+                    "track": "t59",
+                    "path": "Albums/Fake Night Songs/01 Lullaby Zero.mp3"
+                },
+                {
+                    "track": "t60",
+                    "path": "Albums/Fake Night Songs/02 Moon Chant.mp3"
+                },
+                {
+                    "track": "t61",
+                    "path": "Albums/Fake Night Songs/03 Star Prayer.mp3"
+                },
+                {
+                    "track": "t62",
+                    "path": "Albums/Fake Night Songs/04 Sleep Canon.mp3"
+                },
+                {
+                    "track": "t63",
+                    "path": "Albums/Fake Night Songs/05 Dream Round.mp3"
+                }
+            ],
+            "playlists": [
+                {
+                    "name": "Fake Favorites.m3u",
+                    "files": [
+                        "Rock/01 Fake Opening.mp3",
+                        "Jazz/01 Fake Blues.wma",
+                        "fake-unicode.mp3",
+                        "Albums/Fake Pop Hits/03 Dancing Alone.mp3",
+                        "Albums/Fake Chorale/01 Ave Fake.mp3"
+                    ]
+                },
+                {
+                    "name": "Fake Long Mix.m3u",
+                    "files": [
+                        "Albums/Fake Symphony One/01 Dawn Overture.mp3",
+                        "Albums/Fake Symphony One/02 Morning Theme.mp3",
+                        "Albums/Fake Symphony One/03 Bright Waltz.mp3",
+                        "Albums/Fake Symphony One/04 Quiet Interlude.mp3",
+                        "Albums/Fake Symphony One/05 Grand Finale.mp3",
+                        "Albums/Fake Symphony Two/01 Opening Fanfare.mp3",
+                        "Albums/Fake Symphony Two/02 River Song.mp3",
+                        "Albums/Fake Symphony Two/03 Autumn Dance.mp3",
+                        "Albums/Fake Symphony Two/04 Night Hymn.mp3",
+                        "Albums/Fake Symphony Two/05 Closing March.mp3",
+                        "Albums/Fake Pop Hits/01 Bright Lights.mp3",
+                        "Albums/Fake Pop Hits/02 City Run.mp3",
+                        "Albums/Fake Pop Hits/03 Dancing Alone.mp3",
+                        "Albums/Fake Pop Hits/04 Echo Heart.mp3",
+                        "Albums/Fake Pop Hits/05 Zero Gravity.mp3",
+                        "Albums/Fake Pop Remixes/01 Bright Lights Remix.mp3",
+                        "Albums/Fake Pop Remixes/02 City Run Remix.mp3",
+                        "Albums/Fake Pop Remixes/03 Dancing Alone Remix.mp3",
+                        "Albums/Fake Pop Remixes/04 Echo Heart Remix.mp3",
+                        "Albums/Fake Pop Remixes/05 Zero Gravity Remix.mp3",
+                        "Albums/Fake Chorale/01 Ave Fake.mp3",
+                        "Albums/Fake Chorale/02 Gloria Test.mp3",
+                        "Albums/Fake Chorale/03 Kyrie Sample.mp3",
+                        "Albums/Fake Chorale/04 Sanctus Demo.mp3",
+                        "Albums/Fake Chorale/05 Agnus Mock.mp3"
+                    ]
+                }
+            ]
+        },
+        "usbStickB": {
+            "kind": "usb",
+            "deviceName": "STICK B",
+            "deviceType": "UMASS",
+            "files": [
+                {
+                    "track": "t06",
+                    "path": "Fake Blues.wma"
+                },
+                {
+                    "track": "t07",
+                    "path": "Fake Swing.mp3"
+                },
+                {
+                    "track": "t03",
+                    "path": "Fake Interlude.mp3"
+                },
+                {
+                    "track": "t09",
+                    "path": "no tags.mp3"
+                }
+            ],
+            "playlists": [
+                {
+                    "name": "Fake Small Mix.m3u",
+                    "files": ["Fake Swing.mp3", "Fake Blues.wma"]
                 }
             ]
         }

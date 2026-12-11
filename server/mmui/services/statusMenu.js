@@ -3,6 +3,7 @@ const phoneLink = require('./phoneLink');
 const mediaInputs = require('./mediaInputs');
 const tuner = require('./tuner');
 const discDrive = require('./discDrive');
+const usbPorts = require('./usbPorts');
 
 // Availability of the Entertainment sources, as the GUI's Entertainment list shows it. The firmware
 // has one source for it: UIA_SYSTEM_OnStatusMenuUpdate(appName, appId, appStatus, disconnectReason)
@@ -13,6 +14,11 @@ const discDrive = require('./discDrive');
 // UIA_CD_GetAvailabilityCb: Visible once the disc unit says it is configured); the items that this car
 // does not have stay hidden by the GUI default.
 //
+// The two USB items have a message of their own, StatusMenuUSBAudio (the firmware injects it from the USB
+// audio library at the connect and the disconnect of a device, 23b section 2.4): the item is Available
+// while a stick sits in its socket and carries the device's name. The sources are called usba and usbb
+// (the firmware's own names, see audioSourceManager.js); the GUI items are USB_A and USB_B.
+//
 // The other items of the Applications and Communication lists are still sent by systemApp.js.
 
 // An application that does not exist in the emulator cannot be opened, so its item stays
@@ -21,8 +27,13 @@ const implemented = {
     fmradio: false,
     amradio: false,
     auxin: false,
-    cd: false
+    cd: false,
+    usbaudio: false
 };
+
+// source -> socket of the USB items, and the id that the GUI gives the socket in StatusMenuUSBAudio.
+const USB_SOCKETS = { usba: 'A', usbb: 'B' };
+const USB_GUI_IDS = { A: 'USB_A', B: 'USB_B' };
 
 // appName -> is the item available. Evidence per row:
 //   fmradio, amradio: available once the tuner is ready (TAU status 2); the emulator's tuner is
@@ -52,6 +63,9 @@ const availability = {
 const clients = new Map();
 
 function isAvailable(appName) {
+    if (Object.hasOwn(USB_SOCKETS, appName)) {
+        return implemented.usbaudio && usbPorts.isPlugged(USB_SOCKETS[appName]);
+    }
     return Object.hasOwn(availability, appName) && availability[appName]();
 }
 
@@ -61,6 +75,18 @@ function btAudioPayload() {
     return {
         appStatus: connected ? 'Available' : 'Unavailable',
         deviceName: connected ? phoneLink.deviceName() : ''
+    };
+}
+
+// The payload of StatusMenuUSBAudio of one socket: the device's name while a stick is plugged in.
+function usbAudioPayload(socket) {
+    const available = implemented.usbaudio && usbPorts.isPlugged(socket);
+    return {
+        statusMenuUSBAudio: {
+            usbAB: USB_GUI_IDS[socket],
+            statusMenu: { appStatus: available ? 'Available' : 'Unavailable' },
+            displayName: available ? usbPorts.deviceOf(socket).name : ''
+        }
     };
 }
 
@@ -94,6 +120,14 @@ function sendChanges(ws, sent) {
         sent.btaudioDevice = key;
         sendMsg(ws, 'StatusMenuBTAudio', bluetooth);
     }
+    for (const socket of usbPorts.SOCKETS) {
+        const payload = usbAudioPayload(socket);
+        const usbKey = `${payload.statusMenuUSBAudio.statusMenu.appStatus}/${payload.statusMenuUSBAudio.displayName}`;
+        if (sent[`usb${socket}`] !== usbKey) {
+            sent[`usb${socket}`] = usbKey;
+            sendMsg(ws, 'StatusMenuUSBAudio', payload);
+        }
+    }
 }
 
 // What an application wants to tell a new GUI connection right after the table (a Set, so that
@@ -122,10 +156,16 @@ discDrive.onChange((event) => {
         refresh();
     }
 });
+usbPorts.onChange((event) => {
+    if (event.type === 'plug') {
+        refresh();
+    }
+});
 
 module.exports = {
     implemented: implemented,
     isAvailable: isAvailable,
+    USB_SOCKETS: USB_SOCKETS,
     sendAll: sendAll,
     refresh: refresh,
     // The GUI connections that got the table: every one is a screen that shows the application messages.

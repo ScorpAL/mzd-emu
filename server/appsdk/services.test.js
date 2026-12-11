@@ -5,6 +5,7 @@ const services = require('./services');
 const { createAppsdkHandler } = require('./appsdkServer');
 const { createMockWs } = require('../testing/mockWs');
 const { useCleanState } = require('../testing/state');
+const usbPorts = require('../mmui/services/usbPorts');
 
 const handle = createAppsdkHandler(services);
 
@@ -24,7 +25,7 @@ describe('the APPSDK services', () => {
                 msg: ['Connect', 'Disconnect', 'GetNewMessagesList', 'GetPresetMessageList'],
                 fav: ['GetFavoriteList'],
                 navifav: ['GetFavoriteList', 'GetFavoritesCount'],
-                usbms: ['BrowseContext', 'GetAlphabet']
+                usbms: ['BrowseContext', 'GetAlphabet', 'GetBrowseFolderInfo']
             }
         );
     });
@@ -47,9 +48,7 @@ describe('the APPSDK services', () => {
             { return_category: 1, favList: { arr_fav: [] } }
         ],
         ['navifav', 'GetFavoriteList', {}, { FavoriteList: { favoriteList: [], count: 0 } }],
-        ['navifav', 'GetFavoritesCount', undefined, { count: 0 }],
-        ['usbms', 'BrowseContext', {}, { browseContextReply: { totalCount: 0, itemList: [] } }],
-        ['usbms', 'GetAlphabet', {}, { getAlphabetReply: { item: [] } }]
+        ['navifav', 'GetFavoritesCount', undefined, { count: 0 }]
     ];
     for (const [serviceName, methodName, params, expected] of replies) {
         it(`${serviceName}.${methodName} is answered with nothing in it`, () => {
@@ -131,5 +130,86 @@ describe('the APPSDK services', () => {
         ]) {
             assert.equal(ask(serviceName, methodName, {}).msgType, 'methodErrorResponse');
         }
+    });
+
+    describe('usbms', () => {
+        useCleanState();
+        const invalid = 2147483647;
+        const filter = (filterEnum, idLevel1 = invalid, sortOrder = 1) => ({
+            filterEnum,
+            idLevel1,
+            idLevel2: invalid,
+            idLevel3: invalid,
+            sortOrder
+        });
+        const browse = (deviceId, f, offset = 0, count = 20) =>
+            ask('usbms', 'BrowseContext', {
+                browseContext: {
+                    deviceId,
+                    filterList: { filter: [f] },
+                    playListName: '',
+                    offset,
+                    count
+                },
+                browseContext_sz: { filterList_sz: { filter_sz: 1 } }
+            });
+
+        it('BrowseContext lists the stick that the deviceId names, a page at a time', () => {
+            usbPorts.reset();
+            usbPorts.setPlugged('A', true);
+            usbPorts.setPlugged('B', true);
+            const first = browse(1, filter(6));
+            assert.equal(first.msgType, 'methodResponse');
+            assert.equal(first.params.browseContextReply.totalCount, 62);
+            assert.equal(first.params.browseContextReply.itemList.length, 20);
+            assert.equal(first.params.browseContextReply.result, 0);
+            const next = browse(1, filter(6), 20, 30);
+            assert.equal(next.params.browseContextReply.itemList.length, 30);
+            assert.notDeepEqual(
+                next.params.browseContextReply.itemList[0],
+                first.params.browseContextReply.itemList[0]
+            );
+            assert.equal(browse(2, filter(6)).params.browseContextReply.totalCount, 4);
+        });
+
+        it('GetAlphabet answers the letters of the list with the index of the first name', () => {
+            usbPorts.reset();
+            usbPorts.setPlugged('A', true);
+            const reply = ask('usbms', 'GetAlphabet', {
+                getAlphabet: { deviceId: 1, filterList: { filter: [filter(6)] } },
+                getAlphabet_sz: { filterList_sz: { filter_sz: 1 } }
+            });
+            const letters = reply.params.getAlphabetReply.item;
+            assert.deepEqual(letters[0], { letter: '#', index: -1 });
+            assert.ok(letters.some((entry) => entry.index > 0));
+        });
+
+        it('GetBrowseFolderInfo answers the parent and the name of a folder', () => {
+            usbPorts.reset();
+            usbPorts.setPlugged('A', true);
+            const request = (itemId) =>
+                ask('usbms', 'GetBrowseFolderInfo', {
+                    getBrowseFolderInfo: {
+                        deviceId: 1,
+                        filterList: { filter: [filter(4, itemId, 1)] },
+                        itemId
+                    },
+                    getBrowseFolderInfo_sz: { filterList_sz: { filter_sz: 1 } }
+                });
+            assert.deepEqual(request(1).params, {
+                getBrowseFolderInfoReply: { result: 0, parentId: 0, parentName: '', folderName: '' }
+            });
+            assert.equal(request(2).params.getBrowseFolderInfoReply.folderName, 'Rock');
+            assert.equal(request(2).params.getBrowseFolderInfoReply.parentId, 1);
+            assert.equal(request(9999).msgType, 'methodErrorResponse');
+        });
+
+        it('answers an error for a device that is not plugged in, and for a filter it does not know', () => {
+            usbPorts.reset();
+            usbPorts.setPlugged('A', true);
+            assert.equal(browse(2, filter(6)).msgType, 'methodErrorResponse', 'B is empty');
+            assert.equal(browse(7, filter(6)).msgType, 'methodErrorResponse');
+            assert.equal(browse(1, filter(99)).msgType, 'methodErrorResponse');
+        });
     });
 });
