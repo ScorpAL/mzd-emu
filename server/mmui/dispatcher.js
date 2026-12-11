@@ -11,6 +11,7 @@ const btpairingApp = require('./uia/btpairingApp');
 const netmgmtApp = require('./uia/netmgmtApp');
 const schedmaintApp = require('./uia/schedmaintApp');
 const ecoenergyApp = require('./uia/ecoenergyApp');
+const aharadioApp = require('./uia/aharadioApp');
 const stitcherApp = require('./uia/stitcherApp');
 const fmradioApp = require('./uia/fmradioApp');
 const amradioApp = require('./uia/amradioApp');
@@ -27,6 +28,7 @@ const applications = [
     commonApp,
     systemApp,
     ecoenergyApp,
+    aharadioApp,
     stitcherApp,
     schedmaintApp,
     syssettingsApp,
@@ -159,10 +161,6 @@ const handleMmuiEvent = function (ws, uiaId, eventId, params) {
     // Set... events are the user changing something; show them next to the screen changes.
     if (found && found.answered && /^Set[A-Z]/.test(eventId)) {
         logger.info('setting', '%s %s', eventId, describePayload(params));
-    }
-    // Any other user action leaves the simulated Stitcher connection attempt.
-    if (eventId !== 'SelectStitcher') {
-        stitcherApp.cancelConnect(ws);
     }
     if (found) {
         found.handler(ws, params, uiaId, eventId);

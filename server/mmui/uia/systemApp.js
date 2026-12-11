@@ -263,15 +263,14 @@ function handleSelectDriveRecord(ws) {
     sendContextChange(ws, 'vdt', 'DriveChartDetails');
 }
 
-// The Entertainment items that live on a phone: BT Audio, Aha and Pandora (Stitcher is the one with an
-// application, stitcherApp.js). The firmware's rows (libjciuiasystem.so) are the same for all four and are
-// in services/connectedApps.js (selectOutcome): an available item is activated, without a phone's audio
-// the system window "No Device Connected" opens (UIA_SYSTEM_JumpToNoDevice), otherwise the system shows
-// the alert of the item (System_NoAhaRadio_Alert, System_NoPandora_Alert; BT Audio has none). The three
-// applications are not emulated, so an available item leads nowhere (EC 83).
+// The Entertainment items that live on a phone: BT Audio and Pandora (Aha and Stitcher are the ones with an
+// application, aharadioApp.js and stitcherApp.js). The firmware's rows (libjciuiasystem.so) are the same for
+// all four and are in services/connectedApps.js (selectOutcome): an available item is activated, without a
+// phone's audio the system window "No Device Connected" opens (UIA_SYSTEM_JumpToNoDevice), otherwise the
+// system shows the alert of the item (System_NoPandora_Alert; BT Audio has none). The two applications that
+// are not emulated leave an available item without a screen (EC 83).
 const NOT_EMULATED = {
     btaudio: 'BT audio application not emulated yet',
-    aharadio: 'the Aha Radio application (libjciuiaaharadio.so) is not emulated',
     pandora: 'the Pandora application (libjciuiapandora.so) is not emulated'
 };
 
@@ -299,7 +298,6 @@ function handleSelectConnectedApp(ws, appName, eventId) {
 }
 
 const handleSelectBTAudio = (ws) => handleSelectConnectedApp(ws, 'btaudio', 'SelectBTAudio');
-const handleSelectAhaRadio = (ws) => handleSelectConnectedApp(ws, 'aharadio', 'SelectAhaRadio');
 const handleSelectPandora = (ws) => handleSelectConnectedApp(ws, 'pandora', 'SelectPandora');
 
 // Home > Entertainment opens the source that played last (the firmware's ActivateActiveOrLastAudio,
@@ -388,7 +386,6 @@ const events = {
     SelectApplications: (ws) => handleSelectApplications(ws),
     SelectEntertainment: (ws) => handleSelectEntertainment(ws),
     SelectBTAudio: (ws) => handleSelectBTAudio(ws),
-    SelectAhaRadio: (ws) => handleSelectAhaRadio(ws),
     SelectPandora: (ws) => handleSelectPandora(ws),
     SelectDriveRecord: (ws) => handleSelectDriveRecord(ws),
     Timeout: (ws) => handleTimeout(ws),

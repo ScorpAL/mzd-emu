@@ -20,6 +20,8 @@
 
 const NO_APP = 'application not emulated';
 const FAVORITES = 'presets are favorites (libjciuiafavorites.so); the favorites are a later phase';
+const PHONE_PLAYER =
+    'a screen of the player or of the lists, which show what the phone application sends; the emulator has no such application and never reaches it';
 const NATIVE_DIALOG = 'dialog opened by the native side only; the emulator never opens it';
 
 const USB_VOICE =
@@ -34,6 +36,7 @@ const system = {
     SelectRadioFM: { activate: 'fmradio' },
     SelectRadioAM: { activate: 'amradio' },
     SelectAuxIn: { activate: 'auxin' },
+    SelectAhaRadio: { handledBy: 'aharadio' },
     SelectStitcher: { handledBy: 'stitcher' },
     SelectUSBA: { activate: 'usba' },
     SelectUSBB: { activate: 'usbb' },
@@ -43,8 +46,9 @@ const system = {
     SelectDAB: { notEmulated: NO_APP },
     SelectSatRadio: { notEmulated: NO_APP },
     SelectXmAudio: { notEmulated: NO_APP },
-    // SelectAhaRadio and SelectPandora (like SelectBTAudio) are answered by systemApp.js: the alert and the No
-    // Device window are emulated, the application itself is not (EC 83).
+    // SelectPandora (like SelectBTAudio) is answered by systemApp.js: the alert and the No Device window are
+    // emulated, the application itself is not (EC 83). SelectAhaRadio and SelectStitcher go to their
+    // applications, which are partly emulated.
     SelectCD: { activate: 'cd' },
     SelectDVD: { notEmulated: NO_APP },
     SelectTV: { notEmulated: NO_APP },
@@ -242,7 +246,55 @@ module.exports = {
         SelectStationList: opens('StationList'),
         SelectStation: {
             notEmulated: 'the Stitcher service is gone; the emulator never reaches a station list'
-        }
+        },
+        // The buttons of the player and of the favorites list: the screens come with a show from the phone.
+        ...Object.fromEntries(
+            [
+                'FavoriteThis',
+                'RequestMore',
+                'SaveFavorites',
+                'Skip',
+                'ThumbsDown',
+                'ThumbsUp',
+                'TriggerDisplayReconnecting'
+            ].map((eventId) => [eventId, { notEmulated: PHONE_PLAYER }])
+        )
+    },
+    // Aha Radio (libjciuiaaharadio.so): what the table of aharadioApp.js does not answer. Every one of these is
+    // sent by a screen that exists only with a station list or a player from the phone (the main list, the
+    // episodes, the player, the shout dialogs), which the emulator never reaches (analysis 29, section 5).
+    aharadio: {
+        // The GUI's own NoDevice context: the native table has no such context and no such event (the No Device
+        // window of the system application is the one the car shows).
+        SelectSetup: {
+            notEmulated: 'a button of the GUI context NoDevice, which the native side never opens'
+        },
+        ...Object.fromEntries(
+            [
+                'EndFastForward',
+                'EndRewind',
+                'GetListChunk',
+                'PlayNext',
+                'PlayPrevious',
+                'SelectCall',
+                'SelectDiscard',
+                'SelectEpisodes',
+                'SelectItem',
+                'SelectLBSTab',
+                'SelectLocationBasedService',
+                'SelectMainList',
+                'SelectMap',
+                'SelectPresetStation',
+                'SelectPresetsTab',
+                'SelectSave',
+                'SelectSettings',
+                'SelectShout',
+                'SelectThumbsDown',
+                'SelectThumbsUp',
+                'StartShout',
+                'TriggerDisplayReconnecting'
+            ].map((eventId) => [eventId, { notEmulated: PHONE_PLAYER }])
+        )
     },
     // "Connect" opens Settings > Devices > Bluetooth, whichever application sends it.
     netmgmt: {

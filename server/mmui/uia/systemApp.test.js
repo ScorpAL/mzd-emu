@@ -2,6 +2,7 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 
 const systemApp = require('./systemApp');
+const dispatcher = require('../dispatcher');
 const coldStart = require('../services/coldStart');
 const { withProfile } = require('../../testing/vehicle');
 const { createMockWs, contexts, contextPaths, msgIds } = require('../../testing/mockWs');
@@ -35,7 +36,7 @@ describe('systemApp', () => {
                     msgId
                 );
             }
-            assert.deepEqual(contextPaths(ws), ['stitcher/Idle', 'system/IntroAnimation']);
+            assert.deepEqual(contextPaths(ws), ['system/IntroAnimation']);
             // The startup context change does not itself become a back-stack entry.
             assert.deepEqual(backStack(), []);
         });
@@ -64,7 +65,7 @@ describe('systemApp', () => {
 
             timers.tick(1);
             assert.ok(msgIds(ws).includes('Region'));
-            assert.deepEqual(contexts(ws), ['Idle', 'IntroAnimation']);
+            assert.deepEqual(contexts(ws), ['IntroAnimation']);
             systemApp.cancelColdStart(ws);
         });
 
@@ -72,14 +73,14 @@ describe('systemApp', () => {
             const timers = useMockTimers(t);
             const ws = createMockWs();
             systemApp.handleGetStartupSettings(ws);
-            assert.deepEqual(contexts(ws), ['Idle', 'IntroAnimation']);
+            assert.deepEqual(contexts(ws), ['IntroAnimation']);
             assert.equal(dialogs.disclaimerActive, false);
 
             timers.tick(4999);
-            assert.deepEqual(contexts(ws), ['Idle', 'IntroAnimation']);
+            assert.deepEqual(contexts(ws), ['IntroAnimation']);
 
             timers.tick(1);
-            assert.deepEqual(contexts(ws), ['Idle', 'IntroAnimation', 'Disclaimer']);
+            assert.deepEqual(contexts(ws), ['IntroAnimation', 'Disclaimer']);
             assert.equal(dialogs.disclaimerActive, true);
             assert.deepEqual(backStack(), []);
         });
@@ -91,7 +92,7 @@ describe('systemApp', () => {
 
             systemApp.handleIntentHome(ws);
             timers.tick(10000);
-            assert.deepEqual(contexts(ws), ['Idle', 'IntroAnimation', 'HomeScreen']);
+            assert.deepEqual(contexts(ws), ['IntroAnimation', 'HomeScreen']);
         });
     });
 
@@ -334,7 +335,8 @@ describe('systemApp', () => {
             });
             settings.currentSettings.bluetooth = 'On';
             const ws = createMockWs();
-            events[eventId](ws);
+            // Aha has an application of its own (aharadioApp.js); the system's row reaches it by routing.js.
+            dispatcher(ws, 'system', eventId, {});
             return ws;
         }
         const alerts = (ws) => ws.messages.filter((m) => m.msgType === 'alert');
@@ -346,13 +348,8 @@ describe('systemApp', () => {
             }
         });
 
-        it('an available item leads nowhere until its application exists', (t) => {
+        it('an available Pandora item leads nowhere until its application exists', (t) => {
             const logs = captureLogs(t, 'info');
-            assert.deepEqual(
-                select('SelectAhaRadio', { destination: 'EU', phone: true }).messages,
-                []
-            );
-            assert.ok(logs.find({ level: 'info', message: /SelectAhaRadio is not emulated/ }));
             assert.deepEqual(
                 select('SelectPandora', { destination: 'NA', phone: true }).messages,
                 []

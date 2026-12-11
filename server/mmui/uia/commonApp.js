@@ -8,6 +8,7 @@ const vehsettingsApp = require('./vehsettingsApp');
 const btpairingApp = require('./btpairingApp');
 const schedmaintApp = require('./schedmaintApp');
 const ecoenergyApp = require('./ecoenergyApp');
+const aharadioApp = require('./aharadioApp');
 const stitcherApp = require('./stitcherApp');
 const cdApp = require('./cdApp');
 const audioSourceManager = require('../services/audioSourceManager');
@@ -27,6 +28,7 @@ const DIALOG_OWNERS = [
     syssettingsApp,
     vehsettingsApp,
     schedmaintApp,
+    aharadioApp,
     stitcherApp
 ];
 

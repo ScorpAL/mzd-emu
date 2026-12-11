@@ -53,6 +53,34 @@ describe('protocol', () => {
         });
     });
 
+    describe('currentScreen', () => {
+        it('is the screen of the last context change of the connection, and Idle changes nothing', () => {
+            const ws = createMockWs();
+            const other = createMockWs();
+            assert.equal(protocol.currentScreen(ws), undefined);
+            protocol.sendContextChange(ws, 'aharadio', 'SplashScreen');
+            protocol.sendContextChange(other, 'system', 'Entertainment');
+            protocol.sendIdle(ws, 'stitcher');
+            assert.deepEqual(protocol.currentScreen(ws), {
+                uiaId: 'aharadio',
+                ctxtId: 'SplashScreen'
+            });
+            assert.deepEqual(protocol.currentScreen(other), {
+                uiaId: 'system',
+                ctxtId: 'Entertainment'
+            });
+        });
+
+        it('does not follow a screen that was only captured', () => {
+            const ws = createMockWs();
+            protocol.sendContextChange(ws, 'system', 'HomeScreen');
+            protocol.captureContext((hidden) =>
+                protocol.sendContextChange(hidden, 'cd', 'NowPlaying')
+            );
+            assert.equal(protocol.currentScreen(ws).uiaId, 'system');
+        });
+    });
+
     describe('sendIdle', () => {
         it('sends the Idle context change alone: no transition, no focus stack, no back stack entry', () => {
             const raw = [];
