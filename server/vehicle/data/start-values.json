@@ -45,6 +45,11 @@
             "source": "A4 tsrMode default 0 (TSR_Default exists only in the GUI code)"
         },
         {
+            "path": "signals.cdDvdUnit.dvdConfigStatus",
+            "value": "DEVICE_NOT_CONNECTED",
+            "source": "analysis 19c section 1 / 20b: svcjcicd.so stores 0 in the availability byte at start (0x1346c) and libjciuiacd.so caches u8AvailabilityState 0 until the unit answers; DEVICE_NOT_CONNECTED has the same effect (the CD item stays hidden)"
+        },
+        {
             "path": "signals.newBsm",
             "value": false,
             "source": "registry RVMGroup/BSM_System default 0 (report 10 section 3)"

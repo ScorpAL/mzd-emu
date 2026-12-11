@@ -310,6 +310,49 @@ describe('the profile validator', () => {
         });
     });
 
+    describe('the CD/DVD unit (signals.cdDvdUnit.dvdConfigStatus)', () => {
+        const status = (dvdConfigStatus) => check({ signals: { cdDvdUnit: { dvdConfigStatus } } });
+
+        it('is not connected when the profile says nothing (the firmware start value)', () => {
+            const result = check({});
+            assert.equal(result.profile.signals.cdDvdUnit.dvdConfigStatus, 'DEVICE_NOT_CONNECTED');
+            assert.ok(result.defaulted.includes('signals.cdDvdUnit.dvdConfigStatus'));
+            assert.deepEqual(result.derived.cdDvdUnit, {
+                configStatus: 'DEVICE_NOT_CONNECTED',
+                label: 'VBS_DVD_CONFIG_STATUS_NO_DEVICE_CONNECTED',
+                cdAvailable: false,
+                dvdCapable: false
+            });
+        });
+
+        it('knows the three states of the unit with their firmware numbers', () => {
+            for (const [name, raw, cdAvailable, dvdCapable] of [
+                ['DVD_NOT_EQUIPPED', 0, true, false],
+                ['DVD_EQUIPPED', 1, true, true],
+                ['DEVICE_NOT_CONNECTED', 2, false, false]
+            ]) {
+                const result = status(name);
+                assert.deepEqual(result.errors, [], name);
+                assert.equal(result.raw.cdDvdConfigStatus, raw);
+                assert.equal(result.derived.cdDvdUnit.cdAvailable, cdAvailable);
+                assert.equal(result.derived.cdDvdUnit.dvdCapable, dvdCapable);
+            }
+        });
+
+        it('warns that a DVD unit is not emulated, and only then', () => {
+            assert.match(status('DVD_EQUIPPED').warnings.join('\n'), /DVD player is not emulated/);
+            assert.deepEqual(status('DVD_NOT_EQUIPPED').warnings, []);
+        });
+
+        it('refuses a value that is not one of the three, with the allowed list', () => {
+            for (const bad of ['cd', 'CD', 0, true, null]) {
+                const { errors } = status(bad);
+                assert.equal(errors.length, 1, String(bad));
+                assert.match(errors[0], /DVD_NOT_EQUIPPED, DVD_EQUIPPED, DEVICE_NOT_CONNECTED/);
+            }
+        });
+    });
+
     describe('the raw numbers of a profile, written out by hand', () => {
         it('every non-default value maps to its firmware number', () => {
             const { errors, raw } = check({
@@ -340,6 +383,7 @@ describe('the profile validator', () => {
                 hudType: 2,
                 tsrStatus: 1,
                 tsrMode: 2,
+                cdDvdConfigStatus: 2,
                 newBsm: 1,
                 bose: 1,
                 usbHubScheme: 4

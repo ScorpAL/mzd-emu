@@ -39,6 +39,7 @@ describe('start values', () => {
                 signals: {
                     hud: { installed: false, type: null },
                     tsr: { status: 'TSR_Disabled', mode: 'TSR_Default' },
+                    cdDvdUnit: { dvdConfigStatus: 'DEVICE_NOT_CONNECTED' },
                     newBsm: false,
                     bose: false,
                     units: { distanceSelectable: true, temperatureSelectable: true },
@@ -75,6 +76,7 @@ describe('start values', () => {
                 hudType: null,
                 tsrStatus: 0,
                 tsrMode: 0,
+                cdDvdConfigStatus: 2,
                 newBsm: 0,
                 bose: 0,
                 usbHubScheme: 0

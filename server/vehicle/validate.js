@@ -19,6 +19,7 @@ const STEERING = tables.signals.steeringWheel.values;
 const HUD_TYPES = tables.signals.hudType.values;
 const TSR_STATUS = tables.signals.tsrStatus.values;
 const TSR_MODES = tables.signals.tsrMode.values;
+const CD_DVD_STATUS = tables.signals.cdDvdConfigStatus.values;
 const HUB_SCHEMES = tables.hardware.hubSchemes;
 const SCHEME_WITH_PROJECTION = tables.hardware.wirelessCarPlayNeedsScheme;
 
@@ -30,6 +31,7 @@ const FIELDS = [
     { path: 'signals.hud.type', allowed: [null, ...HUD_TYPES.map((t) => t.name)] },
     { path: 'signals.tsr.status', allowed: TSR_STATUS.map((t) => t.name) },
     { path: 'signals.tsr.mode', allowed: TSR_MODES.map((t) => t.name) },
+    { path: 'signals.cdDvdUnit.dvdConfigStatus', allowed: CD_DVD_STATUS.map((t) => t.name) },
     { path: 'signals.newBsm' },
     { path: 'signals.bose' },
     { path: 'signals.units.distanceSelectable' },
@@ -81,6 +83,7 @@ const EXAMPLES = {
     signals: '{ "hud": { "installed": true, "type": "WHUD_color" }, "bose": true }',
     'signals.hud': '{ "installed": true, "type": "WHUD_color" }',
     'signals.tsr': '{ "status": "TSR_Enabled", "mode": "TSR_New" }',
+    'signals.cdDvdUnit': '{ "dvdConfigStatus": "DVD_NOT_EQUIPPED" }',
     'signals.units': '{ "distanceSelectable": true, "temperatureSelectable": true }',
     'signals.phone': '{ "bluetoothConnected": true }',
     headUnit: '{ "carPlayAndroidAuto": true, "navigationCard": true }'
@@ -428,6 +431,10 @@ const ITEM_ELSEWHERE = [
         'The HUD and the unit rows are set in signals.hud and signals.units.'
     ],
     [['tsr', 'trafficsignrecognition'], 'Traffic sign recognition is set in signals.tsr.'],
+    [
+        ['cd', 'dvd', 'cdplayer', 'disc', 'discdrive'],
+        'The CD/DVD unit is set in signals.cdDvdUnit.dvdConfigStatus.'
+    ],
     [['ignition'], 'The ignition is set in signals.ignition.'],
     [
         ['newbsm', 'newbsm_support'],
@@ -511,6 +518,11 @@ function checkSignals(ctx, equipment) {
             `signals.hud.type is ${json(hudType)} but signals.hud.installed is false. The speed limit rules read the type even without a HUD; leave signals.hud.type out unless the car reports a type.`
         );
     }
+    if (v['signals.cdDvdUnit.dvdConfigStatus'] === 'DVD_EQUIPPED') {
+        ctx.warn(
+            'signals.cdDvdUnit.dvdConfigStatus "DVD_EQUIPPED": the DVD player is not emulated; the unit behaves as "DVD_NOT_EQUIPPED" (the firmware makes the CD available for both).'
+        );
+    }
     if (v['signals.newBsm'] === true && !equipment.includes('BSM')) {
         ctx.warn('signals.newBsm has an effect only with the equipment item BSM.');
     }
@@ -523,6 +535,7 @@ function checkSignals(ctx, equipment) {
     return {
         hud: { installed: v['signals.hud.installed'], type: hudType },
         tsr: { status: v['signals.tsr.status'], mode: v['signals.tsr.mode'] },
+        cdDvdUnit: { dvdConfigStatus: v['signals.cdDvdUnit.dvdConfigStatus'] },
         newBsm: v['signals.newBsm'],
         bose: v['signals.bose'],
         units: {
@@ -628,6 +641,7 @@ function build(ctx, parts, dspFileExists) {
     const hubScheme = HUB_SCHEMES.find((s) => s.value === headUnit.usbHubScheme);
     const hud = signals.hud;
     const hudTypeEntry = HUD_TYPES.find((t) => t.name === hud.type);
+    const cdDvd = CD_DVD_STATUS.find((t) => t.name === signals.cdDvdUnit.dvdConfigStatus);
     const wirelessAvailable =
         headUnit.wirelessCarPlay && headUnit.usbHubScheme === SCHEME_WITH_PROJECTION;
     const items = Object.fromEntries(ITEM_NAMES.map((item) => [item, equipment.includes(item)]));
@@ -655,6 +669,7 @@ function build(ctx, parts, dspFileExists) {
             hudType: hudTypeEntry ? hudTypeEntry.raw : null,
             tsrStatus: TSR_STATUS.find((t) => t.name === signals.tsr.status).raw,
             tsrMode: TSR_MODES.find((t) => t.name === signals.tsr.mode).raw,
+            cdDvdConfigStatus: cdDvd.raw,
             newBsm: signals.newBsm ? 1 : 0,
             bose: signals.bose ? 1 : 0,
             usbHubScheme: headUnit.usbHubScheme
@@ -665,6 +680,13 @@ function build(ctx, parts, dspFileExists) {
             dsp: deriveDsp(ctx, { raw, model, signals }, dspFileExists),
             installed: { ...tables.installedMasks(equipment, signals.units), items },
             // The GUI value of the message TSRMode: raw mode 0 is sent as "UNKNOWN UIA_TSR_Mode".
+            // What the CD/DVD unit's configuration status makes of the CD item (svcjcicd.so SetConfigStatus).
+            cdDvdUnit: {
+                configStatus: cdDvd.name,
+                label: cdDvd.label,
+                cdAvailable: cdDvd.cdAvailable,
+                dvdCapable: cdDvd.dvdCapable
+            },
             tsrModeForGui: TSR_MODES.find((t) => t.name === signals.tsr.mode).sentToGui,
             headUnit: {
                 statusMenuVisible: tables.hardware.statusMenuVisible.rows[headUnit.usbHubScheme],
