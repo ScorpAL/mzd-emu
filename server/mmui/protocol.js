@@ -10,6 +10,8 @@ const transitionTrue = JSON.stringify({ msgType: 'transition', enabled: true });
 
 let globalcontextSeq = 0;
 const currAppId = 1;
+// True while captureContext runs: the screen change is made without a GUI, so it is not logged.
+let capturing = false;
 
 const sendContextChange = function (ws, uiaId, ctxtId, params, contextSeq, skipGoBackPush) {
     if (typeof contextSeq == 'undefined') {
@@ -33,7 +35,9 @@ const sendContextChange = function (ws, uiaId, ctxtId, params, contextSeq, skipG
     ws.send(withSeqByte(ctxtChgMsg, seqByte));
     ws.send(withSeqByte(focusStackMsg, seqByte));
     ws.send(withSeqByte(transitionFalse, seqByte));
-    logger.info('screen', '%s/%s', uiaId, ctxtId);
+    if (!capturing) {
+        logger.info('screen', '%s/%s', uiaId, ctxtId);
+    }
 
     if (
         !skipGoBackPush &&
@@ -61,6 +65,23 @@ const sendContextChange = function (ws, uiaId, ctxtId, params, contextSeq, skipG
             contextSeq: contextSeq
         });
     }
+};
+
+// The back stack entry that `show(ws)` (a function that opens a screen) would make, without showing
+// anything: the entry is taken off the stack again and returned (undefined when none was made). The
+// audio source manager uses it to put the screen of a source that took over in the background in
+// the place of the screens of the source that was lost (EC 80).
+const captureContext = function (show) {
+    const stack = navigationState.goBackStack;
+    const before = stack.length;
+    const wasCapturing = capturing;
+    capturing = true;
+    try {
+        show({ send: () => {} });
+    } finally {
+        capturing = wasCapturing;
+    }
+    return stack.splice(before)[0];
 };
 
 // Back one screen (the native stackAction Pop, what Global.GoBack does): the screen below the top of
@@ -103,6 +124,7 @@ module.exports = {
     withSeqByte: withSeqByte,
     sendContextChange: sendContextChange,
     sendIdle: sendIdle,
+    captureContext: captureContext,
     popContext: popContext,
     transitionTrue: transitionTrue,
     transitionFalse: transitionFalse

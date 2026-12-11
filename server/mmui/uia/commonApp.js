@@ -10,6 +10,7 @@ const schedmaintApp = require('./schedmaintApp');
 const ecoenergyApp = require('./ecoenergyApp');
 const stitcherApp = require('./stitcherApp');
 const cdApp = require('./cdApp');
+const audioSourceManager = require('../services/audioSourceManager');
 
 // Counterpart of libjciuiacommon.so (uiaid 0): the Global.* events that every dialog shares.
 // The firmware sends them to the application that owns the open dialog. Here each application
@@ -45,6 +46,10 @@ function handleYes(ws, _params, uiaId) {
     if (isCommon(uiaId)) {
         if (systemApp.isSystemWarningOpen(ws)) {
             systemApp.dismissSystemWarning(ws);
+            return;
+        }
+        // OK of "CD was removed. Unable to resume playback." (the source manager's dialog).
+        if (audioSourceManager.leaveReconnectDialog(ws, 'SourceReconnectFailed')) {
             return;
         }
         const handler = findOpenDialog('yes');

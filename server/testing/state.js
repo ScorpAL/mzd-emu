@@ -30,6 +30,7 @@ function mutableObjects() {
         discDrive.config,
         usbPorts.config,
         stitcherApp.config,
+        audioSourceManager.config,
         statusMenu.implemented,
         ...DIALOG_OWNERS.map((app) => app.dialogs)
     ];

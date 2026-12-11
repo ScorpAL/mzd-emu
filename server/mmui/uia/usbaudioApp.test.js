@@ -894,9 +894,9 @@ describe('usbaudioApp', () => {
             assert.deepEqual(contextPaths(ws).slice(-1), ['fmradio/NowPlaying']);
         });
 
-        it('pulled while it plays in the background: the audio changes, the screen stays', (t) => {
+        it('pulled while it plays in the background: the audio changes, the screen stays, the radio is behind it', (t) => {
             const ws = openA(t);
-            setBackStack(['system', 'Applications']);
+            setBackStack(['usbaudio', 'NowPlaying'], ['audiosettings', 'SoundTab']);
             ws.messages.length = 0;
             usbPorts.setPlugged('A', false);
             assert.equal(audioSourceManager.slots().active, 'fmradio');
@@ -904,7 +904,39 @@ describe('usbaudioApp', () => {
                 contextPaths(ws).filter((path) => path !== 'usbaudio/Idle'),
                 []
             );
-            assert.deepEqual(backStackPaths(), ['system/Applications']);
+            // Going back from Settings shows the radio that plays, not the stick that is gone (EC 80).
+            assert.deepEqual(backStackPaths(), ['fmradio/NowPlaying', 'audiosettings/SoundTab']);
+        });
+
+        it('pulled while a list of the stick is on the screen: the screen is the one of the source before', (t) => {
+            const ws = openA(t);
+            setBackStack(['usbaudio', 'NowPlaying'], ['usbaudio', 'Songs']);
+            ws.messages.length = 0;
+            usbPorts.setPlugged('A', false);
+            assert.deepEqual(contextPaths(ws).slice(-1), ['fmradio/NowPlaying']);
+            assert.deepEqual(backStackPaths(), ['fmradio/NowPlaying']);
+        });
+
+        it('pulled on the Home screen: the audio changes, the screen stays', (t) => {
+            const ws = openA(t);
+            setBackStack(['system', 'HomeScreen']);
+            ws.messages.length = 0;
+            usbPorts.setPlugged('A', false);
+            assert.equal(audioSourceManager.slots().active, 'fmradio');
+            assert.deepEqual(backStackPaths(), ['system/HomeScreen']);
+        });
+
+        it('every GUI connection gets the screen of the source that took over (the first one must not decide for the others)', (t) => {
+            const first = openA(t);
+            const second = createMockWs();
+            t.after(() => second.close());
+            statusMenu.sendAll(second);
+            first.messages.length = 0;
+            second.messages.length = 0;
+            usbPorts.setPlugged('A', false);
+            for (const ws of [first, second]) {
+                assert.deepEqual(contextPaths(ws).slice(-1), ['fmradio/NowPlaying']);
+            }
         });
 
         it('pulled with no source to take over: the Entertainment list', (t) => {
