@@ -1,0 +1,17 @@
+{
+    "_fake": true,
+    "_note": "A FAKE audio CD, not a real album. The owner's disc has no CD-Text, so the tracks have no titles: the GUI shows 'Track n'. One track is short on purpose, to see the end of a track quickly.",
+    "disc": {
+        "type": "AudioCD",
+        "tracks": [
+            { "number": 1, "durationSec": 187 },
+            { "number": 2, "durationSec": 243 },
+            { "number": 3, "durationSec": 25 },
+            { "number": 4, "durationSec": 312 },
+            { "number": 5, "durationSec": 198 },
+            { "number": 6, "durationSec": 276 },
+            { "number": 7, "durationSec": 154 },
+            { "number": 8, "durationSec": 221 }
+        ]
+    }
+}

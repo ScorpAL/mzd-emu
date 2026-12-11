@@ -7,6 +7,7 @@ const coldStart = require('../mmui/services/coldStart');
 const temperatureService = require('../mmui/services/temperatureService');
 const mediaInputs = require('../mmui/services/mediaInputs');
 const tuner = require('../mmui/services/tuner');
+const discDrive = require('../mmui/services/discDrive');
 const statusMenu = require('../mmui/services/statusMenu');
 const audioSourceManager = require('../mmui/services/audioSourceManager');
 const stitcherApp = require('../mmui/uia/stitcherApp');
@@ -25,6 +26,7 @@ function mutableObjects() {
         settings.currentSettings,
         coldStart.config,
         tuner.config,
+        discDrive.config,
         stitcherApp.config,
         statusMenu.implemented,
         ...DIALOG_OWNERS.map((app) => app.dialogs)
@@ -54,6 +56,7 @@ function restoreSnapshot(snapshot) {
     statusMenu.reset();
     audioSourceManager.reset();
     tuner.reset();
+    discDrive.reset();
 }
 
 // Call at the top of a test file or inside a describe(): every test of that scope starts from the

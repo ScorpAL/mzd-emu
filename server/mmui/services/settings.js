@@ -146,7 +146,8 @@ function saveUserSettings() {
         fmFreq: settings.currentSettings.fmFreq,
         amFreq: settings.currentSettings.amFreq,
         radioBand: settings.currentSettings.radioBand,
-        amAutoMemory: settings.currentSettings.amAutoMemory
+        amAutoMemory: settings.currentSettings.amAutoMemory,
+        cdDisc: settings.currentSettings.cdDisc
     };
     try {
         const previousSettings = loadUserSettings();
@@ -410,7 +411,11 @@ const DEFAULT_SETTINGS = {
     radioBand: 'FM',
     // The AM Auto Memory list in kHz (the radio database of the car, /data/radio/radio_database, keeps
     // it; the key is the emulator's own, EC 45). Empty until the first update.
-    amAutoMemory: []
+    amAutoMemory: [],
+
+    // The disc the user wants in the CD drive: 'none' or 'audioCd' (services/discDrive.js, EC 49). The
+    // real unit keeps the disc over a restart of the car; the key is the emulator's own.
+    cdDisc: 'none'
 };
 
 // Tracks which language the GUI currently believes is active (as a "LANGS_XX_..." ID,

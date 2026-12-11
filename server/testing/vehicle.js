@@ -42,6 +42,7 @@ const TEST_PROFILE = {
     signals: {
         hud: { installed: true, type: 'WHUD_color' },
         tsr: { status: 'TSR_Enabled', mode: 'TSR_New' },
+        cdDvdUnit: { dvdConfigStatus: 'DVD_NOT_EQUIPPED' },
         newBsm: true,
         bose: true,
         ignition: true
