@@ -1,6 +1,14 @@
 {
     "_fake": true,
-    "_note": "FAKE media: tracks with already-read tag fields (no audio files exist), and the volumes (a data CD, later USB sticks) that hold them as files in folders. The firmware reads the tags in the disc unit or in the RACE scanner, not in the head unit, so the emulator carries the fields directly. A tag that is missing, null or '' means 'no tag'. The same track may sit at different paths on different volumes.",
+    "_note": "FAKE media: tracks with already-read tag fields (no audio files exist), and the volumes (a data CD, later USB sticks) that hold them as files in folders. The firmware reads the tags in the disc unit or in the RACE scanner, not in the head unit, so the emulator carries the fields directly. A tag that is missing, null or '' means 'no tag'. The same track may sit at different paths on different volumes. `art` is a key of the `art` table (images in fixtures/art, abstract drawings made by fixtures/art/make-art.js); a track without it has no cover.",
+    "art": {
+        "a01": "art-sunset.png",
+        "a02": "art-rings.png",
+        "a03": "art-stripes.png",
+        "a04": "art-mosaic.png",
+        "a05": "art-discs.png",
+        "a06": "art-waves.png"
+    },
     "tracks": {
         "t01": {
             "tags": {
@@ -10,6 +18,7 @@
                 "genre": "Rock"
             },
             "format": "mp3",
+            "art": "a01",
             "durationSec": 187
         },
         "t02": {
@@ -20,6 +29,7 @@
                 "genre": "Rock"
             },
             "format": "mp3",
+            "art": "a01",
             "durationSec": 243
         },
         "t03": {
@@ -30,6 +40,7 @@
                 "genre": "Rock"
             },
             "format": "mp3",
+            "art": "a01",
             "durationSec": 25
         },
         "t04": {
@@ -40,6 +51,7 @@
                 "genre": "Rock"
             },
             "format": "mp3",
+            "art": "a02",
             "durationSec": 312
         },
         "t05": {
@@ -50,6 +62,7 @@
                 "genre": "Rock"
             },
             "format": "mp3",
+            "art": "a02",
             "durationSec": 198
         },
         "t06": {
@@ -60,6 +73,7 @@
                 "genre": "Jazz"
             },
             "format": "wma",
+            "art": "a03",
             "durationSec": 276
         },
         "t07": {
@@ -70,6 +84,7 @@
                 "genre": "Jazz"
             },
             "format": "mp3",
+            "art": "a03",
             "durationSec": 154
         },
         "t08": {
@@ -80,10 +95,16 @@
                 "genre": ""
             },
             "format": "mp3",
+            "art": "a05",
             "durationSec": 221
         },
         "t09": {
-            "tags": { "title": "", "artist": "", "album": "", "genre": "" },
+            "tags": {
+                "title": "",
+                "artist": "",
+                "album": "",
+                "genre": ""
+            },
             "format": "mp3",
             "durationSec": 133
         }
@@ -92,15 +113,42 @@
         "dataCd": {
             "kind": "dataCd",
             "files": [
-                { "track": "t08", "path": "fake-unicode.mp3" },
-                { "track": "t09", "path": "no tags.mp3" },
-                { "track": "t01", "path": "Rock/01 Fake Opening.mp3" },
-                { "track": "t02", "path": "Rock/02 Fake Ballad.mp3" },
-                { "track": "t03", "path": "Rock/03 Fake Interlude.mp3" },
-                { "track": "t04", "path": "Rock/Live/01 Fake Live Song.mp3" },
-                { "track": "t05", "path": "Rock/Live/02 Fake Live Encore.mp3" },
-                { "track": "t06", "path": "Jazz/01 Fake Blues.wma" },
-                { "track": "t07", "path": "Jazz/02 Fake Swing.mp3" }
+                {
+                    "track": "t08",
+                    "path": "fake-unicode.mp3"
+                },
+                {
+                    "track": "t09",
+                    "path": "no tags.mp3"
+                },
+                {
+                    "track": "t01",
+                    "path": "Rock/01 Fake Opening.mp3"
+                },
+                {
+                    "track": "t02",
+                    "path": "Rock/02 Fake Ballad.mp3"
+                },
+                {
+                    "track": "t03",
+                    "path": "Rock/03 Fake Interlude.mp3"
+                },
+                {
+                    "track": "t04",
+                    "path": "Rock/Live/01 Fake Live Song.mp3"
+                },
+                {
+                    "track": "t05",
+                    "path": "Rock/Live/02 Fake Live Encore.mp3"
+                },
+                {
+                    "track": "t06",
+                    "path": "Jazz/01 Fake Blues.wma"
+                },
+                {
+                    "track": "t07",
+                    "path": "Jazz/02 Fake Swing.mp3"
+                }
             ]
         }
     }

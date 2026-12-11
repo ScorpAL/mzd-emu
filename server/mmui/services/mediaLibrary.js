@@ -12,6 +12,9 @@ const { loadFixture } = require('../../fixtures');
 // derived from the paths of the fixture, in the order of the fixture (the order that the unit lists
 // them in is not known, EC 57). There is no limit on files, folders or depth (owner decision).
 
+// Where ui-server.js serves the images of fixtures/art.
+const ART_URL_PREFIX = '/emulator/art/';
+
 let library = null;
 
 function load() {
@@ -66,6 +69,9 @@ function buildVolume(volume) {
             folder = child;
         }
         folder.files.push({
+            // The URL of the cover on the emulator's web server (ui-server.js mounts fixtures/art),
+            // or null: a track without a cover.
+            art: track.art ? `${ART_URL_PREFIX}${load().art[track.art]}` : null,
             name,
             path: entry.path,
             format: track.format,
