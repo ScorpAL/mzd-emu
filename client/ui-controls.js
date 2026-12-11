@@ -91,7 +91,7 @@
         FolderChanged: 'playing',
         Scanning: 'playing'
     };
-    var DISC_LABEL = { none: 'No disc', audioCd: 'Audio CD' };
+    var DISC_LABEL = { none: 'No disc', audioCd: 'Audio CD', dataCd: 'MP3 CD' };
 
     function buildDiscDrive() {
         var box = el('div', 'margin-top:14px;');
@@ -101,7 +101,7 @@
             radios: {},
             line: el('div', 'margin-top:4px;font-size:12px;color:#666;', '')
         };
-        ['none', 'audioCd'].forEach(function (choice) {
+        ['none', 'audioCd', 'dataCd'].forEach(function (choice) {
             var row = el('label', 'display:block;margin-top:6px;font-size:13px;cursor:default;');
             var radio = el('input', 'margin:0 6px 0 0;vertical-align:middle;');
             radio.type = 'radio';

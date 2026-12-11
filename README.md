@@ -184,8 +184,11 @@ Entertainment list; it is greyed until a disc is in the drive and then plays the
 The disc is inserted and ejected with "CD drive" in the Emulator controls; the drive goes through the same
 cycle as the car's (ejecting, loading, reading, ready: several seconds) and the choice is kept in
 `server/data/user-settings.json`. A fresh disc switches the source to the CD by itself. Play, pause, next,
-previous, rewind, fast forward, scan, repeat, shuffle and the track list work. MP3 discs, the DVD and the
-error dialogs are not emulated.
+previous, rewind, fast forward, scan, repeat, shuffle and the track list work. "MP3 CD" is a data disc with folders
+and files from [`server/fixtures/media-library.json`](server/fixtures/media-library.json): the list shows the folders
+first, then the files; the Now Playing screen shows the title, artist, album and folder from tag fields kept in the
+fixture (the real unit reads the tags, so there are no audio files and no tag parser; a file with no title shows its
+file name). Repeat and shuffle take the folder values. The DVD and the error dialogs are not emulated.
 
 ## `server/` structure
 

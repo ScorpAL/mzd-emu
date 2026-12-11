@@ -9,6 +9,7 @@ const btpairingApp = require('./btpairingApp');
 const schedmaintApp = require('./schedmaintApp');
 const ecoenergyApp = require('./ecoenergyApp');
 const stitcherApp = require('./stitcherApp');
+const cdApp = require('./cdApp');
 
 // Counterpart of libjciuiacommon.so (uiaid 0): the Global.* events that every dialog shares.
 // The firmware sends them to the application that owns the open dialog. Here each application
@@ -87,6 +88,10 @@ function handleGoBack(ws, _params, uiaId) {
     }
     if (schedmaintApp.dialogs.schedMaintOffConfirmActive && isCommon(uiaId)) {
         schedmaintApp.handleOffNo(ws);
+        return;
+    }
+    // The list of a data disc goes up a folder before it is left.
+    if (isCommon(uiaId) && cdApp.handleGoBack(ws)) {
         return;
     }
     const stack = navigationState.goBackStack;

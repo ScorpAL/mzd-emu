@@ -413,6 +413,165 @@ describe('discDrive', () => {
         });
     });
 
+    describe('a data disc (MP3 files in folders)', () => {
+        // Inserts the data disc and lets the drive finish.
+        function insertData(t) {
+            useMockTimers(t);
+            discDrive.setDisc('dataCd');
+            finishLoading(t);
+        }
+
+        it('has the type DataCD after the cycle, and the files of the root are the tracks', (t) => {
+            insertData(t);
+            const state = discDrive.getState();
+            assert.deepEqual(
+                [state.discType, state.operationStatus, state.trackCount],
+                ['DataCD', 'Standby', 2]
+            );
+        });
+
+        it('is remembered across a restart like the audio disc', () => {
+            settings.currentSettings.cdDisc = 'dataCd';
+            discDrive.reset();
+            assert.deepEqual(
+                [discDrive.getState().discType, discDrive.getState().operationStatus],
+                ['DataCD', 'Standby']
+            );
+        });
+
+        it('lists the root: folders first, then files, with the item types of the GUI (70, 84)', (t) => {
+            insertData(t);
+            discDrive.browseRoot();
+            assert.deepEqual(discDrive.browseInfo(), {
+                name: 'Disc',
+                isRoot: true,
+                isAudio: false
+            });
+            const list = discDrive.browseList(0, 30);
+            assert.equal(list.total, 4);
+            assert.deepEqual(
+                list.items.map((i) => [i.item_Index, i.item_Type, i.item_Name]),
+                [
+                    [0, 70, 'Rock'],
+                    [1, 70, 'Jazz'],
+                    [2, 84, 'fake-unicode.mp3'],
+                    [3, 84, 'no tags.mp3']
+                ]
+            );
+            assert.deepEqual(
+                discDrive.browseList(3, 30).items.map((i) => i.item_Index),
+                [3]
+            );
+        });
+
+        it('enters a folder by the index of the list, and goes up; at the root up is EXIT_BROWSING', (t) => {
+            insertData(t);
+            discDrive.browseRoot();
+            assert.equal(discDrive.browseInto(0), true);
+            assert.deepEqual(discDrive.browseInfo(), {
+                name: 'Rock',
+                isRoot: false,
+                isAudio: false
+            });
+            assert.equal(discDrive.browseInto(0), true);
+            assert.equal(discDrive.browseInfo().name, 'Live');
+            assert.equal(discDrive.browseUp(), 'up');
+            assert.equal(discDrive.browseUp(), 'up');
+            assert.equal(discDrive.browseUp(), 'exit');
+            assert.equal(discDrive.browseInto(2), false, 'a file is not a folder');
+            assert.equal(discDrive.browseInto(9), false);
+        });
+
+        it('plays a file of the list: the list folder plays, numbers count inside it', (t) => {
+            insertData(t);
+            discDrive.browseRoot();
+            discDrive.browseInto(0);
+            const events = [];
+            t.after(discDrive.onChange((event) => events.push(event.type)));
+            assert.equal(discDrive.playFile(2), true, 'index 2 = the second file after one folder');
+            const state = discDrive.getState();
+            assert.deepEqual(
+                [state.track, state.trackCount, state.operationStatus, state.lengthSec],
+                [2, 3, 'Playing', 243]
+            );
+            assert.ok(events.includes('content'));
+            assert.deepEqual(discDrive.metadata(), {
+                songName: 'Fake Ballad',
+                artistName: 'Fake Band',
+                albumName: 'Fake Album One',
+                genreName: 'Rock',
+                folderName: 'Rock'
+            });
+            assert.equal(discDrive.playFile(0), false, 'a folder is not a file');
+        });
+
+        it('the folder that plays can be shown again (SelectCurrentFolder)', (t) => {
+            insertData(t);
+            discDrive.browseRoot();
+            discDrive.browseInto(1);
+            discDrive.playFile(0);
+            discDrive.browseRoot();
+            discDrive.browsePlaying();
+            assert.equal(discDrive.browseInfo().name, 'Jazz');
+        });
+
+        it('has no CD-Text-like tags for an audio CD', (t) => {
+            useMockTimers(t);
+            insert(t);
+            assert.equal(discDrive.metadata(), null);
+            assert.equal(discDrive.browseList(0, 30), null);
+        });
+
+        it('repeat and shuffle take the folder values only on a data disc', (t) => {
+            insertData(t);
+            assert.equal(discDrive.setRepeat('RepeatFolder'), true);
+            assert.equal(discDrive.setShuffle('ShuffleFolder'), true);
+        });
+
+        it('an audio CD refuses the folder values', (t) => {
+            useMockTimers(t);
+            insert(t);
+            assert.equal(discDrive.setRepeat('RepeatFolder'), false);
+            assert.equal(discDrive.setShuffle('ShuffleFolder'), false);
+        });
+
+        it('stops at the end of the playing folder, and RepeatFolder starts it again (EC 60)', (t) => {
+            insertData(t);
+            discDrive.browseRoot();
+            discDrive.browseInto(0);
+            discDrive.browseInto(0);
+            discDrive.playFile(1);
+            assert.equal(discDrive.getState().trackCount, 2);
+            ticks(t, 198);
+            assert.deepEqual(
+                [discDrive.getState().operationStatus, discDrive.getState().track],
+                ['Standby', 1],
+                'the last file of Live ended the folder'
+            );
+            discDrive.playFile(1);
+            assert.equal(discDrive.setRepeat('RepeatFolder'), true);
+            ticks(t, 198);
+            assert.deepEqual(
+                [discDrive.getState().operationStatus, discDrive.getState().track],
+                ['Playing', 1]
+            );
+        });
+
+        it('a new disc starts from the root with the settings off', (t) => {
+            insertData(t);
+            discDrive.setRepeat('RepeatFolder');
+            discDrive.browseRoot();
+            discDrive.browseInto(0);
+            discDrive.setDisc('none');
+            t.mock.timers.tick(config.ejectingMs);
+            discDrive.setDisc('dataCd');
+            t.mock.timers.tick(config.ejectedToLoadingMs);
+            assert.equal(discDrive.getState().repeat, 'RepeatOff');
+            discDrive.browseRoot();
+            assert.equal(discDrive.browseInfo().isRoot, true);
+        });
+    });
+
     it('reset stops the clocks and reads the settings again', (t) => {
         useMockTimers(t);
         insert(t);

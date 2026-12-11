@@ -320,13 +320,125 @@ describe('cdApp', () => {
         });
     });
 
-    describe('what is not emulated', () => {
-        it('the data disc events are logged and change nothing', (t) => {
+    describe('a data disc (MP3 files)', () => {
+        // The data disc was in the drive at the start, and the CD is the source.
+        function openData(t) {
+            settings.currentSettings.cdDisc = 'dataCd';
+            const ws = openCd(t, { disc: false });
+            return ws;
+        }
+
+        it('opens as DataCD: type, tags of the first file of the root, NowPlaying with the type', (t) => {
+            const ws = openData(t);
+            assert.deepEqual(payloadOf(ws, 'DiscType'), { type: 'DataCD' });
+            assert.deepEqual(payloadOf(ws, 'TotalTrackNumber'), { number: 2 });
+            assert.deepEqual(payloadOf(ws, 'CurrentMetaData'), {
+                status: {
+                    trackMetadata: {
+                        songName: 'Fake Unicode Tune',
+                        artistName: 'Fäke Ärtist',
+                        albumName: 'Fäke Älbum',
+                        folderName: ''
+                    }
+                }
+            });
+            assert.equal(
+                ws.messages.find((m) => m.ctxtId === 'NowPlaying').params.payload.diskType,
+                'DataCD'
+            );
+        });
+
+        it('the root folder button opens the list: ContentList, and UserSelection says "Disc" is the root', (t) => {
+            const ws = openData(t);
+            ws.messages.length = 0;
+            send(ws, 'SelectRootFolder');
+            assert.deepEqual(contextPaths(ws), ['cd/ContentList']);
+            const content = { Selection_Name: 'Disc', DiscIsCDDA: false, FolderIsRoot: true };
+            assert.deepEqual(payloadOf(ws, 'UserSelection'), { content });
+            assert.deepEqual(ws.messages.find((m) => m.ctxtId === 'ContentList').params.payload, {
+                content
+            });
+        });
+
+        it('a folder of the list is entered by its index: only UserSelection is sent, the list stays', (t) => {
+            const ws = openData(t);
+            send(ws, 'SelectRootFolder');
+            ws.messages.length = 0;
+            send(ws, 'SelectFolderName', { folderIndex: 0 });
+            assert.deepEqual(contextPaths(ws), []);
+            assert.deepEqual(payloadOf(ws, 'UserSelection'), {
+                content: { Selection_Name: 'Rock', DiscIsCDDA: false, FolderIsRoot: false }
+            });
+        });
+
+        it('Back goes up a folder, and from the root it leaves the list', (t) => {
+            const ws = openData(t);
+            send(ws, 'SelectRootFolder');
+            send(ws, 'SelectFolderName', { folderIndex: 0 });
+            ws.messages.length = 0;
+            send(ws, 'Global.GoBack', undefined, 'common');
+            assert.deepEqual(contextPaths(ws), []);
+            assert.equal(payloadOf(ws, 'UserSelection').content.FolderIsRoot, true);
+            send(ws, 'Global.GoBack', undefined, 'common');
+            assert.deepEqual(contextPaths(ws), ['cd/NowPlaying']);
+        });
+
+        it('a file of the list plays: the folder is the playing one, the tags and the count follow', (t) => {
+            const ws = openData(t);
+            send(ws, 'SelectRootFolder');
+            send(ws, 'SelectFolderName', { folderIndex: 0 });
+            ws.messages.length = 0;
+            send(ws, 'SelectAudioFileName', { audioFileIndex: 2 });
+            assert.deepEqual(contextPaths(ws), ['cd/NowPlaying']);
+            assert.deepEqual(payloadOf(ws, 'TotalTrackNumber'), { number: 3 });
+            assert.deepEqual(payloadOf(ws, 'CurrentMetaData').status.trackMetadata, {
+                songName: 'Fake Ballad',
+                artistName: 'Fake Band',
+                albumName: 'Fake Album One',
+                folderName: 'Rock'
+            });
+            assert.equal(payloadOf(ws, 'CurrentTrackPlayStatus').status.currentTrackNumber, 2);
+        });
+
+        it('a file with no tags shows its name as the title', (t) => {
+            const ws = openData(t);
+            send(ws, 'SelectRootFolder');
+            ws.messages.length = 0;
+            send(ws, 'SelectAudioFileName', { audioFileIndex: 3 });
+            assert.deepEqual(payloadOf(ws, 'CurrentMetaData').status.trackMetadata, {
+                songName: 'no tags',
+                artistName: '',
+                albumName: '',
+                folderName: ''
+            });
+        });
+
+        it('the tags change with the track: next sends the new ones', (t) => {
+            const ws = openData(t);
+            startPlaying(t);
+            ws.messages.length = 0;
+            send(ws, 'Global.Next', undefined, 'common');
+            assert.equal(payloadOf(ws, 'CurrentMetaData').status.trackMetadata.songName, 'no tags');
+        });
+
+        it('the data repeat and shuffle events set the folder values', (t) => {
+            const ws = openData(t);
+            ws.messages.length = 0;
+            send(ws, 'SelectRepeatData', { repeatDataSetting: 'RepeatFolder' });
+            send(ws, 'SelectShuffleData', { shuffleDataSetting: 'ShuffleFolder' });
+            assert.deepEqual(messagesOf(ws, 'RepeatSetting').pop(), {
+                repeatSetting: 'RepeatFolder'
+            });
+            assert.deepEqual(messagesOf(ws, 'ShuffleSetting').pop(), {
+                shuffleSetting: 'ShuffleFolder'
+            });
+        });
+
+        it('the folder events of a data disc do nothing for an audio CD', (t) => {
             const ws = openCd(t);
             ws.messages.length = 0;
-            for (const eventId of ['SelectRootFolder', 'SelectRepeatData', 'SelectAudioFileName']) {
-                send(ws, eventId);
-            }
+            send(ws, 'SelectRootFolder');
+            send(ws, 'SelectAudioFileName', { audioFileIndex: 0 });
             assert.deepEqual(ws.messages, []);
         });
     });

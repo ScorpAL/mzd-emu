@@ -77,6 +77,27 @@ describe('the APPSDK services', () => {
             );
         });
 
+        it('lists a data disc by the folder that is shown: folders (70) first, then files (84)', () => {
+            settings.currentSettings.cdDisc = 'dataCd';
+            discDrive.reset();
+            discDrive.browseRoot();
+            let reply = ask('cd', 'GetFolderContents_Req', { index: 0, itemsCount: 30 }).params;
+            assert.equal(reply.totalItemsInFolder, 4);
+            assert.deepEqual(
+                reply.itemList.item_List.map((i) => [i.item_Index, i.item_Type, i.item_Name]),
+                [
+                    [0, 70, 'Rock'],
+                    [1, 70, 'Jazz'],
+                    [2, 84, 'fake-unicode.mp3'],
+                    [3, 84, 'no tags.mp3']
+                ]
+            );
+            discDrive.browseInto(1);
+            reply = ask('cd', 'GetFolderContents_Req', { index: 0, itemsCount: 1 }).params;
+            assert.equal(reply.listSize, 1);
+            assert.equal(reply.totalItemsInFolder, 2);
+        });
+
         it('lists the tracks of the disc in chunks, counted from 0, with names that are not empty', () => {
             settings.currentSettings.cdDisc = 'audioCd';
             discDrive.reset();
