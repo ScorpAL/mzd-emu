@@ -274,9 +274,36 @@ function sendDevicesState(ws) {
     });
 }
 
+// With GPS sync on the clock comes from GPS again, so a time set by hand is dropped (EC 92, [I]).
 function handleSetGpsSync(params) {
     if (params && params.payload && params.payload.enableGpsSync) {
         settings.currentSettings.gpsSync = params.payload.enableGpsSync;
+        if (params.payload.enableGpsSync === 'On') {
+            clockOffset.reset();
+        }
+        settings.saveUserSettings();
+    }
+}
+
+// Settings > System > Tool Tips and VR Examples (the second one is shown for North America only).
+function handleSetToolTips(params) {
+    if (params && params.payload && params.payload.toolTips) {
+        settings.currentSettings.toolTips = params.payload.toolTips;
+        settings.saveUserSettings();
+    }
+}
+
+function handleSetVrExample(params) {
+    if (params && params.payload && params.payload.evData) {
+        settings.currentSettings.vrExamples = params.payload.evData;
+        settings.saveUserSettings();
+    }
+}
+
+// Settings > System > Keyboard Language (the GUI has switched its own keyboard already).
+function handleSelectKeyboardLanguage(params) {
+    if (params && params.payload && params.payload.languageID) {
+        settings.currentSettings.keyboardLanguage = params.payload.languageID;
         settings.saveUserSettings();
     }
 }
@@ -409,8 +436,8 @@ function handleFactoryResetYes(ws) {
         });
         setTimeout(() => {
             settings.resetAll();
-            settings.saveUserSettings();
             clockOffset.reset();
+            settings.saveUserSettings();
             dialogs.factoryResetProgressActive = false;
             unitRestart.restart('factory reset');
         }, FACTORY_RESET_BLANK_MS);
@@ -437,6 +464,9 @@ const events = {
     SetContrast: (_ws, params) => handleSetDisplayContrast(params),
     DisplaySettingsResetConf: (ws) => handleDisplayReset(ws),
     SetGpsSync: (_ws, params) => handleSetGpsSync(params),
+    SetToolTips: (_ws, params) => handleSetToolTips(params),
+    Set_VR_Example: (_ws, params) => handleSetVrExample(params),
+    SelectKeyboardLanguage: (_ws, params) => handleSelectKeyboardLanguage(params),
     SetTimeZone: (_ws, params) => handleSetTimeZone(params),
     SetDaylightSavingTime: (_ws, params) => handleSetDaylightSavingTime(params),
     SetTime: (_ws, params) => handleSetTime(params),
@@ -496,6 +526,9 @@ module.exports = {
     sendClockState: sendClockState,
     sendDevicesState: sendDevicesState,
     handleSetGpsSync: handleSetGpsSync,
+    handleSetToolTips: handleSetToolTips,
+    handleSetVrExample: handleSetVrExample,
+    handleSelectKeyboardLanguage: handleSelectKeyboardLanguage,
     handleSetTimeZone: handleSetTimeZone,
     handleSetDaylightSavingTime: handleSetDaylightSavingTime,
     handleSetTime: handleSetTime,

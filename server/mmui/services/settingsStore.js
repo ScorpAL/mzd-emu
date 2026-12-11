@@ -76,7 +76,18 @@ function createSettings(options) {
         }
     }
 
-    // The user file holds only what differs from the defaults (a language the user chose included).
+    // Both files hold only what differs from the defaults (a language the user chose included): a key
+    // at its default is not stored, a restart reads the default again. A file is written only when
+    // its content changes, so a save that changes nothing leaves the disk alone and no file appears
+    // before there is something to keep.
+    function textOnDisk(file) {
+        try {
+            return fs.readFileSync(file, 'utf8');
+        } catch {
+            return null;
+        }
+    }
+
     function write(file, scope) {
         const part = {};
         for (const row of TABLE) {
@@ -84,15 +95,25 @@ function createSettings(options) {
             if (
                 row.scope === scope &&
                 value !== undefined &&
-                (scope === 'state' || row.fromVehicle || !sameValue(value, row.default))
+                (row.fromVehicle || !sameValue(value, row.default))
             ) {
-                part[row.key] = value;
+                // A value the row does not allow would be dropped by the next start: not written.
+                if (check(row, value) === undefined) {
+                    logger.warn(SCOPE, '%s holds a value that is not allowed, not saved', row.key);
+                } else {
+                    part[row.key] = value;
+                }
             }
+        }
+        const text = JSON.stringify(part, null, 2);
+        const onDisk = textOnDisk(file);
+        if (onDisk === text || (onDisk === null && text === '{}')) {
+            return;
         }
         try {
             options.beforeWrite?.(path.dirname(file));
             fs.mkdirSync(path.dirname(file), { recursive: true });
-            fs.writeFileSync(file, JSON.stringify(part, null, 2));
+            fs.writeFileSync(file, text);
         } catch (error) {
             logger.error(SCOPE, 'Could not save %s: %s', file, error.message);
         }

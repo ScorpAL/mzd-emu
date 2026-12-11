@@ -50,7 +50,10 @@ describe('GUI contract of the system and vehsettings applications', () => {
     }
 
     // Events the GUI sends and the server does not answer yet (they are logged as unhandled). The
-    // test says exactly which: a new gap, or a closed one, fails it.
+    // test says exactly which: a new gap, or a closed one, fails it. The five of vehsettings are names
+    // of menu rows that the GUI turns into other events before it sends anything (SetAlarmTiming into
+    // SetSpeedAlarm, SetHudBrightnessCalibration into SetHudCalibration, SetLASSoundBeep, Rumble and
+    // Vibration into SetLDWSBuzzerVolume, SetLDWSRumbleVolume and SetLASSoundVol).
     const KNOWN_GAPS = {
         system: [],
         fmradio: [],
@@ -62,13 +65,10 @@ describe('GUI contract of the system and vehsettings applications', () => {
         stitcher: [],
         vehsettings: [
             'SetAlarmTiming',
-            'SetAutoDoorLockAT',
-            'SetAutoDoorLockMT',
             'SetHudBrightnessCalibration',
             'SetLASSoundBeep',
             'SetLASSoundRumble',
-            'SetLASSoundVibration',
-            'SetRVMBuzzerVolume'
+            'SetLASSoundVibration'
         ]
     };
 

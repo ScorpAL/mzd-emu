@@ -10,7 +10,7 @@ const { loadFixture } = require('../../fixtures');
 //
 // What it keeps, as the radio service does: the band, the frequency of each band, the station that
 // is received, the operation mode (the strings of the GUI: libjciuiafmradio.so, RADIO_operation_mode_e),
-// the scan flag and the AF / REG / TA settings. It tells its listeners what changed:
+// the scan flag. The AF / REG / TA settings are user settings kept in settings.js. It tells its listeners what changed:
 //   { type: 'status' }                    the tuner status (Tuner_status signal) changed
 //   { type: 'scan' }                      the scan flag changed (Scan_status)
 //   { type: 'setting', setting: 'AF_SETTING' | 'REG_SETTING' | 'TA_SETTING' }   (Setting_status)
@@ -159,6 +159,20 @@ function stationAt(khz) {
     return stations().find((station) => toKHz('FM', station.frequency) === khz);
 }
 
+// The AF, REG and TA settings of the radio service are user settings (radioAf, radioReg, radioTa; the
+// start value Off is the emulator's choice, EC 16, EC 92). They are read where they are used and not
+// copied, so a reset of the settings reaches the tuner at once.
+const SETTING_KEYS = { AF_SETTING: 'radioAf', REG_SETTING: 'radioReg', TA_SETTING: 'radioTa' };
+
+function radioSettings() {
+    return Object.fromEntries(
+        Object.entries(SETTING_KEYS).map(([type, key]) => [
+            type,
+            settings.currentSettings[key] === 'On' ? 'ON' : 'OFF'
+        ])
+    );
+}
+
 // The state is read from the user settings on first use (the vehicle has to be loaded by then).
 function ensure() {
     if (!state) {
@@ -173,9 +187,7 @@ function ensure() {
             picode: 0,
             operationMode: 'NORMAL_MODE',
             scanOn: false,
-            autoMemory: { status: 'NONE', list: [] },
-            // Emulator choice: all three start Off (the defaults of the radio service are not known).
-            settings: { AF_SETTING: 'OFF', REG_SETTING: 'OFF', TA_SETTING: 'OFF' }
+            autoMemory: { status: 'NONE', list: [] }
         };
         const savedList = Array.isArray(saved.amAutoMemory) ? saved.amAutoMemory : [];
         const list = savedList.filter((khz) => Number.isInteger(khz) && isOnGrid('AM', khz));
@@ -196,22 +208,26 @@ function emit(event) {
     listeners.forEach((listener) => listener(event));
 }
 
+// Saves what changed. A saved frequency off the grid is read as the nearest one on it (EC 23), so the
+// state is compared with that reading: the start frequency of the AM band (530, not on the European grid)
+// is not written just because the state holds its grid neighbour.
 function persist() {
     const current = settings.currentSettings;
-    const fmFreq = fromKHz('FM', state.khz.FM);
-    const amAutoMemory = state.autoMemory.list;
-    if (
-        current.fmFreq !== fmFreq ||
-        current.amFreq !== state.khz.AM ||
-        current.radioBand !== state.band ||
-        JSON.stringify(current.amAutoMemory) !== JSON.stringify(amAutoMemory)
-    ) {
-        Object.assign(current, {
-            fmFreq,
-            amFreq: state.khz.AM,
-            radioBand: state.band,
-            amAutoMemory: [...amAutoMemory]
-        });
+    const changes = {};
+    if (state.khz.FM !== snap('FM', toKHz('FM', current.fmFreq))) {
+        changes.fmFreq = fromKHz('FM', state.khz.FM);
+    }
+    if (state.khz.AM !== snap('AM', toKHz('AM', current.amFreq))) {
+        changes.amFreq = state.khz.AM;
+    }
+    if (current.radioBand !== state.band) {
+        changes.radioBand = state.band;
+    }
+    if (JSON.stringify(current.amAutoMemory) !== JSON.stringify(state.autoMemory.list)) {
+        changes.amAutoMemory = [...state.autoMemory.list];
+    }
+    if (Object.keys(changes).length > 0) {
+        Object.assign(current, changes);
         settings.saveUserSettings();
     }
 }
@@ -270,7 +286,7 @@ function getState() {
         operationMode: state.operationMode,
         scanOn: state.scanOn,
         autoMemory: { status: state.autoMemory.status, list: [...state.autoMemory.list] },
-        settings: { ...state.settings }
+        settings: radioSettings()
     };
 }
 
@@ -443,14 +459,15 @@ function updateAutoMemory() {
 // (libjciuiafmradio.so, TurnOnREG / TurnOffREG at Settings). Returns false when it is refused.
 function setSetting(type, mode) {
     ensure();
-    if (!Object.hasOwn(state.settings, type) || !['ON', 'OFF'].includes(mode)) {
+    if (!Object.hasOwn(SETTING_KEYS, type) || !['ON', 'OFF'].includes(mode)) {
         throw new Error(`Not a setting: ${type} ${mode}`);
     }
-    if (type === 'REG_SETTING' && state.settings.AF_SETTING !== 'ON') {
+    if (type === 'REG_SETTING' && radioSettings().AF_SETTING !== 'ON') {
         logger.info('tuner', 'REG changes only while AF is on');
         return false;
     }
-    state.settings[type] = mode;
+    settings.currentSettings[SETTING_KEYS[type]] = mode === 'ON' ? 'On' : 'Off';
+    settings.saveUserSettings();
     emit({ type: 'setting', setting: type });
     return true;
 }

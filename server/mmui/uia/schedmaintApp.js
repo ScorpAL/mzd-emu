@@ -243,10 +243,15 @@ function handleSetOilChange(ws, params) {
     applyOilChangeSetting(ws, params && params.payload ? params.payload.oilChange : null);
 }
 
+// The GUI sends the number of months (1 to 36) when the user moves the interval from 30 days up; it
+// sends nothing for a number of days below 30 (schedmaintApp.js, case SetTimeValue: _newTimeValue 0).
+// The setting is kept in days, as the GUI reads it back (_setTimeData divides by 30).
+const DAYS_PER_MONTH = 30;
+
 function handleSetTimeValue(ws, params) {
-    const value = params && params.payload ? Number(params.payload.TimeValue) : NaN;
-    if (Number.isFinite(value) && value > 0) {
-        settings.currentSettings.schedMaintTime = value < 30 ? value : value * 30;
+    const months = params && params.payload ? Number(params.payload.TimeValue) : NaN;
+    if (Number.isInteger(months) && months > 0 && months <= 36) {
+        settings.currentSettings.schedMaintTime = months * DAYS_PER_MONTH;
         settings.saveUserSettings();
     }
     sendMaintenanceState(ws);

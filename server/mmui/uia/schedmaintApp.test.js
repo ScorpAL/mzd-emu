@@ -266,12 +266,13 @@ describe('schedmaintApp', () => {
     });
 
     describe('SetTimeValue', () => {
-        it('stores days as given below 30 and months as 30-day blocks from 30 up', () => {
+        it('stores the months the GUI sends as days (30 to a month), as the GUI reads them back', () => {
             for (const [sent, stored] of [
-                [12, 12],
-                [29, 29],
-                [30, 900],
-                ['12', 12]
+                [1, 30],
+                [2, 60],
+                [12, 360],
+                [36, 1080],
+                ['12', 360]
             ]) {
                 const ws = createMockWs();
                 events.SetTimeValue(ws, { payload: { TimeValue: sent } });
@@ -282,7 +283,7 @@ describe('schedmaintApp', () => {
 
         it('ignores a missing, zero, negative or non-numeric value but still answers', () => {
             current.schedMaintTime = 360;
-            const bad = [0, -5, 'abc', NaN].map((v) => ({ payload: { TimeValue: v } }));
+            const bad = [0, -5, 'abc', NaN, 37, 1.5].map((v) => ({ payload: { TimeValue: v } }));
             for (const params of [undefined, {}, { payload: {} }, ...bad]) {
                 const ws = createMockWs();
                 events.SetTimeValue(ws, params);

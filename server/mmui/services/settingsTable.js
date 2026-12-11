@@ -202,6 +202,15 @@ const ROWS = [
         `firmware: ${XML} Time/TimeZone 35 [I]: 1-based, the emulator index is 0-based (UTC)`
     ),
     user('daylightSavingTime', onOff, 'Off', `firmware: ${XML} Time/TimeDST 0 (minutes; 0 = Off)`),
+    // Settings > System: "Tool Tips" (always shown) and "VR Examples" (North America only). The registry
+    // nodes are 1-based like the list of the GUI, where 1 is On: ToolTips 1 = On, VR_Examples 2 = Off [I].
+    user(
+        'toolTips',
+        onOff,
+        'On',
+        `firmware: ${XML} SystemSettings/ToolTips 1 [I]: the GUI's own start value is On too`
+    ),
+    user('vrExamples', onOff, 'Off', `firmware: ${XML} SystemSettings/VR_Examples 2 [I]`),
 
     // ---- Settings > Vehicle > HUD (vehsettings) ----
     user('hudHeight', HUD_INT, 0, UNKNOWN, ['hud']),
@@ -238,7 +247,43 @@ const ROWS = [
     ),
 
     // ---- Settings > Vehicle > Door Lock, Speed Alarm, Wiper, Turn Signal, Lighting ----
-    user('doorLockAT6Mode', text(), 'AT6_Off', ECU, ['doorLock']),
+    // The three auto door lock lists of the GUI (the car shows the first fitted of AT6, AT, MT): one
+    // key each, as the registry has one node each (AutoDoorLockAT, DoorLockModeAT6, AutoDoorLockMT).
+    // The values are the ones the GUI sends (vehsettingsApp.js, SetAutoDoorLockAT6 / AT / MT).
+    user(
+        'doorLockAT6Mode',
+        oneOf(
+            'AT6_Shift_OutOfPark_UnlockInPark',
+            'AT6_Shift_OutOfPark',
+            'AT6_Driving_Unlock_In_Park',
+            'AT6_DrivingUnlock_IGN_Off',
+            'AT6_Driving',
+            'AT6_Off'
+        ),
+        'AT6_Off',
+        ECU,
+        ['doorLock']
+    ),
+    user(
+        'doorLockATMode',
+        oneOf(
+            'AT5_Lock_OutOfPark',
+            'AT5_Shift_OutOfPark',
+            'AT5_DrivingUnlock_IGN_Off',
+            'AT5_Driving',
+            'AT5_Off'
+        ),
+        'AT5_Off',
+        `${ECU} (EC 92: the GUI's start value, the key is new)`,
+        ['doorLock']
+    ),
+    user(
+        'doorLockMTMode',
+        oneOf('MT_DrivingUnlock_IGN_Off', 'MT_Driving', 'MT_Off'),
+        'MT_Off',
+        `${ECU} (EC 92: the GUI's start value, the key is new)`,
+        ['doorLock']
+    ),
     user(
         'keylessLockBeepVol',
         oneOf('KBV_Big', 'KBV_Middle', 'KBV_Small', 'KBV_Off'),
@@ -390,6 +435,12 @@ const ROWS = [
         ECU,
         ['fow']
     ),
+    user(
+        'rvmBuzzerVolume',
+        oneOf('RVM_Vol_Big', 'RVM_Vol_Small', 'RVM_Vol_No_Alarm'),
+        'RVM_Vol_No_Alarm',
+        `${ECU} (EC 92: the GUI's start value, the key is new)`
+    ),
     user('bsmSystem', oneOf('BSM_On', 'BSM_Off'), 'BSM_On', UNKNOWN),
     user(
         'bsmBuzzerVolume',
@@ -512,6 +563,13 @@ const ROWS = [
         `${UNKNOWN}: blm_nms-system.xml WifiState 3 is out of range, svcjcinms corrects it after the region check`
     ),
 
+    // ---- FM radio settings (Settings of the FM screen; TA is shared with AM) ----
+    // The radio service keeps them (not in the registry file). The firmware's start values are not
+    // known: Off is the emulator's choice (EC 16), and they are kept like the rest of the user's settings (EC 92).
+    user('radioAf', onOff, 'Off', "EC 16, EC 92: the start value is the emulator's"),
+    user('radioReg', onOff, 'Off', "EC 16, EC 92: the start value is the emulator's"),
+    user('radioTa', onOff, 'Off', "EC 16, EC 92: the start value is the emulator's"),
+
     // ---- Applications > Vehicle Status Monitor > Maintenance ----
     user(
         'schedMaintSetting',
@@ -568,9 +626,10 @@ const ROWS = [
         87.7,
         `firmware: jci/settings/configurations/blm_radio-system.xml radio/FMFreq 87.7 (names: EC 1)`
     ),
+    // AM in kHz: the European long wave starts at 153, the American medium wave ends at 1710.
     state(
         'amFreq',
-        int(400, 2000),
+        int(153, 1710),
         530,
         'firmware: jci/settings/configurations/blm_radio-system.xml radio/AMFreq 530 (names: EC 1)'
     ),
@@ -580,9 +639,16 @@ const ROWS = [
         'FM',
         'firmware: jci/settings/configurations/blm_radio-system.xml radio/Band 2 = FM (names: EC 1)'
     ),
-    state('amAutoMemory', { type: 'intList', min: 400, max: 2000, maxLength: 100 }, [], 'EC 45'),
+    state('amAutoMemory', { type: 'intList', min: 153, max: 1710, maxLength: 100 }, [], 'EC 45'),
     state('cdDisc', oneOf('none', 'audioCd', 'dataCd'), 'none', 'EC 49'),
-    state('usbSockets', { type: 'sockets' }, { A: false, B: false }, 'EC 64')
+    state('usbSockets', { type: 'sockets' }, { A: false, B: false }, 'EC 64'),
+    // Settings > Clock > Adjust Time: the difference of the unit's clock from the host's, in seconds.
+    state(
+        'clockOffsetSeconds',
+        int(-2147483648, 2147483647),
+        0,
+        'EC 88, EC 92: the real unit keeps a clock set by hand in its RTC'
+    )
 ];
 const TABLE = ROWS;
 

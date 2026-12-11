@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const dispatcher = require('./dispatcher');
 const settings = require('./services/settings');
 const { createSettings } = require('./services/settingsStore');
-const { TABLE, check } = require('./services/settingsTable');
+const { TABLE, otherValue } = require('../testing/settingValues');
 const unitRestart = require('./services/unitRestart');
 const coldStart = require('./services/coldStart');
 const navigationState = require('./state/navigationState');
@@ -26,47 +26,6 @@ const current = settings.currentSettings;
 const DEFAULTS = settings.DEFAULT_SETTINGS;
 
 // ---- values that differ from the defaults ----
-
-const TEXT_VALUES = {
-    keyboardLanguage: 'LANGS_KB_US_ENGLISH',
-    languageId: 'LANGS_DE_GERMAN',
-    doorLockAT6Mode: 'AT6_On'
-};
-
-const STATE_VALUES = {
-    lastAudioSources: ['cd', 'usbaudio', 'fmradio'],
-    fmFreq: 99.5,
-    amFreq: 1000,
-    radioBand: 'AM',
-    amAutoMemory: [600, 900],
-    cdDisc: 'audioCd',
-    usbSockets: { A: true, B: true }
-};
-
-// A valid value of the row that is not its default.
-function otherValue(row) {
-    if (Object.hasOwn(STATE_VALUES, row.key)) {
-        return structuredClone(STATE_VALUES[row.key]);
-    }
-    if (Object.hasOwn(TEXT_VALUES, row.key)) {
-        return TEXT_VALUES[row.key];
-    }
-    const { kind } = row;
-    const candidates =
-        kind.type === 'enum'
-            ? kind.values
-            : [kind.min, kind.max, Math.round((kind.min + kind.max) / 2)];
-    const is = (list, candidate) =>
-        list.some((v) => JSON.stringify(v) === JSON.stringify(candidate));
-    // Not the default, and if the row has reset variants not their values either (when it has a choice).
-    const variants = Object.values(row.reset || {});
-    const value =
-        candidates.find((c) => !is([row.default, ...variants], c)) ??
-        candidates.find((c) => !is([row.default], c));
-    assert.notEqual(value, undefined, `no other value for ${row.key}`);
-    assert.notEqual(check(row, value), undefined, `${row.key}: ${value} is not valid`);
-    return value;
-}
 
 // Every key of the table gets a value that is not its default; returns a copy of what was set.
 function setAllToOtherValues() {
@@ -199,6 +158,16 @@ function assertPersisted(expectedUser, expectedState) {
 
 const stateOf = (values) =>
     Object.fromEntries(TABLE.filter((r) => r.scope === 'state').map((r) => [r.key, values[r.key]]));
+
+// The state values that differ from the defaults, as the state file holds them.
+const expectedStateFile = (values) =>
+    Object.fromEntries(
+        Object.entries(stateOf(values)).filter(
+            ([key, value]) =>
+                JSON.stringify(value) !==
+                JSON.stringify(TABLE.find((row) => row.key === key).default)
+        )
+    );
 
 // The user values of `values` that differ from the defaults, as the user file holds them.
 function expectedUserFile(values) {
@@ -442,7 +411,7 @@ describe('every settings reset, from the GUI event to the file', () => {
 
                 // The files hold the groups' defaults as "absent" and the rest as the user set it.
                 // (a key at its default is not stored).
-                assertPersisted(expectedUserFile(current), stateOf(before));
+                assertPersisted(expectedUserFile(current), expectedStateFile(before));
                 for (const key of group) {
                     const row = TABLE.find((r) => r.key === key);
                     const stored = readJson(settings.USER_SETTINGS_FILE);
@@ -582,12 +551,13 @@ describe('Settings > System > Restore All Factory Settings (R1)', () => {
             }
         }
         assert.equal(settings.currentLanguageId, 'LANGS_UK_ENGLISH');
-        // The emulator state is untouched (EC 88).
-        for (const [key, value] of Object.entries(stateOf(before))) {
+        // The emulator state is untouched (EC 88) except the clock set by hand: GPS sync is On again.
+        const state = { ...stateOf(before), clockOffsetSeconds: 0 };
+        for (const [key, value] of Object.entries(state)) {
             assert.deepEqual(current[key], value, `${key} is emulator state`);
         }
-        // The user file is empty, the state file holds the state, a restart reads the same.
-        assertPersisted({}, stateOf(before));
+        // The user file is empty, the state file holds what is not a default, a restart reads the same.
+        assertPersisted({}, expectedStateFile(state));
         assertNoDialogOpen();
         assert.deepEqual(backStackPaths(), []);
     });

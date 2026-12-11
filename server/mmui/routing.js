@@ -326,9 +326,6 @@ module.exports = {
         SelectContactsSortOrder: opens('ContactsSortOrder'),
         SelectPresetMessages: opens('PresetMessages'),
         SelectSetClock: opens('SetClock'),
-        SelectKeyboardLanguage: {
-            notEmulated: 'the firmware changes the keyboard language; the emulator does not keep it'
-        },
         SetCallVolume: {
             notEmulated:
                 'firmware: ChangeCallVolume in CommunicationSettings; the emulator has no calls'

@@ -215,6 +215,7 @@ function sendSafetyState(ws) {
         ['GetFOWDistance', values.fowDistance],
         ['GetFOWBuzzerVolume', values.fowBuzzerVolume],
         ['GetBSMBuzzerVolume', values.bsmBuzzerVolume],
+        ['GetRVMBuzzerVolume', values.rvmBuzzerVolume],
         ['BSMSystem_Status', bsmSystem],
         ['GetLDWSTiming', values.ldwsTiming],
         ['GetLDWSWarning', values.ldwsWarning],
@@ -643,6 +644,8 @@ function sendDoorLockState(ws) {
     const values = settings.currentSettings;
     [
         ['GetAutoDoorLockAT6', values.doorLockAT6Mode],
+        ['GetAutoDoorLockAT', values.doorLockATMode],
+        ['GetAutoDoorLockMT', values.doorLockMTMode],
         ['GetKeylessLockBeepVol', values.keylessLockBeepVol],
         ['GetAutoRelockTimer', values.doorRelockTimer],
         ['GetUnlockMode', values.unlockMode],
@@ -685,6 +688,14 @@ function handleVehicleSettingsEvent(ws, eventId, params) {
     switch (eventId) {
         case 'SetAutoDoorLockAT6':
             saveVehicleSettingValue('doorLockAT6Mode', value);
+            sendDoorLockState(ws);
+            return true;
+        case 'SetAutoDoorLockAT':
+            saveVehicleSettingValue('doorLockATMode', value);
+            sendDoorLockState(ws);
+            return true;
+        case 'SetAutoDoorLockMT':
+            saveVehicleSettingValue('doorLockMTMode', value);
             sendDoorLockState(ws);
             return true;
         case 'SetKeylessLockBeepVol':
@@ -789,6 +800,10 @@ function handleSafetySettingsEvent(ws, eventId, params) {
             saveSafetyValue('bsmSystem', normalizeBsmSystem(value));
             sendBsmSystemState(ws);
             return true;
+        case 'SetRVMBuzzerVolume':
+            saveSafetyValue('rvmBuzzerVolume', value);
+            sendSafetyState(ws);
+            return true;
         case 'SetBSMBuzzerVolume':
         case 'SetBSMVolume':
             saveSafetyValue('bsmBuzzerVolume', value);
@@ -814,15 +829,9 @@ function handleSafetySettingsEvent(ws, eventId, params) {
             sendSafetyState(ws);
             return true;
         case 'SetLASIntervention':
-            settings.currentSettings.lasIntervention = value;
-            if (value === 'LAS_Intervention_Off') {
-                settings.currentSettings.ldwsTiming = 'LDWS_Timing_Online';
-                settings.currentSettings.ldwsWarning = 'LDWS_Warning_Med';
-            } else if (value === 'LAS_Intervention_On') {
-                settings.currentSettings.ldwsTiming = 'LDWS_Timing_Online';
-                settings.currentSettings.ldwsWarning = 'LDWS_Warning_Ofen';
-            }
-            settings.saveUserSettings();
+            // Only the key the user changed: the firmware keeps the LDWS timing and warning apart (the
+            // ECU may couple them, the CMU does not).
+            saveSafetyValue('lasIntervention', value);
             sendSafetyState(ws);
             return true;
         case 'SetLASAlert':
@@ -1178,6 +1187,8 @@ const events = {
         handleSafetySettingsEvent(ws, eventId, params),
     SetRainSensingWiper: (ws, params, _uiaId, eventId) =>
         handleSafetySettingsEvent(ws, eventId, params),
+    SetRVMBuzzerVolume: (ws, params, _uiaId, eventId) =>
+        handleSafetySettingsEvent(ws, eventId, params),
     SetBSMBuzzerVolume: (ws, params, _uiaId, eventId) =>
         handleSafetySettingsEvent(ws, eventId, params),
     SetBSMSystem: (ws, params, _uiaId, eventId) => handleSafetySettingsEvent(ws, eventId, params),
@@ -1213,6 +1224,10 @@ const events = {
     SetTVMFrontViewDisplay: (ws, params, _uiaId, eventId) =>
         handleSafetySettingsEvent(ws, eventId, params),
     SetAutoDoorLockAT6: (ws, params, _uiaId, eventId) =>
+        handleVehicleSettingsEvent(ws, eventId, params),
+    SetAutoDoorLockAT: (ws, params, _uiaId, eventId) =>
+        handleVehicleSettingsEvent(ws, eventId, params),
+    SetAutoDoorLockMT: (ws, params, _uiaId, eventId) =>
         handleVehicleSettingsEvent(ws, eventId, params),
     SetKeylessLockBeepVol: (ws, params, _uiaId, eventId) =>
         handleVehicleSettingsEvent(ws, eventId, params),

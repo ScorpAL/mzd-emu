@@ -26,6 +26,8 @@ function sendStartupSettings(ws) {
         temperatureUnits: settings.currentSettings.temperatureUnit
     });
     sendSyssettingsMsg('Distance', { distanceUnits: settings.currentSettings.distanceUnit });
+    sendSyssettingsMsg('ToolTips', { toolTips: settings.currentSettings.toolTips });
+    sendSyssettingsMsg('Get_VR_Example', { evData: settings.currentSettings.vrExamples });
     sendSyssettingsMsg('VehicleType', { vtype: vehicle.derived.model.guiString });
     sendSyssettingsMsg('Destination', { destination: vehicle.derived.destination.guiString });
 
