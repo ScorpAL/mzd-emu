@@ -12,8 +12,8 @@ const schedmaintApp = require('./schedmaintApp');
 const ecoenergyApp = require('./ecoenergyApp');
 const logger = require('../../logger');
 const coldStart = require('../services/coldStart');
-const phoneLink = require('../services/phoneLink');
 const statusMenu = require('../services/statusMenu');
+const connectedApps = require('../services/connectedApps');
 const audioSourceManager = require('../services/audioSourceManager');
 
 // Dialog state of this application (what the shared Global.Yes / Global.No answer, see commonApp.js).
@@ -169,7 +169,7 @@ function sendSyssettingsMsg(ws, msgId, payload) {
 function sendStatusMenuVisible(ws, appName, visible) {
     sendSystemMsg(ws, 'StatusMenuVisible', {
         appName: appName,
-        state: visible ? 'Visible' : 'Invisible'
+        state: visible ? 'Visible' : 'Hidden'
     });
 }
 
@@ -200,37 +200,6 @@ function sendApplicationStatus(ws, appName, visible, available) {
     sendStatusMenu(ws, appName, available);
 }
 
-// Stitcher entertainment item. The real car decides this in libjciuiastitcher.so
-// (stitcher_dbus_InformAboutOurVisibility / ...OurAvailability, read from the firmware's
-// disassembly):
-//   - the item is hidden AND unavailable only for Destination 12 (CA) together with BLM
-//     VehicleModelType 7 (J03G; libjciuiastitcher.so compares the number 7, and value 7 is
-//     J03G in the UIA enum, UIA_SYSSETTINGS_Vehicle_TypeToStr - J03W is 8);
-//   - otherwise it is available, once the blm_ira_stitcher and offboard Stitcher services
-//     are up and the audio flag is set (the emulator treats all of these as always true;
-//     no phone is needed);
-//   - when it is not hidden the car sends no StatusMenuVisible at all, so the item keeps
-//     the GUI default (visible).
-// Both values come from the vehicle profile through the vehicle state (car.destination, car.model).
-const STITCHER_BLOCKED_DESTINATION = 'SETTINGS_Destination_CA';
-const STITCHER_BLOCKED_VEHICLE_TYPE = 'SETTINGS_VehicleModelType_J03G';
-
-function isStitcherBlockedForThisVehicle() {
-    const { derived } = vehicleState.current();
-    return (
-        derived.destination.guiString === STITCHER_BLOCKED_DESTINATION &&
-        derived.model.guiString === STITCHER_BLOCKED_VEHICLE_TYPE
-    );
-}
-
-function sendStitcherState(ws) {
-    if (isStitcherBlockedForThisVehicle()) {
-        sendApplicationStatus(ws, 'stitcher', false, false);
-    } else {
-        sendStatusMenu(ws, 'stitcher', true);
-    }
-}
-
 function sendApplicationsState(ws) {
     sendSyssettingsMsg(ws, 'VehicleConfigData', { evData: 'New' });
 
@@ -243,8 +212,6 @@ function sendApplicationsState(ws) {
     sendStatusMenu(ws, 'vehicleStatus', true);
 
     sendProjectionStatus(ws);
-
-    sendStitcherState(ws);
 
     sendApplicationStatus(ws, 'xmdata', false, false);
     sendApplicationStatus(ws, 'hdtrafficimage', false, false);
@@ -296,19 +263,44 @@ function handleSelectDriveRecord(ws) {
     sendContextChange(ws, 'vdt', 'DriveChartDetails');
 }
 
-// The Entertainment item BT Audio. Firmware (libjciuiasystem.so): IsAppAvailable, then
-// ActivateBTAudio; when the phone's audio profile is not connected (UIA_SYSTEM_IsAudioNotConnected)
-// UIA_SYSTEM_JumpToNoDevice opens the system window "No Device Connected", the same rule as for
-// Stitcher (services/phoneLink.js). The BT audio application does not exist yet, so a connected phone
-// leads nowhere (emulator choice EC 31, to confirm on the car).
-function handleSelectBTAudio(ws) {
-    if (!phoneLink.isConnected()) {
-        logger.info('system', 'no phone connected, showing the No Device window');
-        sendContextChange(ws, 'system', 'NoDevice');
-        return;
+// The Entertainment items that live on a phone: BT Audio, Aha and Pandora (Stitcher is the one with an
+// application, stitcherApp.js). The firmware's rows (libjciuiasystem.so) are the same for all four and are
+// in services/connectedApps.js (selectOutcome): an available item is activated, without a phone's audio
+// the system window "No Device Connected" opens (UIA_SYSTEM_JumpToNoDevice), otherwise the system shows
+// the alert of the item (System_NoAhaRadio_Alert, System_NoPandora_Alert; BT Audio has none). The three
+// applications are not emulated, so an available item leads nowhere (EC 83).
+const NOT_EMULATED = {
+    btaudio: 'BT audio application not emulated yet',
+    aharadio: 'the Aha Radio application (libjciuiaaharadio.so) is not emulated',
+    pandora: 'the Pandora application (libjciuiapandora.so) is not emulated'
+};
+
+function handleSelectConnectedApp(ws, appName, eventId) {
+    switch (connectedApps.selectOutcome(appName)) {
+        case 'activate':
+            logger.info('system', '%s is not emulated: %s', eventId, NOT_EMULATED[appName]);
+            break;
+        case 'noDevice':
+            logger.info('system', 'no phone connected, showing the No Device window');
+            sendContextChange(ws, 'system', 'NoDevice');
+            break;
+        case 'alert':
+            logger.info(
+                'system',
+                '%s is not available, alert %s',
+                appName,
+                connectedApps.alertFor(appName)
+            );
+            connectedApps.sendAlert(ws, connectedApps.alertFor(appName));
+            break;
+        default:
+            break;
     }
-    logger.info('system', 'SelectBTAudio is not emulated: BT audio application not emulated yet');
 }
+
+const handleSelectBTAudio = (ws) => handleSelectConnectedApp(ws, 'btaudio', 'SelectBTAudio');
+const handleSelectAhaRadio = (ws) => handleSelectConnectedApp(ws, 'aharadio', 'SelectAhaRadio');
+const handleSelectPandora = (ws) => handleSelectConnectedApp(ws, 'pandora', 'SelectPandora');
 
 // Home > Entertainment opens the source that played last (the firmware's ActivateActiveOrLastAudio,
 // see audioSourceManager.js); with no source to open it shows the list of sources.
@@ -396,6 +388,8 @@ const events = {
     SelectApplications: (ws) => handleSelectApplications(ws),
     SelectEntertainment: (ws) => handleSelectEntertainment(ws),
     SelectBTAudio: (ws) => handleSelectBTAudio(ws),
+    SelectAhaRadio: (ws) => handleSelectAhaRadio(ws),
+    SelectPandora: (ws) => handleSelectPandora(ws),
     SelectDriveRecord: (ws) => handleSelectDriveRecord(ws),
     Timeout: (ws) => handleTimeout(ws),
     SelectConnect: (ws) => handleSelectConnect(ws),
@@ -404,7 +398,9 @@ const events = {
     SelectEcoEnergy: (ws) => handleSelectEcoEnergy(ws),
     SelectVehicleStatusMonitor: (ws) => handleSelectVehicleStatusMonitor(ws),
     SelectWarnGuide: (ws) => handleSelectWarnGuide(ws),
-    SelectSchedMaint: (ws) => handleSelectSchedMaint(ws)
+    SelectSchedMaint: (ws) => handleSelectSchedMaint(ws),
+    // The button of the dialog "Verifying CD to Resume Playback" (17 section 4.10).
+    SelectEntertainmentMenu: (ws) => audioSourceManager.leaveReconnectDialog(ws, 'SourceReconnect')
 };
 
 // Dialogs this application answers for the shared Global.Yes / Global.No, as [flag, handler]
@@ -430,7 +426,6 @@ module.exports = {
     isSystemWarningOpen: isSystemWarningOpen,
     dismissSystemWarning: dismissSystemWarning,
     sendApplicationsState: sendApplicationsState,
-    isStitcherBlockedForThisVehicle: isStitcherBlockedForThisVehicle,
     handleSelectApplications: handleSelectApplications,
     handleSelectEcoEnergy: handleSelectEcoEnergy,
     handleSelectVehicleStatusMonitor: handleSelectVehicleStatusMonitor,

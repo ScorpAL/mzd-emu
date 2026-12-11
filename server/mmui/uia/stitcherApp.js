@@ -2,7 +2,7 @@ const protocol = require('../protocol');
 const sendContextChange = protocol.sendContextChange;
 const navigationState = require('../state/navigationState');
 const logger = require('../../logger');
-const phoneLink = require('../services/phoneLink');
+const connectedApps = require('../services/connectedApps');
 
 // Counterpart of libjciuiastitcher.so (uiaid 29). The Stitcher service lives on a paired phone
 // (Bluetooth SPP / iAP, see jci/bds/BdsConfiguration.xml), and the emulator has no phone, so this
@@ -29,7 +29,7 @@ const phoneLink = require('../services/phoneLink');
 // Not checked: Back / Home during Loading, a phone with the Stitcher application installed.
 //
 // The firmware decides this in the system application (UIA_SYSTEM_IsAudioNotConnected selects UIA_SYSTEM_JumpToNoDevice);
-// the emulator's version of that rule is services/phoneLink.js.
+// the emulator's version of that rule is services/connectedApps.js (selectOutcome) and services/phoneLink.js.
 const config = {
     // Shown after the failed connection.
     errorId: 'StitcherNotFound',
@@ -63,10 +63,19 @@ function showError(ws) {
 function handleSelectStitcher(ws) {
     cancelConnect(ws);
     dialogs.errorActive = false;
-    if (!phoneLink.isConnected()) {
+    // The system's row for SelectStitcher (services/connectedApps.js, selectOutcome): available -> the
+    // application; no phone audio -> the No Device window; a phone but no Stitcher for this vehicle
+    // (Canada with J03G) -> the alert System_NoStitcher_Alert.
+    const outcome = connectedApps.selectOutcome('stitcher');
+    if (outcome === 'noDevice') {
         // The system window with No / Connect; it is part of the system application (jci/gui/apps/system).
         logger.info('stitcher', 'no phone connected, showing the No Device window');
         sendContextChange(ws, 'system', 'NoDevice');
+        return;
+    }
+    if (outcome !== 'activate') {
+        logger.info('stitcher', 'Stitcher is not available for this vehicle, showing the alert');
+        connectedApps.sendAlert(ws, connectedApps.alertFor('stitcher'));
         return;
     }
     sendContextChange(ws, 'stitcher', 'Loading');

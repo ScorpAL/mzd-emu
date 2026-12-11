@@ -168,6 +168,13 @@ HD radio and the other regions are not emulated.
 
 ## AM radio
 
+The Aha, Pandora, Stitcher and Bluetooth items follow the firmware: Aha is listed for every destination
+except China/Taiwan (and Canada with J03G), Pandora only for North America (and Canada unless J03G), Stitcher
+unless Canada with J03G (the vehicle profile's destination and model). Each is enabled while the phone's Bluetooth
+audio is connected (the phone switch of the controls panel). Without a phone a click opens the "No Device
+Connected" window; an item that the vehicle does not allow shows the firmware's alert. The Aha, Pandora and
+Bluetooth applications are not emulated, so an available item leads nowhere (Stitcher shows its error screen).
+
 The AM item of the Entertainment list opens the AM application. The European AM dial has two segments,
 long wave (153 to 279 kHz) and medium wave (531 to 1602 kHz), both in steps of 9 kHz; seek, scan and the tune
 dial move from one to the other. The band has no RDS, so a station has no name. The list of the band is the Auto
@@ -190,6 +197,13 @@ first, then the files; the Now Playing screen shows the title, artist, album and
 fixture (the real unit reads the tags, so there are no audio files and no tag parser; a file with no title shows its
 file name). Repeat and shuffle take the folder values. The DVD and the error dialogs are not emulated.
 
+When the disc of the playing CD is ejected, the screen follows the firmware: the CD leaves its screens and, if an
+entertainment screen is shown, the dialog "Verifying CD to Resume Playback" opens (its button goes to the
+Entertainment list). Nothing takes over at once: the car waits 30 seconds for the CD to come back. A disc put in
+meanwhile opens the CD again. When the time is over, the source before the CD (the radio) takes over in the
+background and the dialog "CD was removed. Unable to resume playback." opens (OK shows the Entertainment list).
+With another screen on top (Settings, Home) there is no dialog, and the radio takes over after the 30 seconds.
+
 ## USB audio
 
 The car has two USB sockets that carry audio (USB A and USB B in the Entertainment list). Each holds one fixed
@@ -202,7 +216,9 @@ socket is empty and shows the device's name while a stick is in it. Clicking it 
 (or where it was left) and opens the Now Playing screen with the title, artist, album, genre, cover, the running time,
 play and pause, next and previous, the scrubber, repeat (none, all, one) and shuffle. A track ends into the next
 one and the end of the list stops the player. Pulling the stick that plays shows the "disconnected" notification and
-the source before it takes over. The real unit reads the tags in the RACE scanner, so there are no audio files and
+the source before it takes over at once: with its screen when a screen of the stick is shown (every GUI window gets
+it), in the background when another screen is on top (going back from that screen then shows the source that plays).
+Pulling the other stick changes nothing on the player. The real unit reads the tags in the RACE scanner, so there are no audio files and
 no tag parser.
 
 The lists work as on the car once the stick is indexed (the rows of the root menu are grey for a moment): Playlist,

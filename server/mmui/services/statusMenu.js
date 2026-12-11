@@ -4,6 +4,7 @@ const mediaInputs = require('./mediaInputs');
 const tuner = require('./tuner');
 const discDrive = require('./discDrive');
 const usbPorts = require('./usbPorts');
+const connectedApps = require('./connectedApps');
 
 // Availability of the Entertainment sources, as the GUI's Entertainment list shows it. The firmware
 // has one source for it: UIA_SYSTEM_OnStatusMenuUpdate(appName, appId, appStatus, disconnectReason)
@@ -39,10 +40,7 @@ const USB_GUI_IDS = { A: 'USB_A', B: 'USB_B' };
 //   fmradio, amradio: available once the tuner is ready (TAU status 2); the emulator's tuner is
 //     ready at start when it knows the region (services/tuner.js; emulator choice, EC 4).
 //   auxin: available while something is plugged in (the owner's logs: onAuxStatus = 0 when not).
-//   btaudio: the GUI item is enabled by default and the StatusMenu message enables it at start-up
-//     (systemApp.js, _StatusMenuBTAudioMsgHandler: that message does not change availability).
-//     Without a phone the click opens the system window "No Device Connected"
-//     (systemApp.js, SelectBTAudio), so the item is always available (emulator choice, EC 31).
+//   btaudio, aharadio, pandora, stitcher: the phone's apps, see "the four phone items" below.
 //   cd: available while the disc unit is ready, reports no error and is in one of the states that the
 //     firmware calls available (a disc in Standby, Playing and so on; a drive with no disc or a disc that
 //     loads is not: services/discDrive.js, libjciuiacd.so UIA_CD_PlayStatusCb). The owner's car shows it
@@ -52,17 +50,50 @@ const availability = {
     fmradio: () => implemented.fmradio && tuner.isReady(),
     amradio: () => implemented.amradio && tuner.isReady(),
     auxin: () => implemented.auxin && mediaInputs.getState().auxPlugged,
-    btaudio: () => true,
     cd: () => implemented.cd && discDrive.isAvailable(),
     tv: () => false,
     dab: () => false,
     satradio: () => false
 };
 
+// The four phone items (Aha, Bluetooth audio, Pandora, Stitcher), decoded in services/connectedApps.js and
+// in analysis 27. The system keeps one stored status per application (UIA_SYSTEM_AppTable, "available",
+// start value 0) and forwards a library's StatusMenu to the GUI only when it changes that value
+// (UIA_SYSTEM_OnStatusMenuUpdate 0x118d4). But when the GUI starts, UIA_SYSTEM_InitGui sends the whole
+// table with the status Available for these four whatever the stored value is
+// (UIA_SYSTEM_Application_initializeMenus 0x38fd0; the owner's logs show it at every boot, also without a
+// phone). So without a phone the four items are enabled at the start, the stored value stays 0, and the
+// click (IsAppAvailable is the stored value) ends in the No Device window; they turn grey only after a
+// phone was connected and goes away again. isAvailable() answers with the stored value.
+// appName -> 0 or 1; a Map of the process, like the system library's table.
+const stored = new Map();
+
+function storedAvailable(appName) {
+    return stored.get(appName) === 1;
+}
+
+// The libraries' answer for each of the four, sent when it differs from the stored value.
+function syncStored() {
+    const changed = [];
+    for (const appName of connectedApps.APPS) {
+        const next = connectedApps.libraryAvailable(appName) ? 1 : 0;
+        if ((stored.get(appName) || 0) !== next) {
+            stored.set(appName, next);
+            changed.push(appName);
+        }
+    }
+    return changed;
+}
+
 // Every GUI connection that got the table, with what it was told last: { appName: status, btDevice }.
 const clients = new Map();
 
 function isAvailable(appName) {
+    if (connectedApps.isBtAudioApp(appName)) {
+        // Whatever changed an input has told the libraries already (they report at once in the emulator).
+        broadcastConnectedApps();
+        return storedAvailable(appName);
+    }
     if (Object.hasOwn(USB_SOCKETS, appName)) {
         return implemented.usbaudio && usbPorts.isPlugged(USB_SOCKETS[appName]);
     }
@@ -138,9 +169,36 @@ const connectionListeners = new Set();
 function sendAll(ws) {
     clients.set(ws, {});
     sendChanges(ws, clients.get(ws));
+    sendConnectedApps(ws);
     connectionListeners.forEach((listener) => listener(ws));
     if (typeof ws.once === 'function') {
         ws.once('close', () => clients.delete(ws));
+    }
+}
+
+// The phone items for a new connection, in the order of the firmware's start: the table the system sends
+// when the GUI starts (Available for the four), then what the libraries tell once they have the destination
+// and the vehicle model (Aha and Pandora a StatusMenuVisible each, Stitcher one only to hide itself), and then
+// their availability, which reaches every connection when it differs from the stored value.
+function sendConnectedApps(ws) {
+    for (const appName of connectedApps.APPS) {
+        sendMsg(ws, 'StatusMenu', { statusMenu: { appName, appStatus: 'Available' } });
+    }
+    for (const appName of connectedApps.APPS) {
+        const state = connectedApps.visibility(appName);
+        if (state) {
+            sendMsg(ws, 'StatusMenuVisible', { appName, state });
+        }
+    }
+    broadcastConnectedApps();
+}
+
+function broadcastConnectedApps() {
+    for (const appName of syncStored()) {
+        const appStatus = storedAvailable(appName) ? 'Available' : 'Unavailable';
+        clients.forEach((_sent, ws) => {
+            sendMsg(ws, 'StatusMenu', { statusMenu: { appName, appStatus } });
+        });
     }
 }
 
@@ -148,6 +206,7 @@ function sendAll(ws) {
 // connection what changed.
 function refresh() {
     clients.forEach((sent, ws) => sendChanges(ws, sent));
+    broadcastConnectedApps();
 }
 
 mediaInputs.onChange(refresh);
@@ -172,5 +231,8 @@ module.exports = {
     onNewConnection: (listener) => connectionListeners.add(listener),
     connections: () => [...clients.keys()],
     // Forgets every connection (tests).
-    reset: () => clients.clear()
+    reset: () => {
+        clients.clear();
+        stored.clear();
+    }
 };

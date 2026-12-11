@@ -84,6 +84,20 @@ describe('stitcherApp', () => {
         });
     });
 
+    describe('for a vehicle without Stitcher (Canada with J03G)', () => {
+        it('a phone is connected: the alert System_NoStitcher_Alert, no application', () => {
+            withProfile({
+                car: { destination: 'CA', model: 'J03G' },
+                signals: { phone: { bluetoothConnected: true } }
+            });
+            const ws = createMockWs();
+            send(ws, OPEN);
+            assert.deepEqual(contextPaths(ws), []);
+            const alert = ws.messages.find((m) => m.msgType === 'alert');
+            assert.equal(alert.alertId, 'System_NoStitcher_Alert');
+        });
+    });
+
     describe('without a phone', () => {
         for (const [bluetooth, link, why] of [
             ['Off', 'On', 'the head unit Bluetooth is Off'],
