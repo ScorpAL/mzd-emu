@@ -54,9 +54,9 @@ describe('GUI contract helper', () => {
 
     it('does not judge an application that is not in the table', () => {
         const ws = createMockWs();
-        sendMsg(ws, 'amradio', 'Anything', { whatever: 1 });
-        ws.send(JSON.stringify({ msgType: 'ctxtChg', uiaId: 'amradio', ctxtId: 'NoSuchContext' }));
-        assert.equal('amradio' in CONTRACT.apps, false);
+        sendMsg(ws, 'btaudio', 'Anything', { whatever: 1 });
+        ws.send(JSON.stringify({ msgType: 'ctxtChg', uiaId: 'btaudio', ctxtId: 'NoSuchContext' }));
+        assert.equal('btaudio' in CONTRACT.apps, false);
         assertSendMatches(ws.messages);
     });
 

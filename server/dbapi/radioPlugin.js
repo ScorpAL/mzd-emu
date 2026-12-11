@@ -1,6 +1,6 @@
 const tuner = require('../mmui/services/tuner');
 
-// The "radio" DBAPI plugin (libdbapiradio.so): the station list and the metadata of the station that
+// The "radio" DBAPI plugin (libdbapiradio.so): the station lists and the metadata of the station that
 // plays. The fixture stations are fake (server/fixtures/fm-stations.json). The keys of the replies are
 // the ones the GUI reads (server/testing/guiContract.js, CONTRACT.dbapi); eCode and eStr are in every
 // reply of the real plugin, the GUI reads eCode only.
@@ -89,4 +89,52 @@ function fmNowPlayingMetadata(params) {
     };
 }
 
-module.exports = { FmStationList: fmStationList, FmNowPlayingMetadata: fmNowPlayingMetadata };
+// The error codes of the plugin (dbapi_radio_ReturnError in libdbapiradio.so): the code goes to
+// eCode and its text to eStr. The AM replies use them (the FM replies above keep EC 8).
+const ERRORS = {
+    CANNOT_BE_PERFORMED: { eCode: -9998, eStr: 'The operation cannot be performed!' }
+};
+
+// AmAutoMemoryList {}: the stations of the AM Auto Memory (jci/radio database, table AutoM), by
+// frequency, all at once. With no stations (the list was never updated) the plugin answers with the
+// error -9998 ("There are no stations in the %s." is only its log line). The European AM stations
+// have no name and no PI code, and no relay name.
+function amAutoMemoryList() {
+    const list = tuner.getState().autoMemory.list;
+    if (list.length === 0) {
+        return { ...ERRORS.CANNOT_BE_PERFORMED };
+    }
+    return {
+        ...OK,
+        totalCount: list.length,
+        autoMemoryList: list.map((frequency) => ({
+            frequency,
+            stationName: '',
+            piCode: 0,
+            relayName: ''
+        }))
+    };
+}
+
+// AmNowPlayingMetadata { region }: the European AM band carries no metadata, so every text is empty.
+function amNowPlayingMetadata(params) {
+    const problem = problemWith(params, [['region', 'string']]);
+    if (problem) {
+        return failure(problem);
+    }
+    return {
+        ...OK,
+        trackTitle: '',
+        albumName: '',
+        artistName: '',
+        sisData: '',
+        albumArtPath: ''
+    };
+}
+
+module.exports = {
+    FmStationList: fmStationList,
+    FmNowPlayingMetadata: fmNowPlayingMetadata,
+    AmAutoMemoryList: amAutoMemoryList,
+    AmNowPlayingMetadata: amNowPlayingMetadata
+};

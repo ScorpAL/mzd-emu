@@ -22,8 +22,8 @@ const { useMockTimers } = require('../../testing/timers');
 
 // The tuner starts from the registry defaults, whatever user-settings.json (MZD_USER_SETTINGS) holds.
 function startFromDefaults() {
-    const { fmFreq, amFreq, radioBand } = settings.DEFAULT_SETTINGS;
-    Object.assign(settings.currentSettings, { fmFreq, amFreq, radioBand });
+    const { fmFreq, amFreq, radioBand, amAutoMemory } = settings.DEFAULT_SETTINGS;
+    Object.assign(settings.currentSettings, { fmFreq, amFreq, radioBand, amAutoMemory });
     tuner.reset();
 }
 

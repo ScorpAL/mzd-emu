@@ -41,24 +41,26 @@ function sendMetaDataInformation(ws) {
     send(ws, 'MetaDataInformation', { metaDataStatus: 'PSD_TEXT_UPDATED' });
 }
 
-// The tuner's signals go to every connection that has the application open. Once the tuner has settled
-// on a station (not while it sweeps) the radio text is new, so the GUI is told to ask for it.
+// The tuner's signals go to every connection that has the application open. The tuner status and the
+// scan flag only while FM is the band that plays: the native client drops a status of another band
+// (the owner's logs: "Rcvd band not AM or radio mode not on"). Once the tuner has settled on a
+// station (not while it sweeps) the radio text is new, so the GUI is told to ask for it.
 tuner.onChange((change) => {
     const state = tuner.getState();
     clients.forEach((ws) => {
-        if (change.type === 'status') {
-            sendTunerStatus(ws, state);
-            if (['NORMAL_MODE', 'SCAN_RECEIVE_MODE'].includes(state.operationMode)) {
-                sendMetaDataInformation(ws);
-            }
-        } else if (change.type === 'scan') {
-            sendScanStatus(ws, state.scanOn);
-        } else {
+        if (change.type === 'setting') {
             send(
                 ws,
                 'SettingStatus',
                 radioCommon.buildSettingStatus(change.setting, state.settings[change.setting])
             );
+        } else if (state.band === 'FM' && change.type === 'status') {
+            sendTunerStatus(ws, state);
+            if (['NORMAL_MODE', 'SCAN_RECEIVE_MODE'].includes(state.operationMode)) {
+                sendMetaDataInformation(ws);
+            }
+        } else if (state.band === 'FM' && change.type === 'scan') {
+            sendScanStatus(ws, state.scanOn);
         }
     });
 });

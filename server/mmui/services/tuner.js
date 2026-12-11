@@ -27,16 +27,24 @@ const config = {
     // How long a seek takes, and how long a scan takes to move to the next station.
     seekMs: 700,
     // How long a scan stays on a station it found.
-    scanDwellMs: 2000
+    scanDwellMs: 2000,
+    // How long the AM Auto Memory update takes (EC 45).
+    autoMemoryMs: 3000
 };
 
 // The tuning grids in kHz, from the GUI's own tables (jci/gui/common/controls/Tuner4/js/Tuner4Ctrl.js,
-// _bandData: "eu-fm" line 214, "eu-am" line 234). Only the regions that have an entry are emulated;
-// the first pass is the European one (design 17, decision 2). The grid is never kept anywhere else.
+// _bandData). A band is a list of segments, named like the dial bands of the GUI: the European AM
+// dial has two, long wave "eu-am(lw)" 153 to 279 kHz and medium wave "eu-am" 531 to 1602 kHz (the
+// AM application, _amRadiostepCountData.REGION_EU: low 153, high 279, low2 531, high2 1602, stepInc 9).
+// Only the regions that have an entry are emulated; the first pass is the European one (design 17,
+// decision 2). The grid is never kept anywhere else.
 const GRIDS = {
     EU: {
-        FM: { low: 87500, high: 108000, step: 100 },
-        AM: { low: 531, high: 1602, step: 9 }
+        FM: [{ name: 'eu-fm', low: 87500, high: 108000, step: 100 }],
+        AM: [
+            { name: 'eu-am(lw)', low: 153, high: 279, step: 9 },
+            { name: 'eu-am', low: 531, high: 1602, step: 9 }
+        ]
     }
 };
 
@@ -49,14 +57,44 @@ let timer = null;
 // The direction of a seek that the user holds (ForcedSeekNextStart ... Stop), or null.
 let holdDirection = null;
 let stationTable = null;
+let amTable = null;
 
 function regionKey() {
     return vehicleState.current().derived.region.name;
 }
 
-// The grid of the band in the region of the car, or undefined when the region is not emulated.
+// The segments of the band in the region of the car, or undefined when the region is not emulated.
 function gridOf(band) {
     return Object.hasOwn(GRIDS, regionKey()) ? GRIDS[regionKey()][band] : undefined;
+}
+
+// A band is walked as one row of positions, segment after segment: up from the end of one segment
+// goes to the start of the next one, and from the last one back to the first (EC 17, 44).
+function positionCount(segments) {
+    return segments.reduce((sum, seg) => sum + (seg.high - seg.low) / seg.step + 1, 0);
+}
+
+function positionOf(segments, khz) {
+    let offset = 0;
+    for (const seg of segments) {
+        if (khz >= seg.low && khz <= seg.high && (khz - seg.low) % seg.step === 0) {
+            return offset + (khz - seg.low) / seg.step;
+        }
+        offset += (seg.high - seg.low) / seg.step + 1;
+    }
+    return -1;
+}
+
+function frequencyAt(segments, position) {
+    let rest = position;
+    for (const seg of segments) {
+        const count = (seg.high - seg.low) / seg.step + 1;
+        if (rest < count) {
+            return seg.low + rest * seg.step;
+        }
+        rest -= count;
+    }
+    return undefined;
 }
 
 // The radio is ready (the real unit: once the TAU status reaches 2) when the region is one the
@@ -82,18 +120,39 @@ function fromKHz(band, khz) {
 
 function isOnGrid(band, khz) {
     const grid = gridOf(band);
-    return (
-        Boolean(grid) && khz >= grid.low && khz <= grid.high && (khz - grid.low) % grid.step === 0
-    );
+    return Boolean(grid) && positionOf(grid, khz) >= 0;
 }
 
+// The nearest frequency of the grid (the lower one when two are equally near).
 function snap(band, khz) {
     const grid = gridOf(band);
     if (!grid) {
         return khz;
     }
-    const clamped = Math.min(Math.max(khz, grid.low), grid.high);
-    return grid.low + Math.round((clamped - grid.low) / grid.step) * grid.step;
+    let best;
+    for (const seg of grid) {
+        const clamped = Math.min(Math.max(khz, seg.low), seg.high);
+        const candidate = seg.low + Math.round((clamped - seg.low) / seg.step) * seg.step;
+        if (best === undefined || Math.abs(candidate - khz) < Math.abs(best - khz)) {
+            best = candidate;
+        }
+    }
+    return best;
+}
+
+// The fake AM stations of the region in kHz, ascending (server/fixtures/am-stations.json, all FAKE).
+// The European AM band has no RDS, so they have no name and no PI code.
+function amFrequencies() {
+    amTable = amTable || loadFixture('am-stations');
+    const list = Object.hasOwn(amTable, regionKey()) ? amTable[regionKey()] : [];
+    return list.map((station) => station.frequency).sort((a, b) => a - b);
+}
+
+// The frequencies of the stations of the band, ascending, in kHz.
+function frequencies(band) {
+    return band === 'FM'
+        ? stations().map((station) => toKHz('FM', station.frequency))
+        : amFrequencies();
 }
 
 function stationAt(khz) {
@@ -114,9 +173,13 @@ function ensure() {
             picode: 0,
             operationMode: 'NORMAL_MODE',
             scanOn: false,
+            autoMemory: { status: 'NONE', list: [] },
             // Emulator choice: all three start Off (the defaults of the radio service are not known).
             settings: { AF_SETTING: 'OFF', REG_SETTING: 'OFF', TA_SETTING: 'OFF' }
         };
+        const savedList = Array.isArray(saved.amAutoMemory) ? saved.amAutoMemory : [];
+        const list = savedList.filter((khz) => Number.isInteger(khz) && isOnGrid('AM', khz));
+        state.autoMemory = { status: list.length > 0 ? 'AVAILABLE' : 'NONE', list };
         receive();
     }
     return state;
@@ -136,12 +199,19 @@ function emit(event) {
 function persist() {
     const current = settings.currentSettings;
     const fmFreq = fromKHz('FM', state.khz.FM);
+    const amAutoMemory = state.autoMemory.list;
     if (
         current.fmFreq !== fmFreq ||
         current.amFreq !== state.khz.AM ||
-        current.radioBand !== state.band
+        current.radioBand !== state.band ||
+        JSON.stringify(current.amAutoMemory) !== JSON.stringify(amAutoMemory)
     ) {
-        Object.assign(current, { fmFreq, amFreq: state.khz.AM, radioBand: state.band });
+        Object.assign(current, {
+            fmFreq,
+            amFreq: state.khz.AM,
+            radioBand: state.band,
+            amAutoMemory: [...amAutoMemory]
+        });
         settings.saveUserSettings();
     }
 }
@@ -150,6 +220,11 @@ function persist() {
 function halt() {
     clearTimeout(timer);
     timer = null;
+    if (state.autoMemory.status === 'UPDATING') {
+        // An update that is cut short leaves the list as it was (EC 45).
+        state.autoMemory.status = state.autoMemory.list.length > 0 ? 'AVAILABLE' : 'NONE';
+        emit({ type: 'autoMemory' });
+    }
     if (state.scanOn) {
         state.scanOn = false;
         emit({ type: 'scan' });
@@ -171,10 +246,11 @@ function settle() {
     emit({ type: 'status' });
 }
 
-// The next station above (up) or below (down) the frequency, wrapping round the band; undefined
-// when there is none. The wrap is the emulator's choice (EC 17).
+// The next station above (up) or below (down) the frequency, wrapping round the band (the AM band
+// from the top of the medium wave to the start of the long wave); undefined when there is none.
+// The wrap is the emulator's choice (EC 17).
 function nextStation(direction, khz) {
-    const list = stations().map((station) => toKHz('FM', station.frequency));
+    const list = frequencies(state.band);
     const found =
         direction === 'up'
             ? list.find((value) => value > khz)
@@ -193,6 +269,7 @@ function getState() {
         picode: state.picode,
         operationMode: state.operationMode,
         scanOn: state.scanOn,
+        autoMemory: { status: state.autoMemory.status, list: [...state.autoMemory.list] },
         settings: { ...state.settings }
     };
 }
@@ -212,6 +289,16 @@ function setBand(band) {
     if (band !== state.band) {
         interrupt();
         state.band = band;
+        settle();
+    }
+}
+
+// What leaving the NowPlaying screen does (StopScanAndSeek, the exit function of its column in the
+// decision table of libjciuiaamradio.so): a scan or a seek in progress ends on the frequency it is at.
+function stopScanAndSeek() {
+    ensure();
+    if (state.scanOn || state.operationMode !== 'NORMAL_MODE') {
+        interrupt();
         settle();
     }
 }
@@ -240,11 +327,11 @@ function step(direction, count) {
         return false;
     }
     interrupt();
-    const positions = (grid.high - grid.low) / grid.step + 1;
-    const index = (state.khz[state.band] - grid.low) / grid.step;
+    const positions = positionCount(grid);
+    const index = positionOf(grid, state.khz[state.band]);
     const moved =
         (((index + (direction === 'up' ? count : -count)) % positions) + positions) % positions;
-    state.khz[state.band] = grid.low + moved * grid.step;
+    state.khz[state.band] = frequencyAt(grid, moved);
     settle();
     return true;
 }
@@ -262,7 +349,7 @@ function beginSeek(direction) {
         if (found === undefined) {
             logger.info('tuner', 'No station to seek %s', direction);
         } else {
-            state.khz.FM = found;
+            state.khz[state.band] = found;
         }
         settle();
         if (holdDirection === direction) {
@@ -273,11 +360,7 @@ function beginSeek(direction) {
 
 function seek(direction) {
     interrupt();
-    if (state.band === 'FM') {
-        beginSeek(direction);
-    } else {
-        logger.info('tuner', 'No stations on the AM band: seek not emulated');
-    }
+    beginSeek(direction);
 }
 
 // ForceSeek_Req: seeks again and again until the hold ends.
@@ -301,7 +384,7 @@ function scanStep() {
     state.picode = 0;
     emit({ type: 'status' });
     timer = setTimeout(() => {
-        state.khz.FM = nextStation('up', state.khz.FM);
+        state.khz[state.band] = nextStation('up', state.khz[state.band]);
         state.operationMode = 'SCAN_RECEIVE_MODE';
         receive();
         persist();
@@ -319,13 +402,41 @@ function toggleScan() {
         return;
     }
     interrupt();
-    if (state.band !== 'FM' || stations().length === 0) {
+    if (frequencies(state.band).length === 0) {
         logger.info('tuner', 'No stations to scan');
         return;
     }
     state.scanOn = true;
     emit({ type: 'scan' });
     scanStep();
+}
+
+// The AM Auto Memory update (UpdateStationList, "Auto_M_Req ... Saving Freq" in libjciuiaamradio.so):
+// the tuner goes through the band in AUTO_M_MODE, stores the stations it finds and returns to the
+// frequency it saved. Only the AM band is emulated; what is found is every fake AM station and the
+// time it takes is the emulator's (EC 45). Returns false when the AM band is not the one that plays.
+function updateAutoMemory() {
+    ensure();
+    if (state.band !== 'AM') {
+        logger.warn('tuner', 'Auto Memory is updated on the AM band only');
+        return false;
+    }
+    interrupt();
+    const saved = state.khz.AM;
+    state.autoMemory.status = 'UPDATING';
+    state.operationMode = 'AUTO_M_MODE';
+    state.stationName = '';
+    state.picode = 0;
+    emit({ type: 'autoMemory' });
+    emit({ type: 'status' });
+    timer = setTimeout(() => {
+        timer = null;
+        state.autoMemory = { status: 'AVAILABLE', list: amFrequencies() };
+        state.khz.AM = saved;
+        settle();
+        emit({ type: 'autoMemory' });
+    }, config.autoMemoryMs).unref();
+    return true;
 }
 
 // Setting_Change_Req(type, mode). The decision table lets REG change only while AF is on
@@ -354,15 +465,18 @@ module.exports = {
     GRIDS: GRIDS,
     isReady: isReady,
     stations: stations,
+    frequencies: frequencies,
     getState: getState,
     currentStation: currentStation,
     setBand: setBand,
+    stopScanAndSeek: stopScanAndSeek,
     tuneTo: tuneTo,
     step: step,
     seek: seek,
     holdSeek: holdSeek,
     releaseSeek: releaseSeek,
     toggleScan: toggleScan,
+    updateAutoMemory: updateAutoMemory,
     setSetting: setSetting,
     onChange: onChange,
     // Stops everything and forgets the state, which is read from the user settings again (tests).
@@ -372,5 +486,6 @@ module.exports = {
         holdDirection = null;
         state = null;
         stationTable = null;
+        amTable = null;
     }
 };

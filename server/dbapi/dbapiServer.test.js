@@ -68,9 +68,11 @@ describe('dbapiServer', () => {
             });
         }
 
-        it('the plugin registry of the emulator has the radio plugin with the FM methods only', () => {
+        it('the plugin registry of the emulator has the radio plugin with the FM and AM methods', () => {
             assert.deepEqual(Object.keys(plugins), ['radio']);
             assert.deepEqual(Object.keys(plugins.radio).sort(), [
+                'AmAutoMemoryList',
+                'AmNowPlayingMetadata',
                 'FmNowPlayingMetadata',
                 'FmStationList'
             ]);

@@ -1,0 +1,22 @@
+{
+    "_fake": true,
+    "_note": "FAKE test stations, not real broadcasts. frequency is in kHz and lies on the EU AM grid: long wave 153 to 279 kHz and medium wave 531 to 1602 kHz, step 9. The European AM band has no RDS, so a station has no name and no PI code.",
+    "EU": [
+        { "frequency": 189 },
+        { "frequency": 225 },
+        { "frequency": 261 },
+        { "frequency": 549 },
+        { "frequency": 603 },
+        { "frequency": 693 },
+        { "frequency": 774 },
+        { "frequency": 837 },
+        { "frequency": 900 },
+        { "frequency": 981 },
+        { "frequency": 1089 },
+        { "frequency": 1188 },
+        { "frequency": 1269 },
+        { "frequency": 1368 },
+        { "frequency": 1494 },
+        { "frequency": 1593 }
+    ]
+}

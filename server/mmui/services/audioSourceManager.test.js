@@ -128,8 +128,9 @@ describe('audioSourceManager', () => {
             assert.deepEqual(payloadOf(ws, 'StatusUpdateAudioSource'), {
                 statusAudio: { audioSource: 'AMRadio', audioActive: 'Play' }
             });
-            assertSendMatches(ws.messages);
-            assert.deepEqual(backStackPaths(), []);
+            // The stand-in State message of registerApp is not a message of the GUI.
+            assertSendMatches(ws.messages.filter((m) => m.msgId !== 'State'));
+            assert.deepEqual(backStackPaths(), ['amradio/NowPlaying']);
         });
 
         it('parks the source that played before in Idle, and nobody on the first start', () => {

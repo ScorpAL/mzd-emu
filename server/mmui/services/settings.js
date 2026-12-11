@@ -145,7 +145,8 @@ function saveUserSettings() {
         lastAudioSources: settings.currentSettings.lastAudioSources,
         fmFreq: settings.currentSettings.fmFreq,
         amFreq: settings.currentSettings.amFreq,
-        radioBand: settings.currentSettings.radioBand
+        radioBand: settings.currentSettings.radioBand,
+        amAutoMemory: settings.currentSettings.amAutoMemory
     };
     try {
         const previousSettings = loadUserSettings();
@@ -406,7 +407,10 @@ const DEFAULT_SETTINGS = {
     // (MHz), AMFreq 530 (kHz), Band 2 (FM in the native enum, here the name).
     fmFreq: 87.7,
     amFreq: 530,
-    radioBand: 'FM'
+    radioBand: 'FM',
+    // The AM Auto Memory list in kHz (the radio database of the car, /data/radio/radio_database, keeps
+    // it; the key is the emulator's own, EC 45). Empty until the first update.
+    amAutoMemory: []
 };
 
 // Tracks which language the GUI currently believes is active (as a "LANGS_XX_..." ID,
