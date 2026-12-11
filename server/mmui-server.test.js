@@ -11,7 +11,7 @@ const dispatcher = require('./mmui/dispatcher');
 const runtime = require('./config/runtime.json');
 const temperatureService = require('./mmui/services/temperatureService');
 const mediaInputs = require('./mmui/services/mediaInputs');
-const ahaService = require('./mmui/services/ahaService');
+const unitRestart = require('./mmui/services/unitRestart');
 const { useCleanState } = require('./testing/state');
 const { captureLogs } = require('./testing/logs');
 const { connect, occupyPort } = require('./testing/wsClient');
@@ -360,22 +360,12 @@ describe('mmui-server', { timeout: 10000 }, () => {
             );
         });
 
-        it('the control socket reports the Aha state of the phone and sets it', async (t) => {
-            const isAha = (m) => m.type === 'ahaService';
+        it('the control socket tells the host page when the head unit restarts', async (t) => {
             const panel = await connect(t, mmui.ports.control);
-            const first = await panel.next(isAha);
-            assert.equal(first.state.state, 'notInstalled');
-            assert.deepEqual(
-                first.state.choices.map((choice) => choice.id),
-                ['notInstalled', 'notLoggedIn', 'mobileDeviceError', 'noNetwork', 'maintenance']
-            );
-
-            panel.send({ type: 'setAhaService', value: 'noNetwork' });
-            await panel.next((m) => isAha(m) && m.state.state === 'noNetwork');
-            panel.send({ type: 'setAhaService', value: 'nonsense' });
-            panel.send({ type: 'setTemperature', value: 63 });
-            await panel.next(isTemperature(63));
-            assert.equal(ahaService.getState().state, 'noNetwork', 'a wrong state is ignored');
+            await panel.next(isTemperature());
+            unitRestart.restart('test');
+            const message = await panel.next((m) => m.type === 'restart');
+            assert.deepEqual(message, { type: 'restart' });
         });
 
         it('the control socket ignores messages it does not know', async (t) => {

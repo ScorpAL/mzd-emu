@@ -44,11 +44,9 @@ const GROUPS = {
     sbs: { gui: 'vehsettings SBS and SBS/SCBS > Reset (R4)', firmware: 1014 },
     fow: { gui: 'vehsettings FOW > Reset (R4)', firmware: 1015 },
     // LDWS and LAS both call ResetLDWS in the firmware.
-    ldws: { gui: 'vehsettings LDWS and LAS > Reset (R4)', firmware: 1016 },
-    // The Reset of the maintenance detail screens: not a firmware reset group (EC 90).
-    schedMaint: { gui: 'schedmaint Scheduled Maintenance > Reset', firmware: null },
-    tireRotation: { gui: 'schedmaint Tire Rotation > Reset', firmware: null },
-    oilChange: { gui: 'schedmaint Oil Change > Reset', firmware: null }
+    ldws: { gui: 'vehsettings LDWS and LAS > Reset (R4)', firmware: 1016 }
+    // The Reset of the maintenance detail screens (schedmaint) is no settings reset: it asks the vehicle
+    // status monitor to start the counter again and writes no setting (EC 90, analysis 33).
 };
 
 // What a valid value is. `check` returns the value to keep (it may normalise) or undefined.
@@ -519,33 +517,29 @@ const ROWS = [
         'schedMaintSetting',
         onOff,
         'Off',
-        'firmware: jci/settings/configurations/blm_vwm-system.xml vwmSchdMaintSetting 0 (Off)',
-        ['schedMaint']
+        'firmware: jci/settings/configurations/blm_vwm-system.xml vwmSchdMaintSetting 0 (Off)'
     ),
-    user('schedMaintDistance', int(0, 99999), 15000, UNKNOWN, ['schedMaint']),
-    user('schedMaintTime', int(0, 9999), 360, UNKNOWN, ['schedMaint']),
+    user('schedMaintDistance', int(0, 99999), 15000, UNKNOWN),
+    user('schedMaintTime', int(0, 9999), 360, UNKNOWN),
     user(
         'tireRotationSetting',
         onOff,
         'Off',
-        'firmware: jci/settings/configurations/blm_vwm-system.xml vwmTireRotSetting 0 (Off)',
-        ['tireRotation']
+        'firmware: jci/settings/configurations/blm_vwm-system.xml vwmTireRotSetting 0 (Off)'
     ),
-    user('tireRotationDistance', int(0, 99999), 10000, UNKNOWN, ['tireRotation']),
+    user('tireRotationDistance', int(0, 99999), 10000, UNKNOWN),
     // In the Manual_Only variant the setting is On or Off (Flexible and Fixed belong to another one).
     user(
         'oilMaintSetting',
         oneOf('On', 'Off', 'Flexible', 'Fixed'),
         'Off',
-        'firmware: jci/settings/configurations/blm_vwm-system.xml vwmOilChangeSetting 0 [I]: Off',
-        ['oilChange']
+        'firmware: jci/settings/configurations/blm_vwm-system.xml vwmOilChangeSetting 0 [I]: Off'
     ),
     user(
         'oilMaintDistance',
         int(0, 99999),
         3700,
-        `${UNKNOWN}: the interval is not in the firmware (vwm*Rem values are 99999 = invalid); the value was read from a real display`,
-        ['oilChange']
+        `${UNKNOWN}: the interval is not in the firmware (vwm*Rem values are 99999 = invalid); the value was read from a real display`
     ),
 
     // ---- Settings > Sound (audiosettings) ----
@@ -566,13 +560,6 @@ const ROWS = [
     ),
 
     // ---- Emulator state: not user settings (EC 88) ----
-    // The offset of the clock from the host's clock, set by Settings > Clock > Adjust Time.
-    state(
-        'clockOffsetSeconds',
-        int(-4e9, 4e9),
-        0,
-        'EC 88: the emulator stores a delta, not the absolute time'
-    ),
     // [active, previous, broadcast] of VBS_AM_SetLastMode (EC 33).
     state('lastAudioSources', { type: 'sources' }, ['fmradio', 'fmradio', 'fmradio'], 'EC 33'),
     state(

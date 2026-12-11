@@ -4,9 +4,9 @@ const temperatureService = require('./services/temperatureService');
 const mediaInputs = require('./services/mediaInputs');
 const discDrive = require('./services/discDrive');
 const usbPorts = require('./services/usbPorts');
-const ahaService = require('./services/ahaService');
+const unitRestart = require('./services/unitRestart');
 
-// WebSocket endpoint for the emulator's own controls (the panel next to the GUI in the browser).
+// WebSocket endpoint for the emulator's own controls (the panel in the host page, beside the GUI frame).
 // It is deliberately separate from the guiifm socket: the GUI from jci/ must only see what the
 // head unit would send, while these controls only exist in the emulator.
 // What the panel shows of the CD drive: the disc the user wants and the state of the unit. The
@@ -75,12 +75,14 @@ function createControlServer(port) {
                 sendUsb();
             }
         });
-        // What the Aha application on the phone answers (the one state the panel keeps for the phone apps).
-        const sendAha = (state) => ws.send(JSON.stringify({ type: 'ahaService', state: state }));
-        sendAha(ahaService.getState());
-        const unsubscribeAha = ahaService.onChange(sendAha);
+        // The head unit restarts (a factory reset): the host page reloads its GUI frame, the boot again.
+        const unsubscribeRestart = unitRestart.onRestart(() => {
+            if (ws.readyState === ws.OPEN) {
+                ws.send(JSON.stringify({ type: 'restart' }));
+            }
+        });
         ws.on('close', () => {
-            unsubscribeAha();
+            unsubscribeRestart();
             unsubscribe();
             unsubscribeInputs();
             unsubscribeDrive();
@@ -106,9 +108,6 @@ function createControlServer(port) {
                 mediaInputs.setPhoneBattery(data.value);
             } else if (data && data.type === 'setAuxPlugged') {
                 mediaInputs.setAuxPlugged(data.value);
-            } else if (data && data.type === 'setAhaService') {
-                // A state the service does not know changes nothing.
-                ahaService.setState(data.value);
             } else if (data && data.type === 'setDisc') {
                 // A value the drive does not know, or a vehicle without the unit, changes nothing.
                 discDrive.setDisc(data.value);

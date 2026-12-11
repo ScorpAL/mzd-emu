@@ -9,8 +9,8 @@ const mediaInputs = require('../mmui/services/mediaInputs');
 const tuner = require('../mmui/services/tuner');
 const discDrive = require('../mmui/services/discDrive');
 const usbPorts = require('../mmui/services/usbPorts');
+const clockOffset = require('../mmui/services/clockOffset');
 const statusMenu = require('../mmui/services/statusMenu');
-const ahaService = require('../mmui/services/ahaService');
 const audioSourceManager = require('../mmui/services/audioSourceManager');
 const stitcherApp = require('../mmui/uia/stitcherApp');
 const { DIALOG_OWNERS } = require('../mmui/uia/commonApp');
@@ -60,7 +60,7 @@ function restoreSnapshot(snapshot) {
     tuner.reset();
     discDrive.reset();
     usbPorts.reset();
-    ahaService.reset();
+    clockOffset.reset();
 }
 
 // Call at the top of a test file or inside a describe(): every test of that scope starts from the

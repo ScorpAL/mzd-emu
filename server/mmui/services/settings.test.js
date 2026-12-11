@@ -73,7 +73,6 @@ describe('settings', () => {
                 'amAutoMemory',
                 'amFreq',
                 'cdDisc',
-                'clockOffsetSeconds',
                 'fmFreq',
                 'lastAudioSources',
                 'radioBand',
