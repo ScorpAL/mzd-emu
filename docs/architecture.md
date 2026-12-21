@@ -35,6 +35,7 @@ The three GUI ports (2700, 2800, 2766) are fixed by the firmware GUI, so one bro
 - The host page (`/`, the same file as `/emulator/host.html`) holds the device frame and the controls panel.
 - The firmware GUI runs unmodified in a same-origin iframe of the host page.
   The frame is a fixed 800x480 CSS pixel screen.
+  The host can draw it wider or larger with a CSS transform on the frame element, to show the picture as a real panel stretches it (see [display panel](features.md#display-panel)); the GUI inside still sees 800x480.
 - The server injects the polyfills and `ui-wayland.js` (boot video layers, `sendEventToMmui` wrapper) into the GUI document only.
 - The panel lives only in the host page.
   It talks to the emulator through the control websocket (its port comes from `/emulator/runtime.json`) and never reaches into the frame.
@@ -78,6 +79,7 @@ The server logs it as "GUI only (debugging)".
 `client/` (next to `server/`) holds what runs in the browser:
 
 - `host.html`, `host.css`, `host.js`: the host page, device frame and focus.
+- `display.js`: the panels the picture can be shown on and how wide each one draws it.
 - `panel/`: the controls panel (HTML fragment, CSS, plain scripts).
 - `ui-polyfills.html`: the compatibility shims injected into the GUI.
 - `ui-wayland.js`: plays the boot videos.

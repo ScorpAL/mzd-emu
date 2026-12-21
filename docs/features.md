@@ -16,6 +16,7 @@ Everything that has no hardware behind it (tuner, disc drive, USB sticks) uses m
 | [Settings](#user-settings-and-emulator-state)                      | most Settings tabs, saved between runs         |
 | [Vehicle configuration](vehicle-configuration.md)                  | a profile decides what the car reports         |
 | [Emulator controls](#emulator-controls)                            | a panel beside the screen for what is hardware |
+| [Display panel](#display-panel)                                    | the picture as wide as a real panel draws it   |
 
 Not emulated: navigation, phone calls, CarPlay and Android Auto sessions, Pandora, HD radio, DVD video,
 voice control, the camera, Apple devices.
@@ -205,3 +206,21 @@ It talks to the server through a separate control socket and never touches the G
 
 The temperature limits are the emulator's own: the firmware's display-warning trigger is not in the dump.
 With `"emulatorControls": false` in [`runtime.json`](../server/config/runtime.json) the control socket is not opened and the panel says it is not connected.
+
+## Display panel
+
+The head unit always renders 800 x 480 pixels, but no panel shows those pixels square.
+The factory panels have 800 x 480 pixels that are wider than tall.
+The aftermarket widescreen panels have 1920 x 720 pixels and scale the picture up to fill them.
+The **Display** choice under the screen shows the picture the way a panel draws it, so the proportions of artwork can be judged as in the car.
+
+| Choice                        | Panel                     | Shown as   | Stretch (width to height) |
+| ----------------------------- | ------------------------- | ---------- | ------------------------- |
+| Square pixels                 |                           | 800 x 480  | 1.00                      |
+| Factory 7-inch                | 154 x 85 mm visible area  | 870 x 480  | 1.09                      |
+| Factory 8-inch                | 177 x 100 mm visible area | 850 x 480  | 1.06                      |
+| Aftermarket 10.25 / 12.3-inch | 1920 x 720 pixels         | 1920 x 720 | 1.60                      |
+
+The GUI still runs at 800 x 480, as it does behind every one of these panels; only the frame is drawn larger, so text and icons look as stretched as on the panel.
+The factory panel sizes are approximate.
+The choice is kept in the browser and does not apply to the GUI-only page.

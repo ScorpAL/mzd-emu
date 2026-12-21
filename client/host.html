@@ -6,6 +6,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <link rel="stylesheet" href="/emulator/host.css" />
         <link rel="stylesheet" href="/emulator/panel/panel.css" />
+        <script src="/emulator/display.js" defer></script>
         <script src="/emulator/host.js" defer></script>
         <script src="/emulator/panel/helpers.js" defer></script>
         <script src="/emulator/panel/socket.js" defer></script>
@@ -26,6 +27,10 @@
                             tabindex="0"
                         ></iframe>
                     </div>
+                    <label id="display-choice">
+                        Display
+                        <select id="display-panel"></select>
+                    </label>
                 </div>
             </main>
             <aside id="panel" aria-label="Emulator controls"></aside>

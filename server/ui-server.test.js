@@ -121,6 +121,7 @@ describe('ui-server', { timeout: 10000 }, () => {
 
         it('has the panel container and the GUI frame pointing at the GUI path', () => {
             assert.match(html, /<aside\s+id="panel"/);
+            assert.match(html, /<select\s+id="display-panel"/);
             const frame = html.match(/<iframe[^>]*>/)[0];
             assert.match(frame, /id="gui"/);
             assert.equal(frame.match(/src="([^"]+)"/)[1], uiServer.CONFIG.guiPath);
@@ -139,6 +140,9 @@ describe('ui-server', { timeout: 10000 }, () => {
                 [...order].sort((a, b) => a - b)
             );
             assert.ok(references.indexOf('/emulator/host.js') < order[1]);
+            assert.ok(
+                references.indexOf('/emulator/display.js') < references.indexOf('/emulator/host.js')
+            );
         });
 
         it('does not load the GUI polyfills in the host page', () => {
@@ -193,7 +197,7 @@ describe('ui-server', { timeout: 10000 }, () => {
         });
 
         it('serves the host shell assets', async () => {
-            for (const file of ['host.css', 'host.js']) {
+            for (const file of ['host.css', 'host.js', 'display.js']) {
                 assert.equal((await get('/emulator/' + file)).status, 200, file);
             }
         });

@@ -24,7 +24,8 @@ body {
     padding: 24px;
     box-sizing: border-box;
     display: flex;
-    justify-content: center;
+    justify-content: safe center;
+    overflow-x: auto;
 }
 
 #device {
@@ -48,6 +49,23 @@ body {
     width: 800px;
     height: 480px;
     border: 0;
+    transform-origin: 0 0;
+}
+
+#display-choice {
+    display: block;
+    margin-top: 10px;
+    color: #d8dbe0;
+    font-size: 14px;
+}
+
+#display-panel {
+    margin-left: 6px;
+    background: #1b1d21;
+    color: inherit;
+    border: 1px solid #2c2f35;
+    border-radius: 4px;
+    font: inherit;
 }
 
 #panel {
